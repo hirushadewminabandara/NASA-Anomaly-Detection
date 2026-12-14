@@ -1,0 +1,27 @@
+sequenceDiagram
+  autonumber
+  participant U as Reviewer browser
+  participant B as Fastify BFF
+  participant I as OIDC provider
+  participant A as Domain API
+  participant E as SSE gateway
+  participant D as Data stores
+  U->>B: OIDC authorization code, PKCE verifier, state, nonce
+  B->>I: Server-side code exchange
+  I-->>B: ID token and scoped access token
+  B-->>U: Secure HttpOnly session cookie and CSRF token
+  U->>B: GET /api/v1/review-queue?cursor=...
+  B->>A: User JWT plus downscoped service identity
+  A->>D: Authorized prioritized queue query
+  D-->>A: Candidates, ETags, evidence completeness
+  A-->>B: Cursor page and signed media references
+  B-->>U: Queue page, cache private, no-store for reviewer data
+  U->>B: Acquire review lease
+  B->>A: Candidate version and idempotency key
+  A-->>U: Lease expiry and heartbeat interval
+  U->>E: Subscribe with Last-Event-ID
+  E-->>U: Authorized updates, resync required if cursor expired
+  U->>B: Review action, comment, or follow-up request
+  B->>A: CSRF, role, entity version, evidence hash
+  A-->>B: Committed decision or 409 stale evidence
+  B-->>U: Toast, revised ETag, audit link, next queue item

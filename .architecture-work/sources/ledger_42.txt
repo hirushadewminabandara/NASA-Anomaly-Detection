@@ -1,0 +1,128 @@
+ 	News Help Login
+
+Bulk File Upload - Full Instructions
+
+The ExoFOP Bulk File Upload facility allows users to upload multiple files at once. The files, along with a text file that describes the files, must be combined into a zip or tar file. Naming conventions for the uploaded files, the text descriptor file, and the zip/tar file are explained below.
+
+You will receive immediate confirmation regarding the success or failure of the zip/tar file unpacking and the ingestion of the files into the website. Each line of your descriptor file will be printed to the screen along with a success or error message.
+
+NEW
+
+You can now use TIC IDs, TOIs, KOIs, Kepler names, KIC IDs, EPIC IDs, or K2 names in your uploaded file names. The bulk upload script will translate your target name to the appropriate TIC ID and associate the file with that TIC ID.
+
+Where to Upload
+
+Bulk File Upload You must be logged in.
+
+1. Uploaded Files
+
+The primary contents of the zip/tar file are the individual files to be uploaded to ExoFOP. The files within the zip/tar file should appear in a *single flat directory*. There should be no directory structure within the zip/tar file itself. Files contained at the end of a directory structure will not be parsed. The maximum length of an individual filename is 100 characters.
+
+The files to be uploaded will follow the following naming convention:
+
+targetnameC-xxDATESTAMP[optional_info][y].ext
+
+where:
+
+targetname may be any of the following: (case-insensitive, no dashes or spaces)
+
+TICxxx
+TOIxxx or TOIxxx.xx (refer to individual planets by using the .01, .02, etc. notation)
+KEPLERxxx (e.g. Kepler100)
+KICxxx
+KOIxxx or KOIxxx.xx
+EPICxxx
+K2xxx (e.g. K2243 or K2243c)
+C = single-letter code indicating the type of file, as defined as follows:
+
+F = Finding Chart
+I = Image
+L = Light Curve
+P = Photometry
+S = Spectrum
+O = Other
+xx = the initials of the user
+DATESTAMP = time stamp for file, as described below
+[optional_info] = any other information you want to include in the filename (dots and dashes OK, no spaces or slashes)
+[y] = optional letter (a,b,c, etc.) to distinguish duplicate file names
+ext = extension of file (pdf, fits, etc.)
+
+DATESTAMP:
+This can either be the B/HJD of the observations or the UT date of the file.
+
+B/HJD format = MMMMM.MMMMM
+This is the Barycentric Julian with the leading 2400000 removed (DATESTAMP = HJD - 2400000.0)
+
+
+This is *not* Modified Julian date (MHJD = HJD - 2400000.5)
+Example: 55004.80225
+
+UT Date format = YYYYMMDD
+Example: 20180331
+
+
+
+Example Uploaded File names:
+
+With DATESTAMP set for B/HJD -- TIC202059222S-mc55004.80225a.fits
+With DATESTAMP set for UT Date -- TIC202059222S-mc20180331b.fits
+
+
+
+2. Text Descriptor File
+
+The purpose of this file is to provide a means to check the contents of the zip/tar file, and to provide extra information about each uploaded file. The descriptor file name must match that of the zip/tar file name except the extension will be '.txt'. This is to distinguish the descriptor file from other text files that may be in the zip/tar file. The naming convention for the descriptor file is:
+
+xxYYYYMMDD-nnn.txt (Example: mc20180301-001.txt)
+
+The descriptor file will contain one row per file and 5 pipe-delimited columns of information. Some columns are optional and may be left blank, but the correct number of pipes must be retained.
+
+The first column (required) will contain the name of the file to be uploaded (see Uploaded Files section below for naming convention).
+
+The second column (required) will contain the "data tag" name or number. The tag must be valid for the user, otherwise the file will not be ingested. More information on data tagging can be found here: https://exofop.ipac.caltech.edu/tess/help.php.
+
+The third column (optional) will contain the group name. This column may be blank if the file is not associated with a group. The group name must be valid for a user, otherwise the file will not be ingested.
+
+The fourth column (required) will contain the length of the proprietary period in months (0 or 12). The proprietary period must be 0 if the file is not associated with a group. More information on groups and proprietary periods can be found here: https://exofop.ipac.caltech.edu/tess/help.php.
+
+The fifth column (optional) will contain a description of the file.
+
+Example rows in descriptor file:
+
+TIC123456789P-dc20180419.pdf|23||0|Description of file #1
+TIC334455667P-dc20180419.pdf|23||0|Description of file #2
+TOI654.01I-dc20170808.fits|20171207_ciardi_Keck_1|myGroup|12|
+TOI888.01I-dc20170808.fits|20171207_ciardi_Keck_1|myGroup|12|
+
+
+The first two rows describe files with tag #23, no group assignment, with a 0-month proprietary period. The next two rows describe files with tag "20171207_ciardi_Keck_1", belonging to the group "myGroup" with a 12-month proprietary period, and no descriptions.
+
+If a file is in the zip/tar file, but is not listed in the descriptor file, it will not be ingested, and the user will be notified of the error. Likewise, if a file is listed in the descriptor file, but is not in the zip/tar file, it will not be ingested, and the user will be notified of the error.
+
+
+
+3. Zip/Tar File
+
+The uploaded zip/tar file must conform to the following naming convention. The purpose of the naming convention is to provide a unique identifier to the file enabling the user to upload multiple files successively without worry of overwriting the files. The naming convention for the zip/tar file is:
+
+xxYYYYMMDD-nnn.tar (or .zip)
+
+where:
+
+xx = the initials of the user
+YYYYMMDD = the date of creation for the file
+nnn = a numerical counter from 001-999 to allow for multiple uploads on the same day
+Example filenames: mc20200301-001.tar or mc20200301-001.zip
+
+The zip/tar file will contain:
+
+A text descriptor file which lists all of the files in the zip/tar file and associated information for each file
+The individual files to be uploaded
+
+
+
+
+
+
+
+

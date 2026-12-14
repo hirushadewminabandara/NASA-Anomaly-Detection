@@ -1,0 +1,2332 @@
+Processing math: 57%
+skip to main content
+→ European Space Agency
+About ESAC
+gaia data release 4 documentation
+
+Show Contents
+
+25.1 Main source catalogue25.1 Main source catalogue25.1.2 spurious_signal
+25.1.1 gaia_source [TAP]
+
+
+
+(N.B. this table is the subject of one or more known issues in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+This table has an entry for each source observed by Gaia which is considered to have both high-quality astrometry and high-quality photometry from at least one module of the Gaia Data Processing and Analysis Consortium (DPAC).
+As such, it only contains those sources from the tables all_source_astrometry, all_source_photometry and all_source_rvs that meet those quality criteria. The detailed definition of the criteria is given in Chapter 18 of the DR4 online documentation. Compared to the gaia_source table published in earlier releases, the parameters provided in the DR4 gaia_source table correspond to a consolidation of the best results obtained across DPAC, and as such they do not correspond to those of a homogeneous module (in contrast with what is tabulated in tables all_source_astrometry, all_source_photometry and all_source_rvs, respectively).
+For each source in this table, dedicated flags indicate which module did provide the astrometry (gaia_source.astrometry_origin), the G-band photometry (gaia_source.g_photometry_origin), the BP and RP-band photometry (gaia_source.colour_origin), the radial velocity (gaia_source.radial_velocity_origin), the broadening/rotational velocity (gaia_source.vbroad_origin), the stellar parameters (gaia_source.ap_origin) and the extinction parameters (gaia_source.extinction_origin). In some cases, these solutions correspond to non-single stars, or more sophisticated star models, for which complementary information is given in other tables from the data release. These tables can be found directly in the flags listed above.
+Besides, like in previous releases, further array data types (spectra, epoch measurements) are presented separately via ‘DataLink’ resources. The availability of specific ‘DataLink’ products is indicated with flags in the table all_source_flags.
+
+
+
+Columns description:
+
+solution_id : Solution Identifier (long)
+
+All Gaia data processed by the Data Processing and Analysis Consortium comes tagged with a solution identifier. This is a numeric field attached to each table row that can be used to unequivocally identify the version of all the subsystems that were used in the generation of the data as well as the input data used. It is mainly for internal DPAC use (to chase up the causes in case problems are found with the public data) but is included in the published data releases to enable end users to examine the provenance of processed data products. To decode a given solution ID, you may visit https://gaia.esac.esa.int/decoder/solnDecoder.jsp
+
+
+designation : Unique source designation (unique across all Data Releases) (string)
+
+A source designation, unique across all Gaia Data Releases, that is constructed from the prefix ‘Gaia DRx ’ followed by a string of digits corresponding to gaia_source.source_id (3 space-separated words in total). Note that the integer source identifier source_id is not guaranteed to be unique across Data Releases; moreover it is not guaranteed that the same astronomical source will always have the same source_id in different Data Releases. Hence the only safe way to compare source records between different Data Releases in general is to check the records of proximal source(s) in the same small part of the sky.
+
+Nevertheless, for convenience, in table dr3_neighbourhood DPAC provides a cross-match for those sources that already existed in DR3.
+
+
+source_id : Unique source identifier (unique within a particular Data Release) (long)
+
+A unique numerical identifier of the source, encoding the approximate position of the source (roughly to the nearest arcmin), the provenance (data processing centre where it was created), a running number, and a component number.
+
+The approximate equatorial (ICRS) position is encoded using the nested HEALPix scheme at level 12 (Nside = 4096), which divides the sky into ≃200 million pixels of about 0.7 arcmin2.
+
+The source ID consists of a 64-bit integer, least significant bit = 1 and most significant bit = 64, comprising:
+
+•
+
+a HEALPix index number (sky pixel) in bits 36 - 63; by definition the smallest HEALPix index number is zero.
+
+•
+
+a 3-bit Data Processing Centre code in bits 33 - 35; for example MOD(source_id / 4294967296, 8) can be used to distinguish between sources initialised via the Initial Gaia Source List (Smart and Nicastro 2014) by the Torino DPC (code = 0) and sources otherwise detected and assigned by Gaia observations (code >0)
+
+•
+
+a 25-bit plus 7 bit sequence number within the HEALPix pixel in bits 1 - 32 split into:
+
+–
+
+a 25 bit running number in bits 8 - 32; the running numbers are defined to be positive, i.e. never zero
+
+–
+
+a 7-bit component number in bits 1 - 7
+
+This means that the HEALPix index at level 12 of a given source is contained in the most significant bits. HEALPix index of level 12 and lower can thus be retrieved as follows:
+
+•
+
+index at level 12 = source_id / 34359738368
+
+•
+
+index at level 11 = source_id / 137438953472
+
+•
+
+index level 10 = source_id / 549755813888
+
+•
+
+index at level n = source_id / (235×4(12−n)) = source_id / 2(59−2n)
+
+Additional details can be found in Bastian and Portell (2025). A tool to decode a source_id into its components is provided in [https://gaia.esac.esa.int/decoder/srcidDecoder.jsp].
+
+Note that the source_id of successive Gaia Data Releases (DR) are independent in principle. Thus, the DR must always be specified along with the numerical content of a source_id, i.e. the numerical part must be prefixed by Gaia DR1, DR2, DR3, DR4 or DR5. Consistency of the source_id from DR to DR is aimed at, but can in no way be guaranteed. Post-hoc splits of initially unrecognized multiple stars, as well as the merging of source pairs that turn out to be duplicates are unavoidable. In principle, other, more serious reasons may turn up and enforce a more extended revision of the source_id assignment. One conceivable reason is a counter overflow due to the higher-than-expected total number of sources detected by Gaia. As of DR4, no such revisions are expected.
+
+
+winning_source_id_astro : Identifier of the source that provided the astrometry (long)
+
+The identifier of the source that provided the astrometry. Used in combination with the astrometry_origin flag, it allows to access the full set of parameters derived for the winning source in the table specified by this flag.
+
+This field is necessary because the astrometric parameters of a given object will not always coincide with those of the source identified as source_id in other tables. This will happen only when the astrometry stems from the SEAPipe or Crowded Field modules, which correspond to astrometry_origin = gaia_source_environment and astrometry_origin = crowded_field_source respectively. In this case, the source identifier from e.g. all_source_astrometry will be maintained, instead of using the distinct identifier from gaia_source_environment or crowded_field_source. The latter identifier is the one stored in winning_source_id_astro.
+
+When the astrometry is not provided by any of these two modules, winning_source_id_astro will be equal to source_id.
+
+
+winning_source_id_phot : Identifier of the source that provided the G-band photometry (long)
+
+The identifier of the source that provided the G-band photometry. Used in combination with the g_photometry_origin flag, it allows to access the full set of parameters derived for the winning source in the table specified by this flag.
+
+This field is necessary because the G-band photometry parameters of a given object will not always coincide with those of the source identified as source_id in other tables. This will happen only when the G-band photometry stems from the SEAPipe or Crowded Field modules, which correspond to g_photometry_origin = gaia_source_environment and g_photometry_origin = crowded_field_source respectively. In this case, the source identified from e.g. all_source_astrometry will be maintained, instead of using the distinct source identifier from gaia_source_environment or crowded_field_source. The latter source identifier is the one stored in winning_source_id_phot.
+
+When the G-band photometry is not provided by any of these two modules, winning_source_id_phot will be equal to source_id.
+
+This field only concerns the G-band photometry because in the case of the BP and RP photometry, the source_id in gaia_source will always match that used in the table storing the results from any of the modules susceptible to provide that photometry.
+
+
+random_index : Random index for use when selecting subsets (long)
+
+A random index which can be used to select smaller subsets of the data that are still representative. The column contains a random permutation of the numbers from 0 to N−1, where N is the number of sources in the table.
+
+The random index can be useful for validation (testing on 10 different random subsets), visualization (displaying 1% of the data), and statistical exploration of the data, without the need to download all the data.
+
+
+astrometry_origin : Flag indicating which module provided the astrometry for this source (string)
+
+This flag indicates which of the DPAC modules provided the astrometry that got consolidated for this source. It is provided as a string giving the name of the Gaia DR4 table where the full set of parameters associated with this astrometric solution are stored. The following values can be found:
+
+1.
+
+all_source_astrometry for single-star astrometric solutions from the AGIS module
+
+2.
+
+gaia_source_environment for single-star astrometric solutions from the source environment analysis module (SEAPipe)
+
+3.
+
+crowded_field_source for single-star astrometric solutions from the crowded field analysis module
+
+4.
+
+Non-single star astrometric solutions
+
+•
+
+nss_acceleration_astro for binary solutions with acceleration and jerk terms
+
+•
+
+nss_two_body_orbit for binary solutions from orbital models and combinations thereof, e.g. with spectroscopic binaries or variability-induced movers (VIM)
+
+•
+
+nss_vim_fl for binary solutions with VIM models
+
+•
+
+nss_multiple_orbits for binary solutions with multiple orbits models
+
+Note that there are additional DPAC modules producing sources and their astrometric parameters, namely the special bright-stars treatment and the gravitational-lenses processing of the extended-objects task. These have not been included in the construction of gaia_source. They can be found in the dedicated tables bright_source_astrometry and grav_lens_component, respectively.
+
+This field, astrometry_origin, should not be confused with astro_pipeline in table all_source_astrometry, which informs about the processing chain (only AGIS or IDU) that provided the astrometry in that table.
+
+unreliable_astrometry : Unreliable AGIS astrometry (boolean)
+
+This flag is set to true when there is a risk (higher than usual) that the solution is wrong, or at least much worse than suggested by the solution statistics. It should be noted, however, that this flag is raised for many perfectly reasonable and useful solutions, and it must therefore be used with discretion. The user may choose to ignore the flag entirely if there is independent information, perhaps from the photometry, that the astrometry can be accepted at face value.
+
+For more explanations see Hernandez et al. (2026), Section 4.5.
+
+The flag is set to ‘true’ for 441 million sources in this table. For another 223 million sources in this table, the value of unreliable_astrometry is set to null. Among these are the 2-parameter solutions, some 6-parameter solutions, and those without an AGIS solution. The reason in all cases is that some of the defining quantities are unavailable.
+
+Note: The flag unreliable_astrometry may differ between gaia_source and all_source_astrometry even when the astrometric source parameters in gaia_source are coming from all_source_astrometry. In 88,239 cases the flag is true in gaia_source but false in all_source_astrometry, while in 4,315 cases it is the other way around. In total 92,554 cases are affected. The reason is that the flag was created separately during the finalization processes of the two tables, and that different G magnitudes were used in these processes: Original values from PhotPipe processing in the case of all_source_astrometry, and consolidated values from the SCON processing in the case of gaia_source. In case of deviations, the latter are to be preferred.
+
+This flag is only evaluated for sources having 6-parameter solutions (i.e. astrometric_params = 95) with astro_pipeline = 3 and quality_flag = 0 in all_source_astrometry. For those sources, the flag is set to true if any of the following conditions is fulfilled:
+
+•
+
+R > 1.2
+
+•
+
+visibility_periods_used < max(10, min(25, 5 + 40 * R))
+
+•
+
+duplicated_source & !blended & abs(parallax) > 90 & abs(ecl_lat) < 15
+
+where:
+
+R = astrometric_sigma5d_max / gamma4(phot_g_mean_mag),
+
+gamma4(G) = min(10, pow(10.0, 0.2 * max(6 − G, 0, G − 18))).
+
+For sources where quality_flag differs from 0 in all_source_astrometry, the flag is left empty.
+
+The flag is also set to true in gaia_source for sources holding astrometry from an unmatched SEAPipe sources, as these are secondary SEAPipe component, whose astrometric solution errors cannot be trusted (Harrison et al. 2026b). These sources have astrometry_origin set to gaia_source_environment and source_id = winning_source_id_astro.
+
+unreliable_g_photometry : Unreliable G-band mean flux (boolean)
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+The G-band mean flux is considered unreliable when phot_g_n_obs < 10.
+
+Note that this criterion is different than that applied for all_source_photometry.unreliable_g.
+
+
+ref_epoch : Reference epoch (double, Time[Julian Years])
+
+Reference epoch to which the astrometric source parameters are referred, expressed as a Julian Year in TCB (Temps Coordonnée Barycentrique = Barycentric Coordinate Time). For Gaia DR4, this is J2017.5 = JD 2457 936.875 (TCB) = 2017 July 2, 09:00:00 (TCB).
+
+
+ra : Right ascension (double, Angle[deg])
+
+Barycentric right ascension α at the reference epoch ref_epoch of the source in the ICRS (International Celestial Reference System).
+
+
+ra_error : Standard error of right ascension (float, Angle[mas])
+
+Standard error σα*≡σαcosδ of the right ascension of the source in ICRS at the reference epoch ref_epoch.
+
+
+dec : Declination (double, Angle[deg])
+
+Barycentric declination δ at the reference epoch ref_epoch of the source in ICRS (International Celestial Reference System).
+
+
+dec_error : Standard error of declination (float, Angle[mas])
+
+Standard error σδ of the declination of the source in ICRS at the reference epoch ref_epoch.
+
+
+parallax : Parallax (double, Angle[mas] )
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Absolute stellar parallax ϖ of the source at the reference epoch ref_epoch.
+
+
+parallax_error : Standard error of parallax (float, Angle[mas] )
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Standard error σϖ of the stellar parallax at the reference epoch ref_epoch.
+
+
+parallax_over_error : Parallax divided by its standard error (float)
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Parallax divided by its standard error.
+
+
+pm : Total proper motion (float, Angular Velocity[mas yr−1])
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+The total proper motion pm, calculated as the magnitude of the resultant vector of the proper motion component vectors pmra and pmdec, i.e. 𝚙𝚖2=𝚙𝚖𝚛𝚊2+𝚙𝚖𝚍𝚎𝚌2.
+
+
+pmra : Proper motion in right ascension direction (double, Angular Velocity[mas yr−1])
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Proper motion in right ascension μα*≡μαcosδ of the source in ICRS at the reference epoch ref_epoch. This is the local tangent plane projection of the proper motion vector in the direction of increasing right ascension.
+
+
+pmra_error : Standard error of proper motion in right ascension direction (float, Angular Velocity[mas yr−1] )
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Standard error σμα* of the local tangent plane projection of the proper motion vector in the direction of increasing right ascension at the reference epoch ref_epoch.
+
+
+pmdec : Proper motion in declination direction (double, Angular Velocity[mas yr−1] )
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Proper motion in declination μδ of the source at the reference epoch ref_epoch. This is the projection of the proper motion vector in the direction of increasing declination.
+
+
+pmdec_error : Standard error of proper motion in declination direction (float, Angular Velocity[mas yr−1] )
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Standard error σμδ of the proper motion component in declination at the reference epoch ref_epoch.
+
+
+pseudocolour : Astrometrically estimated pseudocolour of the source (float, Misc[μm−1])
+
+Astrometrically determined colour of the source, represented as an effective wavelength in μm−1. This quantity can be used as a proxy for the actual effective wavenumber (i.e. broad-band colour) of the source if the latter cannot be computed from CU5 photometry. It is estimated in AGIS from the chromatic displacements of image centroids. Technically, it is the sum of gaia_source.nu_eff_used_in_astrometry and a correction to that value derived by AGIS.
+
+For details see Hernandez et al. (2026).
+
+
+pseudocolour_error : Standard error of the pseudocolour of the source (float, Misc[μm−1])
+
+Standard error σ𝚙𝚜𝚎𝚞𝚍𝚘𝚌𝚘𝚕𝚘𝚞𝚛 of the astrometrically determined pseudocolour of the source.
+
+
+astrometric_params : Bitwise code describing which astrometric parameters are provided (short)
+
+The bit–wise encoding in astrometric_params indicates which parameters have been estimated in AGIS (primary or secondary solution), or in a non-single star solution, and have been exported for this source. A set bit means the parameter was updated, an unset bit means the parameter was not updated. The least-significant bit corresponds to α=ra. The table below shows the values for relevant combinations of the parameters.
+
+The radial proper motion (μr) is formally considered to be one of the astrometric parameters of a source, and the sixth bit is therefore reserved for it. It is also in principle updatable in AGIS, but in practice it will always be computed from a spectroscopic radial velocity and the estimated parallax, in which case the bit is not set.
+
+C is the gaia_source.pseudocolour of the source, i.e. the astrometrically estimated effective wavenumber.
+
+Additional bits are added when an acceleration or its derivative are fitted. Three more bits are used to indicate that the astrometry has been estimated with a non-single star model: orbital models, Variability-Induced Mover (VIM) models, or resolved-binary models.
+
+𝚊𝚜𝚝𝚛𝚘𝚖𝚎𝚝𝚛𝚒𝚌_𝚙𝚊𝚛𝚊𝚖𝚜	α	δ	ϖ	μα*	μδ	μr	C	
+˙
+μ
+α*	
+˙
+μ
+δ	
+¨
+μ
+α*	
+¨
+μ
+δ	
+
+Orbital
+
+	
+
+VIM
+
+	
+
+Resolved
+
+
+00000000000000112=3	✓	✓												
+00000000000001112=7	✓	✓	✓											
+00000000000110112=27	✓	✓		✓	✓									
+00000000000111112=31	✓	✓	✓	✓	✓									
+00000000001111112=63	✓	✓	✓	✓	✓	✓								
+00000000010111112=95	✓	✓	✓	✓	✓		✓							
+00000001110111112=479	✓	✓	✓	✓	✓		✓	✓	✓					
+00000111110111112=2015	✓	✓	✓	✓	✓		✓	✓	✓	✓	✓			
+00001000000111112=2079	✓	✓	✓	✓	✓							✓		
+00001001100111112=2463	✓	✓	✓	✓	✓			✓	✓			✓		
+00001111100111112=3999	✓	✓	✓	✓	✓			✓	✓	✓	✓	✓		
+00010000000111112=4127	✓	✓	✓	✓	✓								✓	
+00010001100111112=4575	✓	✓	✓	✓	✓			✓	✓				✓	
+00010111100111112=6111	✓	✓	✓	✓	✓			✓	✓	✓	✓		✓	
+00010000000111112=6175	✓	✓	✓	✓	✓							✓	✓	
+00100000000111112=8223	✓	✓	✓	✓	✓									✓
+00100001100111112=8607	✓	✓	✓	✓	✓			✓	✓					✓
+00100111100111112=10143	✓	✓	✓	✓	✓			✓	✓	✓	✓			✓
+00101000000111112=10271	✓	✓	✓	✓	✓							✓		✓
+
+
+
+tentative_parallax_bias : Parallax bias correction (double, Angle[mas])
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+This is the parallax bias correction computed based on the recipe in Lindegren et al. (2026).
+
+This correction is to be subtracted from parallax to get the corrected parallax.
+
+
+blended : Source update flag indicating use of blended transits (byte)
+
+This field indicates whether blended transits have been used in the astrometric solution:
+
+•
+
+when set to 0, it indicates that no blended transit was used.
+
+•
+
+when set to 1, it indicates that only blended transits have been used.
+
+•
+
+when set to 2, it indicates that a mix of non-blended and blended transits has been used. This happens when neither the number of non-blended nor the number of blended transits are high enough to attempt a six-parameter source update.
+
+A blended transit occurs when in an observation of a known close source pair (or close multiple source) the scanning direction is such that the individual members of the pair (or multiple) are not separated in the CCD window.
+
+For more details see Section 4.3 of the DR4 astrometry paper (Hernandez et al. 2026).
+
+
+ra_dec_corr : Correlation between right ascension and declination (float)
+
+Correlation coefficient ρ(α,δ) between right ascension and declination. This is a dimensionless quantity in the range [-1,+1].
+
+
+ra_parallax_corr : Correlation between right ascension and parallax (float)
+
+Correlation coefficient ρ(α,ϖ) between right ascension and parallax, a dimensionless quantity in the range [-1,+1].
+
+
+ra_pmra_corr : Correlation between RA and proper motion in RA (float)
+
+Correlation coefficient ρ(α,μα*) between right ascension and proper motion in right ascension, a dimensionless quantity in the range [-1,+1].
+
+
+ra_pmdec_corr : Correlation between right ascension and proper motion in declination (float)
+
+Correlation coefficient ρ(α,μδ) between right ascension and proper motion in declination, a dimensionless quantity in the range [-1,+1].
+
+
+dec_parallax_corr : Correlation between declination and parallax (float)
+
+Correlation coefficient ρ(δ,ϖ) between declination and parallax, a dimensionless quantity in the range [-1,+1].
+
+
+dec_pmra_corr : Correlation between declination and proper motion in right ascension (float)
+
+Correlation coefficient ρ(δ,μα*) between declination and proper motion in right ascension, a dimensionless quantity in the range [-1,+1].
+
+
+dec_pmdec_corr : Correlation between declination and proper motion in declination (float)
+
+Correlation coefficient ρ(δ,μδ) between declination and proper motion in declination, a dimensionless quantity in the range [-1,+1].
+
+
+parallax_pmra_corr : Correlation between parallax and proper motion in right ascension (float)
+
+Correlation coefficient ρ(ϖ,μα*) between parallax and proper motion in right ascension, a dimensionless quantity in the range [-1,+1].
+
+
+parallax_pmdec_corr : Correlation between parallax and proper motion in declination (float)
+
+Correlation coefficient ρ(ϖ,μδ) between parallax and proper motion in declination, a dimensionless quantity in the range [-1,+1].
+
+
+pmra_pmdec_corr : Correlation between proper motion in RA and proper motion in Dec (float)
+
+Correlation coefficient ρ(μα*,μδ) between proper motion in right ascension and proper motion in declination, a dimensionless quantity in the range [-1,+1].
+
+
+ra_pseudocolour_corr : Correlation between right ascension and pseudocolour (float)
+
+Correlation coefficient ρ(α,𝚙𝚜𝚎𝚞𝚍𝚘𝚌𝚘𝚕𝚘𝚞𝚛) between right ascension ra and pseudocolour, a dimensionless quantity in the range [-1,+1]. Correlations with pseudocolour are only populated for 6–parameter solutions originating in AGIS or in the special crowded field analysis pipelines.
+
+
+dec_pseudocolour_corr : Correlation between declination and pseudocolour (float)
+
+Correlation coefficient ρ(δ,𝚙𝚜𝚎𝚞𝚍𝚘𝚌𝚘𝚕𝚘𝚞𝚛) between declination dec and pseudocolour, a dimensionless quantity in the range [-1,+1]. Correlations with pseudocolour are only populated for 6–parameter solutions originating in AGIS or in the special crowded field analysis pipelines.
+
+
+parallax_pseudocolour_corr : Correlation between parallax and pseudocolour (float)
+
+Correlation coefficient ρ(ϖ,𝚙𝚜𝚎𝚞𝚍𝚘𝚌𝚘𝚕𝚘𝚞𝚛) between parallax and pseudocolour, a dimensionless quantity in the range [-1,+1]. Correlations with pseudocolour are only populated for 6–parameter solutions originating in AGIS or in the special crowded field analysis pipelines.
+
+
+pmra_pseudocolour_corr : Correlation between proper motion in right asension and pseudocolour (float)
+
+Correlation coefficient ρ(μα*,𝚙𝚜𝚎𝚞𝚍𝚘𝚌𝚘𝚕𝚘𝚞𝚛) between proper motion in right ascension pmra and pseudocolour, a dimensionless quantity in the range [-1,+1]. Correlations with pseudocolour are only populated for 6–parameter solutions originating in AGIS or in the special crowded field analysis pipelines.
+
+
+pmdec_pseudocolour_corr : Correlation between proper motion in declination and pseudocolour (float)
+
+Correlation coefficient ρ(μδ,𝚙𝚜𝚎𝚞𝚍𝚘𝚌𝚘𝚕𝚘𝚞𝚛) between proper motion in declination pmdec and pseudocolour, a dimensionless quantity in the range [-1,+1]. Correlations with pseudocolour are only populated for 6–parameter solutions originating in AGIS or in the special crowded field analysis pipelines.
+
+
+astrometric_n_obs_al : Total number of observations in the along-scan (AL) direction (short)
+
+Total number of AL observations (= CCD transits) used in the astrometric solution of the source, independent of their weight. Note that some observations may be strongly downweighted and their number can be derived from astrometric_n_obs_al - astrometric_n_good_obs_al.
+
+
+astrometric_n_obs_ac : Total number of observations in the across-scan (AC) direction (short)
+
+Total number of AC observations (= CCD transits) used in the astrometric solution of the source, independent of their weight (note that some observations may be strongly downweighted). Nearly all sources having G <13 will have AC observations from 2D windows, while fainter than that limit only ∼1% of transit observations (known as ‘calibration faint stars’) are assigned 2D windows resulting in AC observations.
+
+
+astrometric_n_good_obs_al : Number of good observations in the along-scan (AL) direction (short)
+
+Number of AL observations (= CCD transits) that were not strongly downweighted in the astrometric solution of the source. The number of strongly downweighted observations (with downweighting factor w<0.2) can instead be derived from
+astrometric_n_obs_al - astrometric_n_good_obs_al,
+where astrometric_n_obs_al is the total number of AL observations used in the astrometric solution of the source.
+
+
+astrometric_gof_al : Goodness of fit statistic of model wrt along-scan observations (float)
+
+Goodness-of-fit statistic of the astrometric solution for the along-scan measurements of the source. This is a rescaled version of the ‘gaussianized chi-square’, which for good fits should approximately follow a normal distribution with zero mean value and unit standard deviation. Values exceeding, say, +3 thus indicate a significantly bad fit to the data.
+
+Starting with DR4, astrometric_gof_al is probably more useful than ruwe as a general goodness-of-fit measure, because it takes into account the dependence on the degree of freedom and has a simple statistical interpretation.
+
+Note that the astrometric_gof_al is not simply the ‘gaussianized’ version of the original astrometric_chi2_al but an empirically rescaled version. The rescaling procedure is described and motivated in detail in Hernandez et al. (2026) which also gives an explanation and discussion of other astrometric quality indicators.
+
+astrometric_chi2_al : AL chi-square value (float)
+
+Weighted sum of the squared astrometric residuals (χ2) in the AL direction.
+
+χ2 values were computed using the ‘good’ AL observations of the source, without taking into account the astrometric_excess_noise (if any) of the source. They do however take into account the calibration excess noise (if any) of each observation.
+
+See Hernandez et al. (2026) for a discussion of other astrometric quality indicators.
+
+
+astrometric_excess_noise : Rescaled Excess noise of the source (float, Angle[mas])
+
+This is the rescaled source excess noise ϵR of the source. It is not the same as the source excess noise in Gaia DR3 and earlier releases, but re-scaled in order to be consistent with the (also redefined) unit weight error (ruwe). But, like the original quantity in earlier releases, it measures the disagreement, expressed as an angle, between the observations of a source and the best-fitting standard astrometric model (using six astrometric parameters). The assumed observational noise in each observation is quadratically increased by ϵR in order to statistically match the residuals in the astrometric solution.
+
+A value of ϵR=0 thus signifies that the source is astrometrically well-behaved, i.e. that the residuals of the fit statistically agree with the assumed observational noise. Conversely, a positive ϵR signifies that the residuals are statistically larger than expected. This may happen for sources that deviate from the standard six-parameter astrometric model (e.g. unresolved binaries, exoplanet systems, etc.). The statistical significance of the excess noise is given by astrometric_gof_al.
+
+Although the rescaling makes ϵR much less sensitive to instrumental effects than in previous releases, it may still absorb residual modelling errors not accounted for by the observational noise (image centroiding error) and the calibration excess noise. This includes LSF and PSF calibration errors, saturation effects, geometric instrument calibration errors, and part of the high-frequency attitude noise. Such modelling errors may be particularly important for very bright sources and sources of extreme extreme colours. Given the many other possible contributions to the excess noise, the user is advised to study the empirical distributions of ϵR and astrometric_gof_al for their particular samples in order to make sensible choices of filtering limits.
+
+The source excess noise is further explained in Hernandez et al. (2026) and in Section 4.1.7 of the DR4 online documentation.
+
+astrometric_primary_flag : Primary or secondary (boolean)
+
+Flag indicating if this source was used as a primary source (true) or secondary source (false) in the AGIS core solution for DR4. Only primary sources contribute to the estimation of attitude, calibration, and global parameters. The estimation of source parameters is otherwise done in exactly the same way for primary and secondary sources (using the attitude, calibration, and global parameters from the core solution).
+
+
+rv_used_in_astrometry : Assumed radial velocity used in the astrometric solution (float, Velocity[km s−1] )
+
+This value is the one used to account for possible perspective acceleration effects. This correction is applied even when the expected perspective acceleration is negligible.
+
+Due to cyclic processing of the astrometry and the RVS data, this radial velocity might be different from the one computed using the latest available RVS information, and published under all_source_rvs.radial_velocity_single. Moreover, if no reliable radial velocity was available at the time of the astrometric processing, radial velocities from the literature have been used when relevant, and their value is reported in rv_used_in_astrometry. In all other cases, zero radial velocity was assumed.
+
+
+nu_eff_used_in_astrometry : Effective wavenumber of the source used in the astrometric solution (float, Misc[μm−1])
+
+This effective wavenumber νeff, in units of μm−1, is the assumed value used for the selection of the appropriate LSF/PSF model in the image parameter determination, as well as for the selection of the astrometric calibration parameters in the astrometric adjustment, for the given source. If no BP and RP photometry of the given source was available, nu_eff_used_in_astrometry is set to the default value νeff=1.43μm−1. Else, if reliable BP and RP photometry was available, it is set to the weighted mean of the default value and the actual photon-flux weighted inverse wavelength as estimated from the BP and RP bands. If highly precise BP and RP data are available, the nu_eff_used_in_astrometry is very close to the value from the BP and RP bands. However, due to the cyclic processing of the Gaia astrometry and photometry, this effective wavenumber will even in these cases be (slightly) different from the one computed using the latest available photometry for DR4.
+
+Some details on the selection of the default value and the construction of the weighted mean:
+The default value is chosen as the ensemble average of the actually measured values for all Gaia sources, and its standard error for the weighted mean is set to 0.085μm−1, which is close to the actual rms scatter of the measured values.
+For the measured values, the formal errors assigned by the photometry processing were used in the construction of the weighted mean. However, the original values delivered by CU5 (from the DR3 photometry processing) were found to be strongly overestimated. Therefore, they were rescaled to give realistic values before being used for the weighted mean.
+
+astrometric_matched_transits : Matched FOV transits used in the AGIS solution (short)
+
+The number of field–of–view transits matched to this source, counting only the transits containing CCD observations actually used to compute the astrometric solution.
+
+This number will always be equal to or smaller than matched_transits, the difference being the FOV transits that were not used in the astrometric solution because of bad data or excluded time intervals.
+
+
+visibility_periods_used : Number of visibility periods used in Astrometric solution (short)
+
+Number of visibility periods used in the astrometric solution.
+
+A visibility period is a group of observations separated from other groups by a gap of at least 4 days. A source may have from one to tens of field-of-view transits in a visibility period, but with a small spread in time, direction of scanning, and parallax factor. From one visibility period to the next these variables have usually changed significantly. A high number of visibility periods is therefore a better indicator of an astrometrically well-observed source than a large number of field-of-view transits (matched_transits or astrometric_matched_transits) or CCD observations (astrometric_n_obs_al). A small value (e.g. less than 10) indicates that the calculated parallax could be more vulnerable to errors, e.g. from the calibration model, not reflected in the formal uncertainties. See Hernandez et al. (2026) for a discussion of this and other astrometric quality indicators.
+
+This field is always zero for sources with astrometric parameters from Source Environment analysis and from non-single star solutions, as the corresponding processing pipelines do not compute this quantity. It is filled, however, for non-single star acceleration solutions, as these are produced by the AGIS pipeline.
+
+
+astrometric_sigma5d_max : The longest semi-major axis of the 5-d error ellipsoid (float, Angle[mas])
+
+The longest principal axis in the 5-dimensional error ellipsoid spanned by ra, dec, parallax, pmra, pmdec.
+
+This is a 5-dimensional equivalent to the semi-major axis of the position error ellipse and is therefore useful for filtering out cases where one of the five parameters, or some linear combination of several parameters, is particularly ill-determined. It is measured in mas and computed as the square root of the largest singular value of the scaled 5×5 covariance matrix of the astrometric parameters. The matrix is scaled so as to put the five parameters on a comparable scale, taking into account the maximum along-scan parallax factor for the parallax and the time coverage of the observations for the proper motion components. If C is the unscaled covariance matrix, the scaled matrix is SCS, where S=diag(1,1,sinξ,T/2,T/2), ξ=45∘ is the solar aspect angle in the nominal scanning law, and T the time coverage of the data used in the solution.
+
+astrometric_sigma5d_max is given for all the solutions that are derived using AGIS. Its size is one of the criteria for accepting or rejecting the 6-parameter solution. In case of a 2-parameter solution (i.e. astrometric_params = 3) it gives the value for the rejected 6-parameter solution, and can then be arbitrarily large.
+
+In case of acceleration&jerk solutions (10p-solutions) in the table, i.e.  in cases where the 10p solution supersedes the 6p AGIS solution, astrometric_sigma5d_max actually is the longest principal axis in the 9-dimensional error ellipsoid (again, like in the 6-parameter case, omitting the pseudocolour dimension).
+
+The value of astrometric_sigma5d_max is NULL for all cases except AGIS (2p or 6p), SIFCF (2p or 6p) and acceleration&jerk solutions (10p). In other words, the non-NULL cases are those with field astrometry_origin being either all_source_astrometry, crowded_field_source or nss_acceleration_astro.
+
+
+ipd_gof_harmonic_amplitude : Amplitude of the IPD GoF versus position angle of scan (float)
+
+This statistic measures the amplitude of the variation of the Image Parameter Determination (IPD) goodness–of–fit (GoF; reduced chi-square) as function of the position angle of the scan direction. A large amplitude indicates that the source has some non-isotropic spatial structure, for example a binary or galaxy, that is at least partially resolved by Gaia. The phase of the variation is given by the parameter ipd_gof_harmonic_phase. Both fields will be NaN when the astrometry originates from any module other than AGIS or the special crowded field analysis.
+
+Let ψ be the position angle of the scan direction. The following expression is fitted to the IPD GoF for the accepted AF observations of the source:
+
+	
+ln(GoF)=c0+c2cos(2ψ)+s2sin(2ψ)
+	
+
+The amplitude and phase of the variation are calculated as
+
+	
+ipd_gof_harmonic_amplitude=
+√
+c
+2
+2
++s
+2
+2
+	
+	
+ipd_gof_harmonic_phase=
+1
+
+
+2
+atan2(s2,c2)(+180∘)
+	
+
+where atan2 returns the angle in degrees. In the last expression 180 is added for negative values, so that ipd_gof_harmonic_phase is always between 0 and 180∘. Only the AF observations accepted by the astrometric solution are used to compute the amplitude and phase, thus for example outliers and observations in the early Ecliptic Pole Scanning Law phase are not used.
+
+The GoF variation is modelled as a periodic function of 2ψ because a source with fixed structure is normally expected to give fits of similar quality when scanned in opposite directions (ψ differing by 180∘). See ipd_gof_harmonic_phase for the interpretation of the phase.
+
+
+ipd_gof_harmonic_phase : Phase of the IPD GoF versus position angle of scan (float, Angle[deg])
+
+This statistic measures the phase of the variation of the IPD GoF (reduced chi-square) as function of the position angle of the scan direction. See the description of ipd_gof_harmonic_amplitude for details on the computation of the phase. Both fields will be NaN when the astrometry originates from any module other than AGIS or the special crowded field analysis.
+
+The interpretation of this parameter is non-trivial because of the complex interaction between the source structure and the IPD. At least the following different scenarios could occur:
+
+•
+
+For a binary with separation ≲0.1 arcsec the GoF is expected to be higher when the scan is along the arc joining the components than in the perpendicular direction, in which case ipd_gof_harmonic_phase should indicate the position angle of the binary modulo 180∘. Such a binary will normally have negligible ipd_frac_multi_peak (less than a few per cent).
+
+•
+
+For a resolved binary the GoF may instead have a minimum when the scan is along the arc joining the two components, in which case ipd_gof_harmonic_phase differs from the position angle of the binary (modulo 180∘) by approximately ±90∘. Such a binary will normally have a large ipd_frac_multi_peak.
+
+•
+
+For a bright binary (G≲13) the GoF refers to the fitting of a two-dimensional PSF, which could further complicate the interpretation.
+
+•
+
+For a galaxy with elongated intensity distribution, the IPD may give a smaller GoF when the scan is along the major axis of the image, resulting in an offset of approximately ±90∘ between the ipd_gof_harmonic_phase and the position angle of the major axis (modulo 180∘).
+
+ipd_frac_multi_peak : Percent of successful-IPD windows with more than one peak (byte)
+
+This field provides information on the raw windows used for the astrometric processing of this source coming from the Image Parameters Determination (IPD) module in the core processing. It provides the fraction of windows (having a successful IPD result), as percentage (from 0 to 100), for which the IPD algorithm has identified a double peak, meaning that the detection may be a visually resolved double star (either just visual double or real binary). The quantity was computed using all transits where the IPD was successful. It is zero when the astrometry originates from any module other than AGIS.
+
+Note: Some transits with more than one peak are produced by superposition of unrelated sources from the other field of view.
+
+
+ipd_frac_odd_win : Percent of transits with truncated windows or multiple gate (byte)
+
+This field is calculated during AGIS and provides information on the raw windows used for the astrometric processing of this source. It provides the fraction (as a percentage, from 0 to 100) of transits having either truncation or multiple gates flagged in one or more windows. Such a situation invariably means that the on-board video processing unit (VPU) detected some nearby source (which may be just a spurious detection, but typically could be some real nearby source — having another distinct transit and most probably assigned to a different source). So in general a non–zero fraction indicates that this source may be contaminated by another nearby source. The quantity was computed using all transits where the IPD was successful. It is zero when the astrometry originates from any module other than AGIS.
+
+Note: Some odd-window transits are produced by superposition of unrelated sources from the other field of view.
+
+
+ipd_frac_high_gof : Percent of successful-IPD windows with only one peak but high GoF (byte)
+
+This field provides information (coming from IDU IPD) on the raw windows used for the astrometric processing of this source. It provides the fraction of windows (as percentage, from 0 to 100), having a successful IPD result and without any ‘double peak’ detected, for which the IPD GoF (goodness-of-fit) was ‘too high’ — meaning that the image did not fit very well with a point-like PSF. Thus, a high fraction means that the source is probably a slightly extended object, or a partially resolved double star (or blended binary), etc. The quantity was computed using all transits for the given source where the IPD was successful. It is zero when the astrometry originates from any module other than AGIS.
+
+The exact IPD GoF threshold considered to be ‘too high’ for a given window is determined from a statistical analysis of a larger sample of IPD inputs to AGIS, with separate thresholds in bins per magnitude, FOV, strip, row and gate. Within this parameter space, the threshold is determined as the 95th percentile of IPD GoF values in a representative (random) input sample of sources. This ensures that this threshold is really meaningful, although of course being arbitrary to some extent.
+
+A certain fraction of high GoF values will always be produced by superposition of unrelated sources from the other field of view, by cosmic-ray events, etc.
+
+ruwe : Renormalised unit weight error (float)
+
+The Renormalised Unit Weight Error is a re-scaled version of the Unit Weight Error
+
+	
+𝚞𝚠𝚎=
+√
+astrometric_chi2_al/ν
+	
+
+where ν=astrometric_n_good_obs_al−N is the number of degrees of freedom in the AGIS source update, and N=6 is the number of parameters solved.
+
+The purpose of the re-scaling is to make the ruwe behave in the statistically expected manner of the uwe, when there is a good fit of the standard 6-parameter model to the astrometric data. A well-behaved source is expected to have 𝚛𝚞𝚠𝚎≃1.0, while a significantly greater value indicates a bad fit. The re-scaling procedure is described in Hernandez et al. (2026).
+
+The degree of deviation from the expected 𝚛𝚞𝚠𝚎≃1.0 is most conveniently measured by the Gaussianized statistic astrometric_gof_al. Starting with DR4, astrometric_gof_al is probably more useful than ruwe as a general goodness-of-fit measure, because it takes into account the dependence on ν and has a simple statistical interpretation. For continuity, ruwe is retained with the same name and nominal meaning as in earlier releases, though more accurately computed.
+
+The ruwe is set to null for sources that only have a two-parameter solution (N=2), as well as sources for which the astrometry is stemming from gaia_source_environment, crowded_field_source, nss_two_body_orbit, nss_vim_fl, nss_multiple_orbits, and for non-Jerk solutions stemming from table nss_acceleration_astro.
+
+g_photometry_origin : Flag indicating which module provided the G photometry (string)
+
+This flag indicates which of the DPAC modules provided the G-band photometry that got consolidated for this source. It is provided as a string giving the name of the Gaia DR4 table where the full set of parameters associated with this photometric solution are stored. The following values can be found:
+
+1.
+
+all_source_photometry for single-star photometric solutions from the PhotPipe module
+
+2.
+
+gaia_source_environment for single-star photometric solutions from the source environment analysis module (SEAPipe)
+
+3.
+
+crowded_field_source for single-star photometric solutions from the crowded field analysis module
+
+4.
+
+Variability modules
+
+•
+
+vari_cepheid for photometric solutions based on a Cepheid variability model
+
+•
+
+vari_rrlyrae for photometric solutions based on a RR Lyrae variability model
+
+•
+
+vari_eclipsing_binary for photometric solutions based on an Eclipsing Binary variability model
+
+5.
+
+all_source_astrometry for DPAC-internal approximate source magnitudes (IDU or onboard estimates) when the single-star photometric solutions from the PhotPipe module have odd values:
+
+•
+
+all_source_photometry.phot_proc_flag is 4 or 8 AND
+
+•
+
+all_source_photometry.bp_rp < −1 OR
+all_source_photometry.nu_eff > 3 OR
+all_source_photometry.phot_g_mean_mag > 23
+
+phot_g_n_obs : Number of observations contributing to G photometry (short)
+
+Number of observations (CCD transits) that contributed to the G mean flux (phot_g_mean_flux) and mean flux error (phot_g_mean_flux_error).
+
+In case of a flux resulting from the modelling of variable stars, this is the number of G FoV epochs used in the fitting algorithm. The exception is for G-band photometry stemming from the vari_eclipsing_binary table, for which no information about this number of observations is provided (the field is then set to 0).
+
+There will also be some few cases where this field is set to 0 when the photometry stems from gaia_source_environment. These correspond to cases of unmatched SEAPipe sources for which no calibrated photometry could be produced. Those will hold a photometry derived from Image Segregation processing (see gaia_source_environment.astrometry_origin), for which the information on the number of observations used is not available.
+
+Finally, this field will be left empty when the G photometry stems from all_source_astrometry.
+
+
+phot_g_mean_flux : G-band mean flux (double, Flux[e− s−1])
+
+Weighted mean flux in the G-band. See Chapter 5 of the online documentation regarding the photometric accumulations for details about this calculation.
+
+The origin of the mean G-band flux is given in g_photometry_origin.
+
+
+phot_g_mean_flux_error : Error on G-band mean flux (float, Flux[e− s−1])
+
+The error on the weighted mean flux in the G-band phot_g_mean_flux. See Chapter 5 of the online documentation regarding the photometric accumulations for details about this calculation.
+
+
+phot_g_mean_flux_over_error : G-band mean flux divided by its error (float)
+
+Mean flux in the G-band phot_g_mean_flux divided by its error phot_g_mean_flux_error.
+
+
+phot_g_mean_mag : G-band mean magnitude (float, Magnitude[mag])
+
+Mean magnitude in the G band. The origin of the mean G-band magnitude is given in g_photometry_origin.
+
+For G-band photometry stemming from all_source_photometry, this is computed from the G-band mean flux (phot_g_mean_flux ) applying the magnitude zero-point in the Vega scale (see Section 5.4.2.2).
+
+No error is provided for this quantity as the error distribution is only symmetric in flux space. This converts to an asymmetric error distribution in magnitude space which cannot be represented by a single error value.
+
+
+colour_origin : Flag indicating which module provided the XP photometry (string)
+
+This flag indicates which of the DPAC modules provided the BP- and RP-band photometry that got consolidated for this source. It is provided as a string giving the name of the Gaia DR4 table where the full set of parameters associated with this astrometric solution are stored. The following values can be found:
+
+1.
+
+all_source_photometry for single-star photometric solutions from the PhotPipe module
+
+2.
+
+Variability modules
+
+•
+
+vari_cepheid for photometric solutions based on a Cepheid variability model
+
+•
+
+vari_rrlyrae for photometric solutions based on a RR Lyrae variability model
+
+phot_bp_n_obs : Number of observations contributing to BP photometry (short)
+
+Number of observations (CCD transits) that contributed to the integrated BP mean flux (phot_bp_mean_flux) and its mean flux error (phot_bp_mean_flux_error). In case of a flux resulting from the modelling of variable stars, this is the number of BP epochs used in the fitting algorithm.
+
+When no BP-band photometry is available, the field will be set to 0. When the BP-band photometry is considered unreliable as per unreliable_bp from all_source_photometry, the field will be set to null.
+
+
+phot_bp_mean_flux : Integrated BP mean flux (double, Flux[e− s−1])
+
+Weighted mean flux in the integrated blue photometer (BP) band. See Chapter 5 of the online documentation regarding the photometric accumulations for details about this calculation.
+
+If the origin is one of the variability table, see Chapter 15.
+
+The origin of the mean BP-band flux is given in colour_origin.
+
+
+phot_bp_mean_flux_error : Error on the integrated BP mean flux (float, Flux[e− s−1])
+
+The error on the weighted mean flux in the integrated blue photometer (BP) band phot_bp_mean_flux. See Chapter 5 of the online documentation regarding the photometric accumulations for details about this calculation.
+
+If the origin is one of the variability table, see Chapter 15.
+
+
+phot_bp_mean_flux_over_error : Integrated BP mean flux divided by its error (float)
+
+Integrated BP mean flux phot_bp_mean_flux divided by its error phot_bp_mean_flux_error.
+
+See Chapter 5 of the online documentation regarding the photometric accumulations for details about this calculation.
+
+If the origin is one of the variability table, see Chapter 15.
+
+
+phot_bp_mean_mag : Integrated BP mean magnitude (float, Magnitude[mag])
+
+Mean magnitude in the integrated BP band. The origin of the mean BP-band magnitude is given in colour_origin.
+
+For BP-band photometry stemming from all_source_photometry, this is computed from the BP-band mean flux (phot_bp_mean_flux) applying the magnitude zero-point in the Vega scale (see Section 5.4.2.2).
+
+No error is provided for this quantity as the error distribution is only symmetric in flux space. This converts to an asymmetric error distribution in magnitude space which cannot be represented by a single error value.
+
+
+phot_rp_n_obs : Number of observations contributing to RP photometry (short)
+
+Number of observations (CCD transits) that contributed to the integrated RP mean flux (phot_rp_mean_flux) and mean flux error (phot_rp_mean_flux_error). In case of a flux resulting from the modelling of variable stars, this is the number of RP epochs used in the fitting algorithm.
+
+When no RP-band photometry is available, the field will be set to 0. When the RP-band photometry is considered unreliable as per unreliable_rp from all_source_photometry, the field will be set to null.
+
+
+phot_rp_mean_flux : Integrated RP mean flux (double, Flux[e− s−1])
+
+Weighted mean flux in the integrated red photometer (RP) band. See Chapter 5 of the online documentation regarding the photometric accumulations for details about this calculation.
+
+If the origin is one of the variability table, see Chapter 15.
+
+The origin of the mean RP-band flux is given in colour_origin.
+
+
+phot_rp_mean_flux_error : Error on the integrated RP mean flux (float, Flux[e− s−1])
+
+The error on the weighted mean flux in the integrated red photometer (RP) band phot_rp_mean_flux. See Chapter 5 of the online documentation regarding the photometric accumulations for details about this calculation.
+
+If the origin is one of the variability table, see Chapter 15.
+
+
+phot_rp_mean_flux_over_error : Integrated RP mean flux divided by its error (float)
+
+Integrated RP mean flux phot_rp_mean_flux divided by its error phot_rp_mean_flux_error.
+
+See Chapter 5 of the online documentation regarding the photometric accumulations for details about this calculation.
+
+If the origin is one of the variability table, see Chapter 15.
+
+
+phot_rp_mean_mag : Integrated RP mean magnitude (float, Magnitude[mag])
+
+Mean magnitude in the integrated RP band. The origin of the mean RP-band magnitude is given in colour_origin.
+
+For RP-band photometry stemming from all_source_photometry, this is computed from the RP-band mean flux (phot_rp_mean_flux) applying the magnitude zero-point in the Vega scale (see Section 5.4.2.2).
+
+No error is provided for this quantity as the error distribution is only symmetric in flux space. This converts to an asymmetric error distribution in magnitude space which cannot be represented by a single error value.
+
+
+phot_proc_flag : Source-level processing information for photometry (byte)
+
+Source-level processing information. These flags apply to G photometry only.
+
+Each byte will bit-wise encode the following values:
+
+•
+
+Bit 0: This source was used as calibrator for the photometry.
+
+•
+
+Bit 1: This source was a primary source.
+
+•
+
+Bit 2: ‘1’ means ‘Nominal photometric treatment’. This requires full colour information to be available from synthetic photometry. The additional application of specific calibrations is reported in other bits/flags.
+
+•
+
+Bit 3: ‘1’ means ‘Incomplete colour photometric treatment’. A special treatment was required for this source because of incomplete synthetic photometry. The additional application of specific calibrations is reported in other bits/flags.
+
+•
+
+Bit 4: ‘1’ means ‘Default colour photometric treatment’. A default colour was adopted for this source. The additional application of specific calibrations is reported in other bits/flags.
+
+If a bit is not set, then the corresponding description does not apply, e.g. if bit 0 is not set, then this source was not a calibrator.
+
+Other bits are available for future extensions.
+
+Finally, for G-band photometry resulting from the modelling of variable stars, or stemming from gaia_source_environment or crowded_field_source, this field is set to 0.
+
+
+bp_rp : BP - RP colour (float, Magnitude[mag])
+
+BP−RP colour (phot_bp_mean_mag – phot_rp_mean_mag).
+
+The origin of the BP−RP colour is given in colour_origin.
+
+See Chapter 5 of the online documentation if the origin of the colour is all_source_photometry and Chapter 15 if the origin is one of the variability table.
+
+
+radial_velocity_origin : Flag indicating which module provided the radial velocity (string)
+
+This flag indicates which of the DPAC modules provided the radial velocity that got consolidated for this source. It is provided as a string giving the name of the Gaia DR4 table where the full set of parameters associated with this astrometric solution are stored. The following values can be found:
+
+1.
+
+all_source_rvs for single-star solutions from the RVS Multi-Transit Analysis module
+
+2.
+
+Non-single star solutions
+
+•
+
+nss_two_body_orbit for radial velocity solution from spectroscopic binary models combinations thereof (with eclipsing binaries or orbital solutions)
+
+•
+
+nss_non_linear_spectro for radial velocity solution from non-linear spectroscopic binary models
+
+•
+
+nss_multiple_orbits for radial velocity solution from multiple orbits binary models
+
+•
+
+rvs_two_body_orbit for radial velocity solution from binary models based on the RVS Multi-Transit Analysis module (LIA)
+
+3.
+
+Variability modules
+
+•
+
+vari_cepheid for radial velocity based on a Cepheid variability model
+
+•
+
+vari_rrlyrae for radial velocity based on a RR Lyrae variability model
+
+radial_velocity : Radial velocity (float, Velocity[km s−1] )
+
+Spectroscopic radial velocity in the Solar System barycentric reference frame. The origin of this radial velocity is given in radial_velocity_origin.
+
+The radial_velocity is the multi-epoch (or multi-transit) value obtained by combining epoch (transit) data for these stars. The total number of epochs used is stored in rv_nb_transits.
+
+The majority of radial_velocity values originate from all_source_rvs.radial_velocity_single; see the documentation of the all_source_rvs field radial_velocity_single for details on how these radial velocities are obtained, and of the field radial_velocity_single_error for the associated uncertainties.
+
+See Section 6.1.1 for the complete list of parameters containing information on the radial_velocity measurements stemming from all_source_rvs or rvs_two_body_orbit. See Katz (2026) for a description of the validation of the radial_velocity measurements from all_source_rvs, Sartoretti et al. (2026) for a detailed description of the procedures used to obtain them, and Bashi et al. (2026) for the radial velocities obtained from rvs_two_body_orbit.
+
+
+radial_velocity_error : Radial velocity error (float, Velocity[km s−1] )
+
+The uncertainty associated with radial_velocity. The origin of radial_velocity_error is given in radial_velocity_origin
+
+The majority of radial_velocity_error values originate from all_source_rvs.radial_velocity_single_error; see the documentation of the all_source_rvs field radial_velocity_single_error for details on how these radial velocity uncertainties are obtained, and of the field radial_velocity_single for the associated radial velocities.
+
+See Section 6.1.1 for the complete list of parameters containing information on the radial_velocity measurements stemming from all_source_rvs or rvs_two_body_orbit. See Katz (2026) for a description of the validation of the radial_velocity measurements from all_source_rvs, Sartoretti et al. (2026) for a detailed description of the procedures used to obtain them, and Bashi et al. (2026) for the radial velocities obtained from rvs_two_body_orbit.
+
+
+rv_nb_transits : Number of transits used to compute the radial velocity (short)
+
+The total number of epochs (transits) used to compute radial_velocity. In general, one transit in the RVS field-of-view includes three RVS CCD observations.
+
+In the case of a radial_velocity resulting from the modelling of variable or binary stars (i.e., radial_velocity_origin other than all_source_rvs), this represents the number of radial velocity epochs utilised in the fitting algorithm.
+
+
+rv_expected_sig_to_noise : Expected signal to noise in the spectrum used for radial velocity (float)
+
+The expected signal to noise ratio is obtained by combining the information from the CCD spectra used for estimating the radial_velocity obtained from all_source_rvs,
+
+	
+𝚛𝚟_𝚎𝚡𝚙𝚎𝚌𝚝𝚎𝚍_𝚜𝚒𝚐_𝚝𝚘_𝚗𝚘𝚒𝚜𝚎=
+S
+
+
+√
+S+BCK+RN
+	
+
+where:
+
+	
+S=
+medianFlux×NValidStrips×EXP_TIME×PIXEL_WIDTH_AL
+
+
+BAND_WIDTH
+	
+	
+BCK=medianBackground×NValidStrips×NACpixels
+	
+	
+RN=RON2×NValidStrips×NACsamples
+	
+
+where:
+
+∙ medianFlux is the median of the integrated flux of the CCD spectra used to obtain the radial velocity for external_apparent_grvs ≤ 12; otherwise, the medianFlux is obtained from external_apparent_grvs [e−s−1]
+∙ NValidStrips = the total number of CCD spectra used to obtain the radial_velocity (in general there are 3 CCD spectra per transit)
+∙ BAND_WIDTH = 870 - 846 [nm]
+∙ EXP_TIME = 4.4167032 [s]
+∙ PIXEL_WIDTH_AL = 0.02453 [nm]
+∙ medianBackground = the median background in one exposure of the CCD spectra used to obtain the radial_velocity [e
+−
+pixel
+−
+1
+]
+
+∙
+ 
+𝑁
+𝐴
+⁢
+𝐶
+⁢
+𝑝
+⁢
+𝑖
+⁢
+𝑥
+⁢
+𝑒
+⁢
+𝑙
+⁢
+𝑠
+ = 10 is the number of pixels in the AC direction of the non-truncated RVS window
+
+∙
+ 
+𝑁
+𝐴
+⁢
+𝐶
+⁢
+𝑠
+⁢
+𝑎
+⁢
+𝑚
+⁢
+𝑝
+⁢
+𝑙
+⁢
+𝑒
+⁢
+𝑠
+ is the size in the AC direction of the non-truncated RVS window. 
+𝑁
+𝐴
+⁢
+𝐶
+⁢
+𝑠
+⁢
+𝑎
+⁢
+𝑚
+⁢
+𝑝
+⁢
+𝑙
+⁢
+𝑒
+⁢
+𝑠
+=
+10
+ for the 2D RVS windows (Window Class=0) and 
+𝑁
+𝐴
+⁢
+𝐶
+⁢
+𝑠
+⁢
+𝑎
+⁢
+𝑚
+⁢
+𝑝
+⁢
+𝑙
+⁢
+𝑒
+⁢
+𝑠
+=
+1
+ for the 1D windows (Window Class=1)
+
+∙
+ 
+𝑅
+⁢
+𝑂
+⁢
+𝑁
+ (Read Out Noise) = 3.2 [e
+−
+]
+
+The SNR of the spectra combination used for vbroad determination can be estimated from:
+
+	
+𝚛𝚟
+⁢
+_
+⁢
+𝚎𝚡𝚙𝚎𝚌𝚝𝚎𝚍
+⁢
+_
+⁢
+𝚜𝚒𝚐
+⁢
+_
+⁢
+𝚝𝚘
+⁢
+_
+⁢
+𝚗𝚘𝚒𝚜𝚎
+⁢
+𝚟𝚋𝚛𝚘𝚊𝚍
+⁢
+_
+⁢
+𝚗𝚋
+⁢
+_
+⁢
+𝚝𝚛𝚊𝚗𝚜𝚒𝚝𝚜
+𝚛𝚟
+⁢
+_
+⁢
+𝚗𝚋
+⁢
+_
+⁢
+𝚝𝚛𝚊𝚗𝚜𝚒𝚝𝚜
+,
+	
+
+and similarly for grvs_mag from
+
+	
+𝚛𝚟
+⁢
+_
+⁢
+𝚎𝚡𝚙𝚎𝚌𝚝𝚎𝚍
+⁢
+_
+⁢
+𝚜𝚒𝚐
+⁢
+_
+⁢
+𝚝𝚘
+⁢
+_
+⁢
+𝚗𝚘𝚒𝚜𝚎
+⁢
+𝚐𝚛𝚟𝚜
+⁢
+_
+⁢
+𝚖𝚊𝚐
+⁢
+_
+⁢
+𝚗𝚋
+⁢
+_
+⁢
+𝚝𝚛𝚊𝚗𝚜𝚒𝚝𝚜
+𝚛𝚟
+⁢
+_
+⁢
+𝚗𝚋
+⁢
+_
+⁢
+𝚝𝚛𝚊𝚗𝚜𝚒𝚝𝚜
+.
+	
+
+Note: The SNR measured directly on the combined spectrum rvs_mean_spectrum is stored in rvs_spec_sig_to_noise.
+
+
+rv_renormalised_gof : Radial velocity renormalised goodness of fit (float)
+
+The renormalised goodness of fit (see Perryman 1997, p. 112) is an empirical value computed using this source and all the other sources having all_source_rvs.rv_template_teff and external_apparent_grvs in a given range. The scatter of the source epoch radial velocities is compared to the typical epoch uncertainty for the appropriate external_apparent_grvs and all_source_rvs.rv_template_teff range.
+
+	
+rv_renormalised_gof
+=
+4.5
+⁢
+𝜈
+⁢
+(
+𝑅
+⁢
+𝑈
+⁢
+𝑊
+⁢
+𝐸
+2
+/
+3
++
+2
+9
+⁢
+𝜈
+−
+1
+)
+	
+
+where:
+
+	
+𝜈
+=
+rv_nb_transits
+−
+1
+	
+	
+𝑅
+⁢
+𝑈
+⁢
+𝑊
+⁢
+𝐸
+=
+𝑈
+⁢
+𝑊
+⁢
+𝐸
+mode
+⁢
+(
+𝑈
+⁢
+𝑊
+⁢
+𝐸
+)
+	
+	
+𝑈
+⁢
+𝑊
+⁢
+𝐸
+=
+1
+𝜈
+⁢
+∑
+𝑗
+(
+𝑉
+𝑗
+−
+radial_velocity
+𝜖
+𝑗
+)
+2
+	
+
+∙
+ radial_velocity is the median of the epoch radial velocities 
+𝑉
+𝑗
+ (all_source_rvs.rv_median);
+
+∙
+ 
+𝑉
+𝑗
+ are the epoch radial velocities (rvs_epoch_parameters_single);
+
+∙
+ 
+𝜖
+𝑗
+ is the uncertainty on 
+𝑉
+𝑗
+ (rvs_epoch_parameters_single);
+
+∙
+ mode(
+𝑈
+⁢
+𝑊
+⁢
+𝐸
+) is the mode of the 
+𝑈
+⁢
+𝑊
+⁢
+𝐸
+ distribution in the appropriate bin of the 
+𝑈
+⁢
+𝑊
+⁢
+𝐸
+ (all_source_rvs.rv_template_teff, external_apparent_grvs) look-up table obtained by an offline analysis (see Section 6.5.2.3);
+
+∙
+ 
+𝑅
+⁢
+𝑈
+⁢
+𝑊
+⁢
+𝐸
+: Renormalized Unit Weight Error, 
+𝑈
+⁢
+𝑊
+⁢
+𝐸
+: Unit Weight Error.
+
+rv_renormalised_gof is provided for bright stars with 
+5.5
+≤
+external_apparent_grvs
+≤
+12
+ and all_source_rvs.rv_template_teff 
+<
+ 14,500 K. It is null for stars with external_apparent_grvs and all_source_rvs.rv_template_teff outside this range.
+
+See Section 6.5.2.3 for more details on how this field is derived.
+
+
+rv_invalid_reason : The reason why the radial velocity is set as invalid (long)
+
+This 64-bit field encodes the reasons for the invalidation of the radial_velocity data originating from all_source_rvs. Each bit represents a specific reason, set to 1 if true and 0 if false.
+
+Post-processing assigns these flags based on validation analysis. Invalidation reasons are determined based on various conditions, and may apply even when a radial velocity is not provided.
+
+A radial velocity may be invalidated for multiple reasons, leading to the activation of multiple bits. See Table 6.17 and Table 6.18 for the occurrence of each invalid reason in bright (external_apparent_grvs 
+≤
+14
+) and faint stars, respectively.
+
+Only the valid data are published in gaia_source, while both valid and invalid data are published in all_source_rvs.
+
+•
+
+Bit 0: Hot star. This invalidation reason is set for stars with external_apparent_grvs 
+≤
+ 12 mag and rv_template_teff 
+>
+ 14,500 K, as well as for those with external_apparent_grvs 
+>
+ 12 mag and rv_template_teff 
+>
+ 8,500 K.
+
+•
+
+Bit 1: [Not Used].
+
+•
+
+Bit 2: Suspected SB2 (double-lined spectroscopic binary). Radial velocity is invalidated for stars with fraction_double_lined 
+≥
+ 0.1.
+
+•
+
+Bit 3: Suspected emission-line star. This invalidation reason is set for stars identified as emission-line stars by the pipeline (fraction_emission_lines 
+>
+ 0.4) for which no radial velocity is provided. It is also set to approximately 2,700 stars detected as emission-line stars during post-processing, even if their radial velocity was measured.
+
+•
+
+Bit 4: [Not Used].
+
+•
+
+Bit 5: Faint star. This invalidation reason is set when external_apparent_grvs 
+>
+ 16 mag.
+
+•
+
+Bits 6-7: [Not Used].
+
+•
+
+Bit 8: Excessive uncertainty. Radial velocity is invalidated when radial_velocity_error 
+>
+ 1000 km s
+−
+1
+.
+
+•
+
+Bit 9: Invalid cross-correlation function. This flag is set for stars with external_apparent_grvs 
+≤
+14
+ mag, where the cross-correlation function exhibits a spurious secondary peak that is higher than the primary (correct) peak. As a result, the radial velocity is erroneously derived from this spurious peak. These problematic stars were identified using the UMAP dimensionality reduction technique (see Katz (2026)).
+
+•
+
+Bits 10-11: [Not Used].
+
+•
+
+Bit 12: Radial velocity outside the allowed range. Radial velocity is invalidated for stars with radial_velocity 
+>
+1000
+ km s
+−
+1
+ or radial_velocity 
+<
+−
+1000
+ km s
+−
+1
+.
+
+•
+
+Bits 13-19: [Not Used].
+
+•
+
+Bit 20: Template mismatch. This invalidation reason is set for a list of stars with external_apparent_grvs 
+≤
+14
+ mag, identified using the UMAP dimensionality reduction tool, and to the stars having rv_atm_param_origin = 888.
+
+•
+
+Bit 21: [Not Used].
+
+•
+
+Bit 22: Contamination from a bright source. This invalidation reason is set for a list of stars identified as contaminated using the method described in Katz et al. (2023).
+
+•
+
+Bit 23: High probability of being an outlier. Radial velocity is invalidated if
+rv_single_outlier_probability = 2. It is also invalidated for faint stars with external_apparent_grvs 
+>
+ 14 mag that satisfy the condition:
+
+rv_single_outlier_probability 
+>
+1
+−
+0.5
+×
+(
+external_apparent_grvs
+−
+14
+)
+
+where rv_single_outlier_probability is provided only for stars with
+
+3700
+ K 
+≤
+ rv_template_teff 
+≤
+6500
+ K.
+
+•
+
+Bit 24: No radial velocity provided by the pipeline. This typically occurs for stars with only one valid transit available during processing (with validity stored in
+rvs_transit_description.is_ccd_valid), stars marked as rv_assumed_sb2, assumed emission-line stars, or cases where the pipeline failed.
+
+•
+
+Bit 25: Excessive standard deviation in epoch radial velocities. Radial velocity is invalidated for stars with external_apparent_grvs 
+≤
+ 11 mag and rv_std_dev 
+≥
+ 577 km s
+−
+1
+.
+
+•
+
+Bit 26: Faint star with no rv_single_outlier_probability. This flag is assigned to faint stars (external_apparent_grvs 
+>
+ 14 mag) whose rv_template_teff falls outside the range used for rv_single_outlier_probability computation (i.e., rv_template_teff 
+<
+ 3700 K or 
+>
+ 6500 K). Due to time constraints, their radial velocities could not be analysed with alternative methods. Given that most faint-star radial velocities are invalid, they are systematically marked as such.
+
+•
+
+Bit 27: No associated atmospheric parameters. This flag is set when rv_atm_param_star_teff = 0.
+
+•
+
+Bit 28: Only one valid transit remaining. Radial velocity is invalidated for a set of 68 stars with external_apparent_grvs 
+≤
+ 11 mag that have only one valid transit left after post-processing.
+
+•
+
+Bits 29-63: [Not Used].
+
+rv_single_outlier_probability : Probability for radial velocity to be an outlier (float)
+
+This field provides an estimate of whether radial_velocity originating from all_source_rvs is erroneous. It is computed using machine learning techniques, specifically a balanced random forest trained on parameters that describe the shape of the Cross-Correlation Function, and is available only for stars that satisfy the following criteria:
+
+•
+
+external_apparent_grvs 
+>
+ 11
+
+•
+
+3700 
+≤
+ rv_template_teff 
+≤
+ 6500 K
+
+Outside this validity range, the field is not populated. It is also not populated when rv_single_method_used = 5 in all_source_rvs. Values usually lie between 0 and 1, acting as a probability-like score where larger values indicate a higher likelihood that the radial velocity is erroneous.
+
+In some cases, the field is set to 2 to indicate that the method could not compute a valid score, typically when radial_velocity_single itself is erroneous. In such cases, the radial velocity is invalidated and rv_invalid_reason has bit 23 set.
+
+For a detailed description of how rv_single_outlier_probability is derived, see Snaith et al. (2026).
+
+
+has_systemic_rv : Indicates whether the source has a systemic radial velocity (boolean)
+
+This flag indicates whether the star has a systemic radial velocity. If set to True, an orbital model is provided and stored in rvs_two_body_orbit. The systemic velocity is tabulated both in all_source_rvs as radial_velocity_sys and in rvs_two_body_orbit as center_of_mass_velocity.
+
+
+vbroad_origin : Flag indicating which module provided the vbroad for this source (string)
+
+This flag indicates which of the DPAC modules provided the spectral line broadening that got consolidated for this source. It is provided as a string giving the name of the Gaia DR4 table where the full set of parameters associated with this astrometric solution are stored. The following values can be found:
+
+1.
+
+all_source_rvs for single-star solutions from the RVS Multi-Transit Analysis module
+
+2.
+
+ap_hot for vbroad derived by ESP-HS module from the Apsis processing chain. Note that in those cases, the parameter corresponds to a rotational velocity (see ap_hot.vsini_esphs for further details).
+
+vbroad : Spectral line broadening parameter (float, Velocity[km s
+−
+1
+] )
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+In the case of vbroad_origin = all_source_rvs :
+
+The spectral line broadening parameter, vbroad, is measured using a rotational broadening kernel; its value therefore includes 
+𝑣
+⁢
+sin
+⁡
+𝑖
+, but also any other source of line broadening (macroturbulence, residual instrumental effects, etc.).
+
+vbroad is computed as the median of the epoch vbroad measurements stored in rvs_epoch_parameters_single. Measurements are excluded if they fall outside the allowed range (Bit 2 in rvs_epoch_parameters_single.vbroad_invalid_reason), if they are obtained from deblended spectra (Bit 4), if they were measured at the beginning of Gaia operations when the optics were contaminated by water ice, which caused an artificial broadening of the spectral lines (Bit 5), or if they are associated with a reported algorithm failure (Bit 15). The total number of transits used in the median computation is stored in vbroad_nb_transits.
+
+all_source_rvs.vbroad is provided for about 7 million stars with external_apparent_grvs
+≤
+12
+, and it is deemed valid (vbroad_is_valid=true) for about 2.6 million stars. See  Royer (2026) for a description of the validation of the vbroad measurements.
+
+
+vbroad_error : Uncertainty on the spectral line broadening (float, Velocity[km s
+−
+1
+] )
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+vbroad_error is the uncertainty associated with vbroad.
+
+In the case of vbroad_origin = all_source_rvs :
+
+It is the uncertainty on the median of the epoch measurements (rvs_epoch_parameters_single.vbroad) used to obtain vbroad:
+
+	
+vbroad_error
+=
+𝜋
+2
+⋅
+𝜎
+vbroad_nb_transits
+	
+
+where 
+𝜎
+ is the standard deviation of the epoch vbroad
+𝑗
+ measurements used, and vbroad_nb_transits is the number of epochs used.
+
+Note: When vbroad_error 
+>
+ vbroad, the star’s vbroad estimation is: 
+0
+≤
+ vbroad 
+≤
+ vbroad 
++
+ vbroad_error.
+
+
+vbroad_nb_transits : Number of transits used to compute vbroad (short)
+
+The number of transits (epochs) used to compute vbroad.
+
+In the case of vbroad_origin = all_source_rvs :
+
+The epoch measurements excluded are those with values outside the allowed range (Bit 2 and Bit 3 in rvs_epoch_parameters_single.vbroad_invalid_reason), those obtained using deblended spectra (Bit 4 in rvs_epoch_parameters_single.vbroad_invalid_reason), and those obtained at the beginning of the Gaia operations (before OBMT 1317 revolutions) when the optics were contaminated with water ice resulting in broadening of the spectral lines (Bit 5 in rvs_epoch_parameters_single.vbroad_invalid_reason).
+
+
+vbroad_invalid_reason : The reason why vbroad is set as invalid (short)
+
+This 16-bit field specifies the reasons for invalidating the vbroad data originating from all_source_rvs. Each bit represents a specific reason, set to 1 if true and 0 if false.
+
+Post-processing assigns these flags based on validation analysis. Invalidation reasons are determined based on various conditions, and may apply even when a vbroad is not provided.
+
+A vbroad may be invalidated for multiple reasons, leading to the activation of multiple bits. See Table 6.20 for the occurrence of each invalid reason.
+
+Only the valid vbroad data are published in gaia_source, while both valid and invalid data are published in all_source_rvs. As a consequence, invalid vbroad data are left empty in gaia_source, and they will appear with this flag set to 0. This is not representative of the real invalidity reason, which should be fetched from all_source_rvs for the source of interest. The meaning of the flag coding is still given thereafter for the record.
+
+•
+
+Bit 0: Invalid radial velocity (this includes all rv_invalid_reason cases). Note: For the approximately 
+6000
+ stars processed with all_source_rvs.rv_single_method_used = 5, vbroad is assumed to be invalid. In these specific cases, this bit is activated even though the radial velocity itself is considered valid.
+
+•
+
+Bit 1: Too faint star. vbroad is invalidated for stars with external_apparent_grvs 
+>
+11
+. Note: For approximately 
+600
+ bright sources (external_apparent_grvs 
+≤
+11
+), this bit was activated by mistake instead of Bit 0.
+
+•
+
+Bit 2: [Not Used].
+
+•
+
+Bit 3: [Not Used].
+
+•
+
+Bit 4: Cool star. vbroad is invalidated for stars with all_source_rvs.rv_template_teff 
+≤
+3400
+⁢
+𝐾
+.
+
+•
+
+Bit 5: [Not Used].
+
+•
+
+Bit 6: Too few valid transits. vbroad is invalidated for stars with vbroad_nb_transits 
+≤
+5
+.
+
+•
+
+Bit 7: The pipeline did not provide a vbroad value.
+
+•
+
+Bit 8: Hot star. vbroad is invalidated for stars with all_source_rvs.rv_template_teff 
+>
+25000
+.
+
+•
+
+Bits 9-15: [Not Used].
+
+grvs_mag : Integrated Grvs magnitude (float, Magnitude[mag])
+
+The magnitude grvs_mag is estimated using the flux of the star in the RVS spectra and the zero-point magnitude for grvs_mag (
+𝑍
+⁢
+𝑃
+grvs
+=
+21.31847
+) (see  Sartoretti et al. (2026)):
+
+	
+grvs_mag
+=
+−
+2.5
+×
+log
+⁡
+(
+grvs_flux
+)
++
+𝑍
+⁢
+𝑃
+grvs
+	
+
+The flux of the star is stored in the field grvs_flux of the table all_source_rvs. It is computed as the median value of the calibrated epoch grvs_flux measurements stored in the DataLink table rvs_epoch_parameters_single, excluding all epoch values obtained from deblended spectra, spectra contaminated by a nearby bright source, duplicated transits (Bit 2, Bit 3, or Bit 8 activated in rvs_epoch_parameters_single.grvs_invalid_reason), and spectra with emission lines (rvs_epoch_parameters_single.emission_lines = True).
+
+This field is empty when rv_assumed_sb2 is true, when grvs_flux 
+<
+0
+ (which generally occurs for faint stars with an overestimated subtracted background) or when no grvs_flux value is available at all.
+
+For stars where no grvs_mag is provided, an estimate of the magnitude in the RVS band is obtained using the magnitudes phot_g_mean_mag and phot_rp_mean_mag (see  Sartoretti et al. (2023)), and it is stored in the field external_apparent_grvs.
+
+
+grvs_mag_error : Grvs magnitude uncertainty (float, Magnitude[mag])
+
+The grvs_mag_error is calculated by adding in quadrature the uncertainty derived from the flux, denoted as 
+𝜎
+, with a constant term of 0.002 mag. This constant accounts for a calibration floor contribution:
+
+	
+grvs_mag_error
+=
+𝜎
+2
++
+0.002
+2
+	
+
+The value of 
+𝜎
+ is expected to be computed as:
+
+	
+𝜎
+=
+grvs_flux_error
+/
+grvs_flux
+×
+2.5
+/
+ln
+⁡
+(
+10
+)
+	
+
+Where grvs_flux_error and grvs_flux are stored in all_source_rvs.
+
+However, due to a coding error in the post-processing of faint sources (those with external_apparent_grvs 
+>
+ 14), the published value of 
+𝜎
+ is instead:
+
+	
+𝜎
+=
+grvs_flux_error
+/
+(
+1.016
+×
+grvs_flux
++
+25
+)
+×
+2.5
+/
+ln
+⁡
+(
+10
+)
+	
+
+As a result, the magnitude uncertainties for faint sources may be slightly underestimated. For more information, see Sartoretti et al. (2026).
+
+
+grvs_mag_nb_transits : Number of transits used to compute Grvs (short)
+
+The number of transits (epochs) used to compute grvs_mag.
+
+Transits considered valid during pipeline processing and used for the radial velocity determination are included in the combination (see rvs_transit_description.is_ccd_valid). Consequently, transits flagged as emission_lines (rvs_epoch_parameters_single) and double-lined transits (rvs_epoch_parameters_double) are excluded.
+
+In addition, transits with deblended spectra or identified as contaminated by a background source are also excluded, as indicated by Bit 2 and Bit 3 in rvs_epoch_parameters_single.grvs_invalid_reason.
+
+
+grvs_mag_invalid_reason : The reason why Grvs magnitude is set as invalid (short)
+
+This 16-bit field specifies the reasons for invalidating the grvs_mag data. Each bit represents a specific reason, set to 1 if true and 0 if false.
+
+Post-processing assigns these flags based on validation analysis. Invalidation reasons are determined based on various conditions, and may apply even when a grvs_mag is not provided.
+
+A grvs_mag may be invalidated for multiple reasons, leading to the activation of multiple bits. See Table 6.19 for the occurrence of each invalid reason.
+
+Only the valid data are published in gaia_source, while both valid and invalid data are published in all_source_rvs.
+
+•
+
+Bit 0: [Not used].
+
+•
+
+Bit 1: Too faint star: grvs_mag is invalidated for stars with external_apparent_grvs 
+>
+ 16 mag.
+
+•
+
+Bit 2: Contamination by a nearby star. This invalidation reason applies to both grvs_mag and radial_velocity for a list of stars identified as contaminated using the method described in Katz et al. (2023).
+
+•
+
+Bit 3: The pipeline did not provide a grvs_mag value.
+
+•
+
+Bit 4: Too few valid transits. grvs_mag is invalidated if grvs_mag 
+<
+ 13 and grvs_mag_nb_transits 
+<
+ 2 or all_source_rvs.nb_transits_total 
+≤
+ 5; or if grvs_mag 
+≥
+ 13 and grvs_mag_nb_transits 
+<
+ 3 or all_source_rvs.nb_transits_total 
+≤
+ 5.
+
+•
+
+Bit 5: Excessive uncertainty. grvs_mag is invalidated if grvs_mag_error 
+>
+ 16 mag.
+
+•
+
+Bit 6: Value outside allowed range. grvs_mag is invalidated if all_source_rvs.grvs_flux 
+<
+𝑀
+⁢
+𝑖
+⁢
+𝑛
+⁢
+𝐹
+⁢
+𝑙
+⁢
+𝑢
+⁢
+𝑥
+.
+
+	
+MinFlux
+=
+MinFlux
+CCD
+3
+×
+grvs_mag_nb_transits
+	
+
+where 
+𝑀
+⁢
+𝑖
+⁢
+𝑛
+⁢
+𝐹
+⁢
+𝑙
+⁢
+𝑢
+⁢
+𝑥
+𝐶
+⁢
+𝐶
+⁢
+𝐷
+ = 1024 e
+−
+/s represents twice the estimated average precision of straylight flux integrated over a single CCD spectrum in a typical Calibration Unit.
+
+•
+
+Bits 7-15: Not used.
+
+rvs_spec_sig_to_noise : Signal to noise ratio in the mean RVS spectrum (float)
+
+The signal to noise ratio in the mean spectrum is calculated using the median of the ratio of the fluxes and flux uncertainties 
+𝑓
+bin
+¯
+/
+𝜎
+𝑓
+,
+bin
+ on all the individual bins. It is set to null when it results in a negative value (this may happen for some very faint spectra).
+
+The flux per wavelength bin in the mean spectrum is:
+
+	
+𝑓
+bin
+¯
+=
+∑
+𝑗
+=
+1
+𝑛
+𝑓
+𝑗
+𝑛
+	
+
+where 
+𝑗
+ is the 
+𝑗
+th CCD spectrum being combined out of a total of 
+𝑛
+ in a particular wavelength bin.
+
+The uncertainty on the flux per wavelength bin is:
+
+	
+𝜎
+𝑓
+,
+bin
+=
+𝜎
+𝑓
+𝑛
+𝑛
+	
+
+where 
+𝜎
+𝑓
+𝑛
+ is the standard deviation of all the flux values contributing to an individual wavelength bin:
+
+	
+𝜎
+𝑓
+𝑛
+=
+1
+𝑛
+⁢
+∑
+𝑗
+=
+1
+𝑛
+(
+𝑓
+𝑗
+−
+𝑓
+bin
+¯
+)
+2
+	
+
+This field is provided only for stars with a published rvs_mean_spectrum, which can be selected using the flag has_rvs in the table all_source_flags.
+
+
+rv_assumed_sb2 : the star is assumed to be an SB2 (boolean)
+
+An SB2 star (double-lined spectroscopic binary) is a binary system in which both stellar components contribute visible spectral lines, whose radial velocities vary with orbital motion and can therefore be measured separately.
+
+This boolean is set to True when double lines are detected in at least 10 RVS epoch spectra of the source. The detection of double lines is performed for stars brighter than external_apparent_grvs=12.
+
+When rv_assumed_sb2 is True, the source is excluded from the multi-transit analysis in the RVS pipeline. As a result, no combined radial velocity, line broadening velocity, mean spectrum, or associated parameters are produced by the RVS pipeline.
+
+However, the epoch results obtained by the RVS pipeline are published. Sources may have both types of transits. Those identified as double-lined are provided in the table rvs_epoch_parameters_double, while those not identified as double-lined are provided in the table rvs_epoch_parameters_single. The corresponding epoch spectra are available in rvs_epoch_spectrum.
+
+Note: Only about one third of these stars are subsequently confirmed as SB2 by the NSS pipeline; see Chapter 11. Confirmed SB2 systems correspond to NSS solutions of type:
+nss_two_body_orbit.solution_type = SB2ScanAngleK1, SB2ScanAngleK12, AstroSpectroSB2, or EclipsingSpectroSB2;
+nss_non_linear_spectro.solution_type = TrendSB2;
+nss_multiple_orbits.solution_type = SB2SB1 or SB2TrendSB1.
+
+
+fraction_double_lined : Ratio of occurrences of multiple components in radial velocity (float)
+
+The ratio of the number of transits where double lines are detected in the spectrum to the total number of transits analysed. The presence of double lines is estimated for bright stars with external_apparent_grvs 
+≤
+12
+.
+
+Note: the total number of analysed transits for a source (
+𝑁
+tot
+) is given by:
+
+	
+𝑁
+tot
+=
+rv_nb_transits
+1
+−
+fraction_double_lined
+	
+
+Epoch data extracted from spectra in which two sources are detected (double-lined spectra) are provided in the DataLink table rvs_epoch_parameters_double, while those extracted from spectra in which only one source is detected are stored in the DataLink table rvs_epoch_parameters_single.
+
+
+fraction_emission_lines : ratio of occurrences of emission lines (float)
+
+The ratio of the number of transits where emission lines were detected to the total number of transits analysed. Transits with detected emission lines are flagged in the epoch DataLink tables rvs_epoch_parameters_single via the field emission_lines. The presence of emission lines is estimated using a deep-learning technique for transits of stars with external_apparent_grvs 
+≤
+ 13. See Frémat et al. (2026).
+
+For these transits, neither the epoch radial velocity nor the epoch vbroad is computed. However, the epoch spectrum is published in rvs_epoch_spectrum, and the epoch grvs_mag is computed. These transits are excluded from the computation of the mean quantities.
+
+Stars with fraction_emission_lines 
+>
+0.4
+ are considered emission-line stars. For these sources, the mean spectrum is published, but no other mean parameters are computed.
+
+
+external_apparent_grvs : Apparent Grvs obtained from non-RVS data (float, Magnitude[mag])
+
+The magnitude external_apparent_grvs is obtained from non-RVS data. There are two possible origins of external_apparent_grvs, which are stored in external_apparent_grvs_origin.
+
+For most sources, it is obtained using the magnitudes measured from the DR3 Gaia data obtained with the astrometric instrument (phot_g_mean_mag) and the Red Photometer (phot_rp_mean_mag), with the transformation described in Sartoretti et al. (2023).
+
+For the sources for which the red photometer magnitude from DR3 is not available, external_apparent_grvs is the onboard magnitude obtained by the onboard software from Red Photometer spectra when these are not saturated, and otherwise from the astrometric images.
+
+
+external_apparent_grvs_origin : Origin of external apparent Grvs (short)
+
+The origin of the external_apparent_grvs can be:
+
+3: Onboard: Obtained by the onboard software from Red Photometer spectra when these are not saturated, and otherwise from the astrometric images.
+
+4: Using the DR3 measurements of phot_g_mean_mag and phot_rp_mean_mag, and the transformation described in Sartoretti et al. (2023).
+
+Origins 1 and 2 were never used and are therefore not documented here.
+
+
+phot_variable_flag : Photometric variability flag (string)
+
+Flag indicating if variability was identified in the photometric data:
+
+•
+
+‘VARIABLE’: source identified and processed as variable, see variability tables and Chapter 15;
+
+•
+
+‘POSSIBLE’: source identified as possible variable, see variability tables and Chapter 15;
+
+•
+
+‘NON_VARIABLE’: source not identified as variable;
+
+•
+
+empty: source not processed by the variability analyses.
+
+phot_variable_score : Photometric variability score between 0 and 1 (float)
+
+Variability score coming from General Variability Detection and set for all sources processed by the variability analyses having sufficient observations. See Chapter 15 for further details.
+
+
+phot_variable_best_class : Photometric best variability class (string)
+
+Best variability ‘class’ being a union of classifier_best_class_name in vari_classifier_result, and the occurrence in specific variable object tables. The latter may take priority in the small number of cases with disagreements.
+
+This field is not directly related to the phot_variable_score, and is only available for a subset of sources that appear in the vari_summary table (and is otherwise null).
+
+Possible values are: ‘ACV’, ‘ACYG’, ‘AGN’, ‘BCEP’, ‘BE|GCAS’, ‘BLAP’, ‘CEP’, ‘CP’, ‘CV’, ‘DSCT|SXPHE’, ‘ECL’, ‘ELL’, ‘EP’, ‘GALAXY’, ‘GDOR’, ‘HB’, ‘L’, ‘LPV’, ‘MICROLENSING’, ‘N’, ‘PULSPMS’, ‘RCB’, ‘RR’, ‘RS’, ‘S’, ‘SDB’, ‘SDOR’, ‘SN’, ‘SOLARLIKE’, ‘SPB’, ‘SXARI’, ‘SYST’, ‘WD’, ‘WR’, ‘YSO’, and ‘ZZLEP’. The meanings of these abbreviations are the same as in classifier_best_class_name, except that they indicate both the classification class and the results of the specific object study associated with that class:
+
+•
+
+‘AGN’ additionally includes sources in vari_agn, as well as sources with best classes ‘AGN’ or ‘BLAZAR’ in vari_classifier_result (‘BLAZAR’ is not used as a class in this column)
+
+•
+
+‘CEP’ additionally includes sources in vari_cepheid
+
+•
+
+‘ECL’ additionally includes sources in vari_eclipsing_binary
+
+•
+
+‘ELL’ additionally includes sources in vari_compact_companion
+
+•
+
+‘EP’ additionally includes sources in vari_planetary_transit
+
+•
+
+‘LPV’ additionally includes sources in vari_long_period_variable
+
+•
+
+‘MICROLENSING’ additionally includes sources in vari_microlensing
+
+•
+
+‘PULSPMS’, which is not a class in vari_classifier_result, denotes sources in vari_pms_oscillator
+
+•
+
+‘RR’ additionally includes sources in vari_rrlyrae
+
+•
+
+‘S’ additionally includes sources in vari_short_timescale
+
+•
+
+‘SOLARLIKE’ additionally includes sources in vari_flaring_star and
+vari_rotation_modulation
+
+•
+
+‘YSO’ additionally includes sources in vari_yso
+
+See Section 15.4 in the documentation for details.
+
+
+classprob_dsc_combmod_quasar : Probability from DSC-Combmod of being a quasar (float)
+
+Probability that the object is of the named class. This is the overall probability for this class, computed by combining the class probabilities from DSC-Specmod (which classifies objects using BP/RP spectra) and DSC-Allosmod (which classifies objects using several astrometric and photometric features). See Section 16.3.2 of the online documentation for details. It is important to realise that the DSC classes are defined by the training data used, and that this may produce a narrower definition of the class than may be expected given the class name. This is a posterior probability that includes the global class prior, given in the documentation.
+
+
+classprob_dsc_combmod_galaxy : Probability from DSC-Combmod of being a galaxy (float)
+
+Probability that the object is of the named class. This is the overall probability for this class, computed by combining the class probabilities from DSC-Specmod (which classifies objects using BP/RP spectra) and DSC-Allosmod (which classifies objects using several astrometric and photometric features). See Section 16.3.2 of the online documentation for details. It is important to realise that the DSC classes are defined by the training data used, and that this may produce a narrower definition of the class than may be expected given the class name. This is a posterior probability that includes the global class prior, given in the documentation.
+
+
+classprob_dsc_combmod_star : Probability from DSC-Combmod of being a single star (float)
+
+Probability that the object is of the named class. This is the overall probability for this class, computed by combining the class probabilities from DSC-Specmod (which classifies objects using BP/RP spectra) and DSC-Allosmod (which classifies objects using several astrometric and photometric features). See Section 16.3.2 of the online documentation for details. It is important to realise that the DSC classes are defined by the training data used, and that this may produce a narrower definition of the class than may be expected given the class name. This is a posterior probability that includes the global class prior, given in the documentation.
+
+
+distance_gspphot : Distance from GSP-Phot Aeneas best library using BP/RP spectra (float, Length & Distance[pc])
+
+Distance (assuming source is a single star) inferred by GSP-Phot Aeneas from BP/RP spectra, apparent G magnitude and parallax (see Section 16.3.3.5 of the online documentation). This is the median of the MCMC samples. Taken from best library that achieves the highest goodness-of-fit value. NB: The actual fit parameter is 
+log
+10
+⁡
+𝑑
+ and a prior is imposed to ensure a value between [0,5], thus the minimum possible distance is 1 pc and the maximum is 100 kpc.
+
+
+ap_origin : Origin of effective temperature, surface gravity, and metallicity (string)
+
+This flag indicates which of the DPAC modules provided the stellar effective temperature teff, surface gravity logg, and metallicity mh. It is provided as a string giving the name of the Gaia DR4 table where the full set of parameters associated with the source are stored. The following values can be found:
+
+1.
+
+vari_rrlyrae for metallicities derived from a dedicated RR Lyrae modelling of the photometric light curves. In this case, only metallicity is provided (no effective temperature or surface gravity are provided).
+
+2.
+
+ap_hot for astrophysical parameters provided by the ESP-HS Apsis module.
+
+3.
+
+ap_rvs for astrophysical parameters provided by the GSP-Spec Apsis module.
+
+4.
+
+ap_xp for astrophysical parameters provided by the GSP-Phot or the ESP-UCD Apsis modules. In the case of ESP-UCD, only effective temperature is provided (no surface gravity or metallicity are provided).
+
+5.
+
+ap_emission for astrophysical parameters provided by the ESP-CS Apsis module.
+
+teff : Stellar effective temperature (float, Temperature[K])
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Effective temperature (assuming source is a single star) inferred by the module indicated in ap_origin.
+
+In case the metallicity results from the modelling of variable stars, no stellar temperature is provided even though it might have been computed by another module.
+
+
+logg : Stellar surface gravity (float, GravitySurface[log cgs])
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Surface gravity (assuming source is a single star) inferred by the module indicated in ap_origin.
+
+In case the effective temperature is provided by the module ESP-UCD, no surface gravity is provided even though it might have been computed by another module. The same applies when the metallicity results from the modelling of variable stars.
+
+
+mh : Stellar metallicity (float, Abundances[dex])
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Decimal logarithm of the ratio of the number abundance of iron to the number abundance of hydrogen relative to the same ratio of solar abundances inferred by the module indicated in ap_origin.
+
+In case the effective temperature is provided by the module ESP-UCD, no stellar metallicity is provided even though it might have been computed by another module.
+
+
+extinction_origin : Origin of extinction in G band and reddening (string)
+
+This flag indicates which of the DPAC modules provided the extinction in the G band ag and the BP-RP reddening ebpminrp. It is provided as a string giving the name of the Gaia DR4 table where the full set of parameters associated with the source are stored. The following values can be found:
+
+1.
+
+vari_rrlyrae for ag derived from a dedicated RR Lyrae modelling of the photometric light curves. In this case, no reddening is provided.
+
+2.
+
+ap_hot for extinction parameters provided by the ESP-HS Apsis module.
+
+3.
+
+ap_xp for extinction parameters provided by the GSP-Phot Apsis module.
+
+ag : Extinction in G band (float, Magnitude[mag])
+
+(N.B. this column is the subject of a known issue in Gaia DR4 documented on the ESA COSMOS web pages, where the complete list of known issues is being maintained.)
+
+Broadband extinction in G band (assuming source is a single star) inferred by the module indicated in extinction_origin.
+
+
+ebpminrp : Reddening in BP minus RP colour (float, Magnitude[mag])
+
+Reddening 
+𝐸
+⁢
+(
+𝐺
+BP
+−
+𝐺
+RP
+)
+ (assuming source is a single star) inferred by the module indicated in extinction_origin.
+
+In case the G-band extinction results from the modelling of variable stars, no reddening is provided even though it might have been computed by another module.
+
+
+l : Galactic longitude (double, Angle[deg])
+
+Galactic Longitude of the object at reference epoch ref_epoch, see Section 4.1.10.2 of the release documentation for conversion details.
+
+
+b : Galactic latitude (double, Angle[deg])
+
+Galactic Latitude of the object at reference epoch ref_epoch, see Section 4.1.10.2 of the release documentation for conversion details.
+
+
+ecl_lon : Ecliptic longitude (double, Angle[deg])
+
+Ecliptic Longitude of the object at reference epoch ref_epoch, obtained from the equatorial coordinates using the transformation defined in Volume 1, Section 1.5.3 of ESA (1997).
+
+Note that in the transformation applied here the ICRS origin is shifted in the equatorial plane from 
+Γ
+ by 
+𝜙
+=
+0.05542
+ arcsec, positive from 
+Γ
+ to the ICRS origin (Chapront et al. 2002). The ICRS has an unambiguous definition with an origin in the ICRF equator defined by the realisation of the ICRF. The ecliptic system is less well-defined, potentially depending on additional conventions in dynamical theories. The transformation employed here corresponds to the inertial mean ecliptic with obliquity and 
+Γ
+ defined by reference to the ICRS equator. Both the obliquity and the position of 
+Γ
+ on the ICRS equator with respect to the ICRS origin have been obtained from Lunar Laser Ranging measurements. This has no time dependence – there is no secular variation of the obliquity and no precession – and it simply defines the relative situation of the various planes at J2000.
+
+
+ecl_lat : Ecliptic latitude (double, Angle[deg])
+
+Ecliptic Latitude of the object at reference epoch ref_epoch. For further details see the description for attribute ecl_lon.
+
+
+healpix_id : Level 12 HEALPix identification string (string)
+
+Level 12 HEALPix identification string consisting of 12 characters and based on the unique identifier (nested numbering scheme) encoded in the source_id (Bastian and Portell 2025). The first character in the string is a hexadecimal digit in the range 0 to B to identify the top level. The following 11 characters are quaternary digits in the range 0 to 3, each encoding the HEALPix pixel at the next level down that contains the source. The HEALPix pixel at level 
+𝑛
+ (where 
+𝑛
+≤
+12
+) that contains the source is then simply the first 
+𝑛
+ characters of this string.
+
+
+healpix29 : Level 29 HEALPix index for HATS (long)
+
+A level–29 HEALPix spatial index for compliance with the Hierarchical Adaptive Tiling Scheme standard in the International Virtual Observatory Alliance – see https://www.ivoa.net/documents/Notes/HATS/ for further information.
+
+
+25.1 Main source catalogue Bibliography 25.1.2 spurious_signal
+(Cookie policy) Generated on Mon Nov 30 11:10:53 2026 by LATExml

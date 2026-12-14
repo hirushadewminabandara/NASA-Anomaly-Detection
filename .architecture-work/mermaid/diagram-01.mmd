@@ -1,0 +1,72 @@
+flowchart LR
+  subgraph EXT[External surveys and archives]
+    ROMAN[Roman MAST IRSA SDC RAPID]
+    RUBIN[Rubin brokers and RSP]
+    ARCHIVE[Gaia ZTF WISE PS1 SDSS DESI JWST HST]
+    XCAT[NED SIMBAD MPC and reference catalogs]
+    MASTLC[MAST TESS Kepler K2 light curves TPF and DV]
+    EXOREG[NASA Exoplanet Archive TESS-EBs and ExoFOP]
+  end
+  subgraph INGEST[Ingestion plane]
+    ADAPT[DataSource adapters]
+    RAW[Immutable raw inbox]
+    NORM[Normalization and validation]
+  end
+  subgraph SCIENCE[Science plane]
+    DIFF[Registration differencing extraction]
+    ASSOC[Detection and object association]
+    XMATCH[Bayesian cross-match and coverage]
+    SCORE[Artifact anomaly and class models]
+    TRANSIT[Isolated BLS TLS and transit vetting]
+    TRIAGE[Triage and prioritization]
+  end
+  subgraph CONTROL[Decision plane]
+    REVIEW[Human review state machine]
+    REPORT[Reporting and naming]
+    AUDIT[Immutable audit and replay]
+    ADMIN[Versioned policy and model control]
+  end
+  subgraph SERVE[Serving plane]
+    API[FastAPI domain APIs]
+    BFF[Fastify BFF and OIDC]
+    WEB[Next.js web application]
+    SSE[SSE live event gateway]
+  end
+  subgraph DATA[Data plane]
+    KAFKA[Kafka and Schema Registry]
+    OBJ[S3 versioned object store and WORM]
+    LAKE[Iceberg Parquet science lake]
+    PG[(PostgreSQL)]
+    CH[(ClickHouse)]
+    REDIS[(Redis)]
+  end
+  EXT --> ADAPT --> RAW --> NORM
+  MASTLC --> ADAPT
+  ADAPT --> TRANSIT --> XMATCH
+  EXOREG --> XMATCH
+  RAW --> OBJ
+  NORM --> KAFKA
+  NORM --> DIFF --> ASSOC --> XMATCH --> SCORE --> TRIAGE
+  DIFF --> OBJ
+  ASSOC --> LAKE
+  XMATCH --> OBJ
+  XMATCH --> REDIS
+  SCORE --> CH
+  TRIAGE --> PG
+  TRIAGE --> REVIEW --> REPORT
+  REVIEW --> WEB
+  ADMIN --> TRIAGE
+  ADMIN --> SCORE
+  API --> PG
+  API --> CH
+  BFF --> API
+  WEB --> BFF
+  KAFKA --> SSE --> BFF
+  ADAPT -. audit .-> AUDIT
+  DIFF -. audit .-> AUDIT
+  XMATCH -. audit .-> AUDIT
+  SCORE -. audit .-> AUDIT
+  REVIEW -. audit .-> AUDIT
+  REPORT -. audit .-> AUDIT
+  AUDIT --> OBJ
+  AUDIT --> PG

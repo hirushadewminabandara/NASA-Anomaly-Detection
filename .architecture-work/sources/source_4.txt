@@ -1,0 +1,83 @@
+Localize site content
+Spanish
+Toggle search
+Toggle navigation menu
+For Scientists
+Data products, pipelines, and services
+Alerts and brokers
+Alerts and brokers
+
+Date last updated: 25 Oct 2026 08:49 (MST)
+
+Alerts
+
+A product of the Prompt Processing pipeline, alert packets contain measurements associated with the detection of time-variable sources in difference images. They are world public and have no proprietary period.
+
+
+Learn more about alerts in the Prompt Products documentation.
+Alert brokers
+
+Software systems that ingest and process astronomical alerts from the LSST and other surveys, and serve them to the scientific community.
+
+Typical broker functionality includes filtering, cross-match, photometric classification, and prioritization for follow-up observations, all available in a web-based user interface for scientific analysis.
+
+Alert filter: a set of rules that an alert packet either passes or fails. For example, "if brighter than 21st magnitude, and if discovered less than 6 days ago, and if two previous detections exist, then pass" can be expressed as a set of constraints in a code script. This is a very simple filter.
+
+
+Full-stream brokers: Seven "full-stream" brokers will receive and process the full LSST alert stream: ALeRCE, AMPEL, ANTARES, Babamul, Fink Lasair, and Pitt-Google.
+
+
+Down-stream brokers: Two "down-stream" brokers, SNAPS and POI Broker, have science goals that do not require ingestion of the full LSST alert stream. They have partnered with one of the full-stream brokers to receive a subset of the alerts.
+
+ALeRCE: Automatic Learning for the Rapid Classification of Events
+AMPEL: Alert Management, Photometry, and Evaluation of Light Curves
+ANTARES: Arizona-NOIRLab Temporal Analysis and Response to Events System
+Babamul: an open-source, lightweight, easily deployable broker
+Fink: a personalizable community-driven broker for Rubin
+Lasair: build your own filter with SQL, crossmatch, and lightcurve features
+Pitt-Google: a scalable, cloud-based alert distribution service
+SNAPS: Solar System Notification Alert Processing System
+POI Broker: a broker for analyzing variable star alerts
+How to get started with alert brokers
+
+The first step in choosing a broker is to browse the brokers' documentation and web-based user interfaces, linked above. Several brokers are already processing and serving alerts from current surveys.
+
+Test out the various interfaces and tools that brokers offer. Use the broker to identify subsets of current alerts that would be relevant for your science goals. Engage with the broker teams via their contacts and help services if you have any questions.
+
+Integrating a broker's services into your scientific analysis can take a significant time investment. We recommend to start simple to learn about a broker's tools, interfaces, and science applications, and then iteratively build up your scientific analysis of LSST alerts.
+
+Community filters
+
+Up to 20 community alert filters will be defined, implemented, validated, and maintained by Rubin staff with input from the broad Rubin science community, and with support from the ANTARES broker. These community filters will be designed to serve a variety of common time-domain science goals, and lower the barrier to entry into alert-based science. Everyone will be welcome to use them.
+
+See the "Roadmap for Community Alert Filters with the ANTARES Broker", RTN-090.
+
+Additional resources
+Section 3.5 of the Data Products Definitions Document, LSE-163
+"LSST Alerts: Key Numbers", DMTN-102
+"The Zwicky Transient Facility Alert Distribution System", Patterson et al. (2019)
+"Plans and Policies for LSST Alert Distribution", LDM-612
+ZTF Alert Archive
+Sample alerts provided by Rubin Data Management
+Questions?
+Rubin Community Forum
+
+Ask questions, get help, report bugs or errors, and join in discussions about Rubin Observatory and its data products, pipelines, and services.
+
+Go to the Rubin Community Forum
+Visit the Rubin Observatory on Facebook
+Visit the Rubin Observatory on Instagram
+Visit the Rubin Observatory on LinkedIn
+Visit the Rubin Observatory on Twitter
+Visit the Rubin Observatory on YouTube
+CONTACT US
+JOBS BOARD
+INTRANET
+VISUAL IDENTITY GUIDE
+PRIVACY POLICY
+
+The U.S. National Science Foundation (NSF) and the U.S. Department of Energy (DOE) Office of Science will support Rubin Observatory in its operations phase to carry out the Legacy Survey of Space and Time. They will also provide support for scientific research with the data. During operations, NSF funding is managed by the Association of Universities for Research in Astronomy (AURA) under a cooperative agreement with NSF, and DOE funding is managed by SLAC National Accelerator Laboratory (SLAC), under contract by DOE. Rubin Observatory is operated by NSF NOIRLab and SLAC.
+
+NSF is an independent federal agency created by Congress in 1950 to promote the progress of science. NSF supports basic research and people to create knowledge that transforms the future.
+
+The DOE Office of Science is the single largest supporter of basic research in the physical sciences in the United States and is working to address some of the most pressing challenges of our time.

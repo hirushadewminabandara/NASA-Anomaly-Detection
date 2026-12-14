@@ -1,0 +1,559 @@
+Roman
+User Documentation
+Home
+About
+Glossary
+Help Desk
+Search Site
+Search 
+Close Menu
+Roman News Hub
+
+Known Issues
+
+Roman Commissioning Datasets
+
+•
+Roman Data Access FAQ
+
+•
+Roman Acknowledgements and Citation Guidelines
+
+Community Surveys
+
+•
+Galactic Bulge Time-Domain Survey
+
+•
+High-Latitude Time-Domain Survey
+
+•
+High-Latitude Wide-Area Survey
+
+•
+Galactic Plane Survey
+
+•
+Roman Observations in the First Two Years of Science Operations
+
+Instruments
+
+The Wide Field Instrument
+•
+Description of the WFI
+WFI Detectors
+WFI Characterization Activities
+Observing with the WFI
+•
+WFI Quick Reference
+•
+WFI Optical Elements
+•
+Grism
+•
+Prism
+•
+Understanding Roman WFI Sensitivity, Saturation, and Exposure Time
+WFI MultiAccum (MA) Tables
+WFI Dithering
+•
+Visit Timing & Overhead Estimation
+•
+Assessing Background Levels for WFI Observations
+•
+Additional Considerations for WFI Observations
+
+Roman Coronagraph Instrument
+
+Proposals
+
+•
+Important Dates
+
+Cycle 2 Call for Proposals
+
+Proposal Tools
+
+•
+Proposal Selection Process
+
+•
+Roman Program Funding Procedures
+
+•
+Roman Funding User Guide
+
+•
+Standard Acknowledgement for Publications
+
+Previous Cycles
+
+Data
+
+WFI Data Levels and Products
+
+Roman WFI Data Pipelines
+
+Roman Community Data Products and Software
+
+Accessing WFI Data
+
+Roman Research Nexus
+Accounts and Credit Allocations
+•
+Compute Resources
+•
+Getting Started with the Roman Research Nexus
+•
+Storage Resources
+
+Coronagraph Instrument Data
+
+Simulation Tools
+
+Roman WFI Exposure Time Calculator
+
+Roman I-Sim - The Roman Image Simulator
+
+STPSF - Space Telescope Point Spread Functions for Roman
+
+Additional Simulation Tools
+
+APT User Guide
+
+Astronomers Proposal Tool (APT)
+
+•
+Quick Start Guide
+
+•
+New Features in APT for Roman
+
+Menu
+Navigation
+WFI Quick Reference
+
+This article provides a quick reference to the capabilities of the Wide Field Instrument (WFI) and places them in the context of other major astronomical observatories. 
+
+This article contains...
+
+Under Construction
+
+The WFI Imaging Mode User Guide is currently being developed and written. Please note that some topics are not yet available, and that some details will change during ground testing and commissioning.
+
+
+
+
+
+
+Roman WFI: Key Parameters and Characteristics
+
+The Wide Field Instrument (WFI) of the Roman Space Telescope has both imaging and slitless spectroscopy capabilities, and a large field of view. The active area on the sky is 0.281 square degrees, roughly 100 times the area covered by HST/ACS or JWST/NIRCam, and 200 times that of WFC3/IR. The WFI has eighteen H4RG-10 (HgCdTe) 4096 pixel by 4096 pixel detectors for over 300 million active pixels with a plate scale of 0.11 arcsec/pix, similar to WFC3/IR. WFI is sensitive to wavelengths from 0.5 to 2.3 microns. The imaging capabilities of the Hubble Space Telescope, Roman Space Telescope, and JWST are compared in the Figure Comparing the Hubble, Roman, and James Webb Space Telescopes.
+
+The Table of Key Parameters for Roman's WFI provides at-a-glance information about Roman, the WFI, and its capabilities. The table provides links to resources that may be valuable to users. For information on WFI data and their distribution to the community, please see the Data Handbook.
+
+Figure Comparing the Hubble, Roman, and James Webb Space Telescopes 
+
+This infographic shows complementary capabilities of select instruments on three of NASA's flagship missions: the Hubble Space Telescope, the James Webb Space Telescope, and the Nancy Grace Roman Space Telescope. Roman is uniquely able to create enormous panoramas of the universe with more-or-less the same spatial resolution as Hubble. The WFI's 18 detectors build off of the technological advancements from Webb and provide an 0.11 arcsec per pixel resolution. (Image Credit: NASA's Goddard Space Flight Center)
+
+
+
+Table of Key Information for Roman's WFI 
+
+
+
+
+	
+
+Characteristic
+
+	
+
+Reference Values
+
+	
+
+ Learn More
+
+
+
+
+Roman as an Observatory
+
+
+Target Availability	
+
+Field of Regard
+
+	59% of the sky is available at one time	
+For more details, see the Roman Observatory: Key Parameters and Characteristics section. 
+
+
+
+Slew and Settle Times
+
+	less than 2.5 minutes for slews under 5 degrees
+Collecting Area	Primary Mirror Diameter	
+
+2.4 m
+
+
+Collecting Area	
+
+4.5 m2
+
+
+
+
+Capabilities of the Wide Field Instrument 
+
+
+Basic Properties	
+
+Field-of-View
+
+	
+
+0.28 square degrees
+
+	
+
+
+
+
+The Coordinate Systems article in the Data Handbook provides a description on how to translate between commonly used coordinate systems.
+The pySIAF for Roman article in the Simulation Tools Handbook describes software for relevant coordinate transformations. 
+
+
+
+Wavelength Range
+
+	0.5 to 2.3 microns
+
+
+Plate Scale
+
+	0.11 arcsec per pixel
+Imaging Capabilities	Imaging Elements	
+
+F062 (R), F087 (z), F106 (Y), F129 (J), 
+F146 (wide), F158 (H), F184 (H/K), F213 (Ks)
+
+	
+More information is provided below in the WFI Optical Elements and Sensitivity section. 
+The Optical Elements article in the WFI User Guide provides significantly more detail. 
+The Synphot for Roman article in the Simulation Tools Handbook describes software that provides access to response functions. 
+The Data Handbook describes data products and data access.
+
+Sensitivity 	27.5 mag (AB)
+at 5-sigma in 1 hour at ~1.5 microns
+Spectroscopic Capabilities	Dispersive Elements	P127 (prism), G150 (grism)
+Sensitivity	21.3 & 23.4 mag (AB) 
+at 5-sigma in 1 hour at ~1.5 microns
+
+Release Tag
+
+The information in this table corresponds to the Roman Space Telescope Technical Information Repository v1.2 (July 2025).
+
+
+
+
+
+
+
+Roman Observatory: Key Parameters and Characteristics
+
+The Roman spacecraft will operate in a Sun-Earth L2 orbit. Observing zones are defined to maximize solar power generation and avoid the bright Earth and Moon. The Field of Regard (FOR) provides access to 59% of the sky on any given day, with full-sky coverage achievable over the five-year primary mission. The spacecraft's slew and settle performance enables the efficient execution of large surveys.
+
+Field of Regard
+
+As shown in the Figure of the Field of Regard and Slew + Settle Times for Roman, the observing zone is described by a pitch angle of 54°-126° relative to the Sun line (the reference direction from the telescope to the Sun), 360° of yaw around the Sun line, and ±15° about the line-of-sight corresponding to the maximum-power roll angle. Keep-Out Zones defined as pitch angles less than 54° or greater than 126° from the Sun line. Additional, minor pointing constraints arise intermittently from Earth and Moon line-of-sight avoidance requirements. Together, these constraints allow the Roman spacecraft to access 59% of the sky on any given day (72° swath with 360° rotation; J. Kruk 2022, presentation). 
+
+More detailed information on target visibility and available roll angles is provieded in the Roman Space Telescope Technical Information Repository v1.2 (July 2025). In particular the /data/Observatory/Visibility folder  contains Field of Regard information, and the /data/Observatory/RollAngles folder includes tables of roll angles for specific applications. 
+
+Slew and Settle Times
+
+As illustrated in the Figure of the Field of Regard and Slew + Settle Times for Roman, the observatory is designed to support rapid repositioning for efficient sky mapping. Slews of 5° or less can be completed in under 3 minutes. Small slews, such as those in a five-point dither pattern to fill detector gaps, are executed in a few seconds, followed by a nominal 10 second settle time. 
+
+Additional details on slew and settle times are available in the Roman Space Telescope Technical Information Repository v1.2 (July 2025), specifically within the /data/Observatory/SlewSettle folder, which contains representative timing tables.
+
+How to Find more Detailed Information
+
+Roman mission partners maintain the Roman Space Telescope Technical Information Repository v1.2 (July 2025), which is routinely updated with the most current information. The /data/Observatory/ directory contains subfolders for Visibility, RollAngles, SlewSettle, and Orbit . Descriptions of coordinate systems and guidance on coordinate transformations are provided in the Coordinate Systems article in the Data Handbook. The pySIAF for Roman article in the Simulation Tools Handbook describes software for relevant coordinate transformations. 
+
+
+
+Figures of the Field of Regard and Slew + Settle Times for Roman
+
+
+
+
+
+
+
+(a) The Field of Regard (FOR) for Roman as defined around the Sun-line (a reference direction pointing from the telescope to the Sun) from its orbit at L2. The line-of-sight to the Galactic Bulge, labelled as the grey circle with the text "GB", is available to the telescope twice annually. The Keep-Out Zone is also indicated in blue. These features of the telescope determine what parts of the sky the observatory has access to at any given date. (b) The Roman observatory is optimized for surveys with relatively fast slew and settle times for small and large moves. (Image Source: Roman at GSFC)
+
+
+
+
+
+
+
+WFI Optical Elements and Sensitivity
+
+The WFI is equipped with eight imaging filters: seven broad-band filters corresponding approximately to the ground-based R, z, Y, J, H, H/K, and Ks bands, and one wide filter (F146). The Table of WFI Imaging Filters & Sensitivity summarizes the wavelength coverage, the 5σ point-source sensitivity for a one-hour exposure, and the PSF half-light radius for each filter. The WFI does not include any narrow-band filters. In addition to imaging, the WFI supports slitless multi-object spectroscopy using two dispersers: a prism (P127) and a grism (G150). The Table of WFI Slitless Spectroscopy & Sensitivity provides the wavelength ranges, spectral resolution, and the 5σ continuum sensitivity for a one-hour exposure. The Figures Contextualizing the Survey Grasp and Sensitivity of Roman place the WFI sensitivity in context with other wide-field observatories, including Rubin and Euclid, and compare it with other large-scale near-infrared surveys.
+
+How to Find more Detailed Information
+
+The Optical Elements article in the WFI Handbook provides significantly more detail on the wavelength coverage and throughput of the optical elements. In the Simulation Tools Handbook, the Synphot for Roman article describes how to access the optical elements' response functions using python.
+
+The Roman Space Telescope Technical Information Repository v1.2 (July 2025) contains additional information.
+
+For the imaging mode:
+
+ /data/WideFieldInstrument/Imaging/FiltersSummary - filter parameters
+/data/WideFieldInstrument/Imaging/Sensitivity - sensitivity estimates
+/data/WideFieldInstrument/Imaging/EffectiveAreas - effective area tables for each detector position in the focal plane for each optical element
+
+For the spectroscopic mode:
+
+/data/WideFieldInstrument/Spectroscopy/PrismGrismSummary - overall parameters
+/data/WideFieldInstrument/Spectroscopy/Sensitivity - sensitivity estimates
+/data/WideFieldInstrument/Spectroscopy/EffectiveAreas - effective area tables for each detector position in the focal plane for each optical element
+
+
+
+
+Table of Wide Field Instrument Imaging Filters & Sensitivity 
+
+
+	F062	F087	F106	F129	F158	F184	F213	F146	Location in the Roman Technical Information Repository
+
+
+Sensitivity
+(5σ AB mag for point source in 1 hour)
+
+	27.97	27.63	27.60	27.60	27.52	26.95	25.64	28.01	
+
+/data/WideFieldInstrument/Imaging/Sensitivity
+
+
+Min Wavelength (microns)	0.48	0.76	0.927	1.131	1.380	1.683	
+
+1.95
+
+	0.927	
+
+/data/WideFieldInstrument/Imaging/FiltersSummary
+
+
+Max Wavelength (microns)	0.76	0.977	1.192	1.454	1.774	2.000	
+
+2.30
+
+	2.000	
+
+/data/WideFieldInstrument/Imaging/FiltersSummary
+
+
+Ground Equivalent	R	z	Y	J	H	H/K	Ks	
+	N/A
+
+
+PSF FWHM
+(milliarcsec)
+
+	58	73	87	106	128	146	169	105	/data/WideFieldInstrument/Imaging/FiltersSummary
+
+
+
+
+Release Tag
+
+The information in this table corresponds to the Roman Space Telescope Technical Information Repository v1.2 (July 2025).
+
+Table of Wide Field Instrument Slitless Spectroscopy & Sensitivity 
+
+
+	Grism	Prism	Location in the Roman Technical Information Repository
+
+Element Name	G150	P127	/data/WideFieldInstrument/Spectroscopy/PrismGrismSummary
+Min Wavelength
+(microns)	1.00	0.75	/data/WideFieldInstrument/Spectroscopy/PrismGrismSummary
+Max Wavelength
+(microns)	1.93	1.80	/data/WideFieldInstrument/Spectroscopy/PrismGrismSummary
+Central Wavelength	1.465	1.275	/data/WideFieldInstrument/Spectroscopy/PrismGrismSummary
+
+
+Continuum Sensitivity
+
+(AB Mag 5σ/pxl in 1 hour)
+
+	21.3 at 1.5 microns	23.4 at 1.4 microns	/data/WideFieldInstrument/Spectroscopy/PrismGrismSummary
+Spectral Resolution	451	80 - 180	/data/WideFieldInstrument/Spectroscopy/PrismGrismSummary
+
+
+
+
+Release Tag
+
+The information in this table corresponds to the Roman Space Telescope Technical Information Repository v1.2 (July 2025).
+
+Figures Contextualizing the Survey Grasp and Sensitivity of Roman 
+
+The left panel displays the 5-sigma point source threshold in AB magnitudes against the filter wavelength for LSST (blue), Euclid (green), and Roman (red). Labels indicate the PSF half-light radius in units of milliarcsec. Corresponding data for Roman is in the Table of Wide Field Instrument Imaging Filters & Sensitivity. The right figure shows the survey grasp in square degrees per square arcseconds versus the flux sensitivity in milli-Janskys and compares Roman to 2MASS, WISE, UKIDSS, CFHTLS, Euclid, CANDLES, and the HUDF/IR for a subset of relevant filters. (Image Credit: NASA; Link to Originals; Note that some labels were made larger for readability in RDox.)
+
+
+
+
+
+
+
+WFI Detectors 
+
+The WFI mosaic plate assembly provides both fine guiding and science data readout. The array of 18 detectors (Teledyne H4RG-10; also known as Sensor Chip Assemblies or SCAs) covers 0.281 square degrees on the sky with 300 megapixels. To manage data volume, the WFI employs both data compression and multi-accumulation (MA) readouts. The Table of Basic Detector Properties provides at-a-glance information about the Roman detectors. 
+
+How to Find more Detailed Information
+
+The WFI Performance section of the WFI Handbook provides additional information on the WFI detectors and how they are characterized.
+
+Table of Basic Detector Properties 
+
+Characteristic
+
+	Quick Reference Values	 Learn More
+
+
+Individual Detector Properties
+
+
+
+
+Detector type
+
+	
+
+18 individual Teledyne H4RG-10 
+
+Pixels are 10 microns by 10 microns
+
+	
+
+More Description is given in the WFI Design article and the WFI Detectors section.
+
+
+Single Detector Pixel Dimensions	
+
+4096 pixels  by 4096 pixels total
+
+4088 pixels by 4088 pixels active
+
+
+Single Detector on the Sky	
+
+450 arcsec by 450 arcsec
+
+	
+
+See the WFI Focal Plane In Context.
+
+
+
+
+Focal Plane Properties
+
+
+Focal Plane Area 	
+
+300 megapixels
+
+	See the WFI Focal Plane In Context.
+Focal Plane Array Area on Sky	
+
+0.320 square degrees (total)
+
+0.281 square degrees (effective)
+
+
+
+
+Detector Performance
+
+
+Dark current	
+
+below 0.1 electrons per second per pixel
+
+	
+
+The WFI Detectors section provides more information on the characterization of the detectors.
+
+
+Quantum Efficiency	
+
+≳ 80% (0.8–2.1 microns) 
+
+≳ 60% (0.6–0.8 microns)
+
+
+Noise	
+
+Correlated noise floor: 5 electrons
+
+Read noise: ≲ 20 electrons
+
+Release Tag
+
+Detector performance values are based on the performance benchmarks (J. Schielder 2022, presentation) and results from performance testing (Mosby et al. 2020); more information on ground testing can be found and the WFI Detectors section. This information will be updated in the Roman Space Telescope Technical Information Repository in a future release. 
+
+
+
+
+
+
+
+For additional questions not answered in this article, please contact the Roman Help Desk.
+
+
+
+
+
+
+
+References
+
+Journal Papers or Reports:
+
+"Properties and characteristics of the WFIRST H4RG-10 detectors", Mosby et al. 2020
+
+Other Material:
+
+Roman Space Telescope Technical Information Repository v1.2 (July 2025)
+"Wide Field Instrument Status" presentation at the Roman Community Forum on September 14, 2022 by J. Schlieder
+"Mission Status Update" presentation at the Roman Community Forum on September 14, 2022 by J. Kruk
+
+
+
+
+Latest Update	
+
+02 Jan 2025
+
+	Linked technical specifications to the Roman Space Telescope Technical Information Repository.
+
+Publication	
+
+05 Jan 2024 
+
+	
+
+Initial publication of the article.
+
+Tags:
+Roman Help Desk
+Report website problems
+Roman Home
+Privacy Policy
+Outreach Links
+The NASA Nancy Grace Roman Space Telescope, developed in partnership with IPAC and JPL, is partially operated by AURA's Space Telescope Science Institute.
+Powered by Atlassian Confluence and Scroll Sites.

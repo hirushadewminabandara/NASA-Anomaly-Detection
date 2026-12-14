@@ -1,0 +1,48 @@
+flowchart TB
+  subgraph USERS[Trusted user networks]
+    BROWSER[Astronomer and operator browsers]
+  end
+  subgraph EDGE[Edge and identity]
+    INGRESS[TLS ingress WAF and rate limiter]
+    IDP[OIDC identity provider and MFA]
+  end
+  subgraph K8S[Kubernetes production namespace set]
+    WEBPODS[Next.js and Fastify BFF pods]
+    APIPODS[FastAPI review catalog report pods]
+    STREAM[Kafka Flink Schema Registry and KEDA]
+    BATCH[Argo Spark image and inference workers]
+    MASTWORK[Independent MAST Lightkurve BLS TLS workers]
+    GPU[Isolated GPU node pool]
+    OBS[OpenTelemetry Prometheus Grafana Loki]
+  end
+  subgraph STATE[Stateful services]
+    PGHA[(PostgreSQL primary standby PITR)]
+    CHHA[(ClickHouse replicated)]
+    REDISHA[(Redis Sentinel or managed equivalent)]
+    S3[(Versioned replicated S3 and WORM vault)]
+    REG[MLflow LakeFS and model registry]
+  end
+  subgraph HPC[Optional on-prem HPC]
+    KUBE[Kubernetes worker partition]
+    SLURM[Slurm batch adapter and shared scratch]
+    MIRROR[Internal container catalog model and ephemeris mirrors]
+  end
+  BROWSER --> INGRESS --> WEBPODS
+  IDP --> WEBPODS
+  WEBPODS --> APIPODS
+  APIPODS --> PGHA
+  APIPODS --> REDISHA
+  APIPODS --> S3
+  STREAM --> CHHA
+  STREAM --> PGHA
+  BATCH --> S3
+  BATCH --> GPU
+  BATCH --> REG
+  MASTWORK --> S3
+  MASTWORK --> STREAM
+  KUBE --> STREAM
+  SLURM --> S3
+  MIRROR --> BATCH
+  OBS --> PGHA
+  OBS --> STREAM
+  OBS --> WEBPODS

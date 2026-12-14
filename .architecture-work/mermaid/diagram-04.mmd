@@ -1,0 +1,33 @@
+sequenceDiagram
+  autonumber
+  participant S as Survey or broker
+  participant A as DataSource adapter
+  participant O as Immutable object store
+  participant K as Kafka
+  participant P as Science pipeline
+  participant X as Cross-match service
+  participant M as Model inference
+  participant T as Triage service
+  participant D as PostgreSQL and audit
+  participant U as Web SSE gateway
+  S->>A: Alert, schema version, native ID, event time
+  A->>A: Validate size, schema, signature if supplied
+  A->>O: Write raw payload and manifest with SHA-256
+  O-->>A: Immutable version ID
+  A->>K: Publish normalized.alert.v1 with idempotency key
+  A-->>S: Acknowledge only after durable raw write and publish
+  K->>P: Consume normalized alert, at least once
+  P->>P: Deduplicate, difference or validate, extract, associate
+  P->>O: Store cutouts, masks, variance, features, run manifest
+  P->>X: Candidate evidence version and required catalog set
+  X->>X: Resolve coverage, epoch, identity, host, MPC hypotheses
+  X->>O: Persist query and response manifests
+  X-->>P: Match posteriors and terminal coverage states
+  P->>M: Versioned feature vector and cutout references
+  M-->>P: Reality, anomaly, class, OOD, uncertainty, model hashes
+  P->>T: Complete candidate assertion
+  T->>D: Transaction: assertion, state, outbox, audit event
+  D-->>T: Commit candidate version
+  T->>K: Publish triage.state.changed.v1 through outbox relay
+  K->>U: Authorized candidate update with event cursor
+  U-->>S: Backpressure and lag metrics, not an upstream acknowledgement

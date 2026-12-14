@@ -1,0 +1,17 @@
+# Local authorization and temporary files
+.architecture-work/github-device.json
+.architecture-work/*.tmp
+.architecture-work/*.log
+.architecture-work/node_modules/
+.architecture-work/package.json
+.architecture-work/package-lock.json
+
+# Secrets must never be committed
+.env
+.env.*
+*.pem
+*.key
+
+# Operating system files
+Thumbs.db
+Desktop.ini

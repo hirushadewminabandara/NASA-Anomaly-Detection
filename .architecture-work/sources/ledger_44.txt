@@ -1,0 +1,94 @@
+ 
+
+Scripting File Bulk Uploads
+
+
+
+Unix/Mac terminal instructions:
+
+Create a cookie file. This example uses a bash script and creates a cookie file, exofopcookie.txt. Substitue your login username for "user" and login password for "pass".
+
+create_exofopcookie.sh
+#!/bin/bash
+curl -b ./exofopccookie.txt -c ./exofopcookie.txt --data "username=user&password=pass&ref=login_user&ref_page=/tess/" https://exofop.ipac.caltech.edu/tess/password_check.php
+# get exit status
+res=$?
+if [ $res -ne 0 ]; then
+   echo "Curl failed with exit code: $res"
+else
+   echo "Curl: Login succeeded."
+fi
+# uncomment the line below for Python 3 usage
+# sed -i -e 's/#HttpOnly_//g' exofopcookie.txt
+
+Use the cookie file to upload a set of files (a prepared .tar or .zip file conforming to the naming convention) that must exist in the current directory. See: File Upload Instructions for .tar or .zip file creation.
+
+Bash shell script example: Substitute your tarfile name or zipfile name (.zip extension) for "xxYYYYMMDD-###.tar". Calls the create_exofopcookie.sh file. Note that if the cookie file already exists, you do not need to recreate it and can skip that step.
+
+exofop_file_upload.sh
+#!/bin/bash
+./create_exofopcookie.sh
+curl -b ./exofopcookie.txt -F 'file_name=@xxYYYYMMDD-###.tar' https://exofop.ipac.caltech.edu/tess/newbulk_upload.php > upload_out.txt
+
+
+
+
+Python3 example (includes making the cookie file). Substitute your tarfile name or zipfile name (.zip extension) for "xxYYYYMMDD-###.tar". Assumes "create_exofopcookie.sh" (uncomment sed line) and "cookie_file_hander.py" are in the same directory. Note that if the cookie file already exists (created using the create_exofopcookie.sh script with the sed line uncommented), you do not need to recreate it and can skip that step.
+
+exofop_file_upload.py
+#!/usr/bin/env python
+import subprocess
+from cookie_file_handler import cookie_loader
+from cookie_file_handler import upload_file
+
+subprocess.call(['./create_exofopcookie.sh'])
+cookies=cookie_loader('exofopcookie.txt')
+bulk_url="https://exofop.ipac.caltech.edu/tess/newbulk_upload.php"
+my_upload_file="xxYYYYMMDD-###.tar"
+
+submission_text=upload_file(bulk_url, cookies, my_upload_file)
+print (submission_text)
+
+
+
+cookie_file_handler.py
+#!/usr/bin/env python
+from bs4 import BeautifulSoup
+import http.cookiejar
+import requests
+import time
+
+def cookie_loader(filename):
+   cj=cookielib.MozillaCookieJar(filename)
+   cj.load(ignore_discard=True, ignore_expires=True)
+   for cookie in cj:
+      cookie.expires = time.time() + 14*24*3600
+   if len(cj) != 1: # must be one
+      print ("error in cookie")
+      quit()
+   cookies=cj
+   return cookies
+
+def upload_file(url, cookies, filename):
+   files = {'file_name': (filename, open(filename, 'rb')),}
+   response = requests.post(url, cookies=cookies, files=files, timeout=10, verify=True)
+   # check to see if it said file already exists "already exists" or didn't work "not uploaded successfully"
+   soup=BeautifulSoup(response.text, "lxml")
+   for script in soup(["script", "style"]):
+      script.decompose()
+   stripped_text=soup.get_text()
+   print (stripped_text)
+   if 'already exists' in stripped_text:
+      print ("Existing file named", filename)
+      raise ValueError("Existing file named"+filename)
+   if 'not uploaded successfully' in stripped_text:
+      print ("Did not upload successfully")
+      raise ValueError("Did not upload successfully")
+   if 'not authorized' in stripped_text:
+      print ("Not authorized to submit updates")
+      raise ValueError("Not authorized by ExoFOP")
+   print (stripped_text[stripped_text.find('Bulk'):].replace(':', ':\n').replace('\n\n', '\n'))
+   return stripped_text[stripped_text.find('Bulk'):].replace(':', ':\n').replace('\n\n', '\n')
+
+if __name__ == "__main__":
+   pass

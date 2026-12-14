@@ -1,0 +1,1875 @@
+NAVIGATION
+Skip to Content
+gaia users
+Menu
+HOW TO WRITE ADQL QUERIES FOR GAIA DATA - GAIA USERS
+Gaia Users
+Archive Help
+Demos & Tutorials
+Writing queries
+
+Extract data
+
+Programmatic access
+
+Collaborate / user account
+
+Combine with other data
+
+Datalink Products
+
+Visualisation
+
+Writing queries
+
+Use cases
+
+Historical help
+
+Help support
+
+Should you have any question, please check the Gaia FAQ section or contact the Gaia Helpdesk
+
+ 
+
+WRITING QUERIES
+
+ 
+
+This page includes five main sections: 
+
+Query examples
+Query speed booster
+ADQL implementation in the Gaia ESA Archive
+Epoch propagation
+Gaia Collaboration queries
+1. QUERY EXAMPLES
+
+Authors: Sarah Massalkhi, Jos de Bruijne, and Héctor Cánovas
+
+Below is a selected sample of ADQL queries that can be executed in the Gaia ESA Archive in less than 1 minute under average user-load conditions. They are representative of different (but common) use cases. Most of them have been extracted from the different articles that accompany the Gaia DR4 release. This complementary page contains a list of Gaia Collaboration paper queries targetting all Gaia Data Releases. 
+
+Contents:
+
+1.1 Cone search sorted by angular separation
+1.2 Cone search in galactic coordinates + DataLink filter
+1.3 Bright sources in both Gaia DR3 and Gaia DR4 ordered by magnitude
+1.4 Basic positional cross-match: Hipparcos vs Gaia
+1.5 Advanced positional cross-match + synthetic photometry
+1.6 Positional cross-match + proper-motion filter + proper-motion propagation + combine with external data
+1.7 Retrieve average quantities per HEALPix level 7 in the Galactic anti-centre
+1.8 Extinction-corrected CMD diagram (histogram)
+1.9 Row count of emulated, Gaia DR3-like homogeneous gaia_source table for Beehive cluster core
+1.10 QSO candidates for which bit 6 of the source_selection_flags field equals 1 (true) and classlabel_oa does not contain the string 'star'
+1.11 Astrophysical parameters from two different modules for sources with early and late stellar spectral types
+
+ 
+
+ 
+1.1 CONE SEARCH SORTED BY ANGULAR SEPARATION
+
+Use case: I want to retrieve a sample of filtered sources (brighter than G=20.5 mag and with a parallax measurement) in a circular region centred on the Large Magellanic Coud [(R.A., Dec) = (81.28, -69.78) deg] with a search radius of 5 arcmin (adapted from EDR3, Gaia Collaboration, Luri et al., 2021, A&A 649, A7). The output should be ordered by the angular separation from the centre, from small to large.
+Notes: Beware of integer divisions in ADQL (e.g., 5/60 = 0 whereas 5.0/60.0 = 0.083)
+Target table: gaiadr4.gaia_source
+Query:
+
+SELECT source_id, ra, dec, phot_g_mean_mag, parallax, DISTANCE(81.28, -69.78, ra, dec) AS ang_sep
+FROM gaiadr4.gaia_source
+WHERE DISTANCE(81.28, -69.78, ra, dec) < 5./60.
+AND phot_g_mean_mag < 20.5
+AND parallax IS NOT NULL
+ORDER BY ang_sep ASC
+ 
+1.2 CONE SEARCH IN GALACTIC COORDINATES + DATALINK FILTER
+
+Use case: I want to retrieve a sample of sources contained in a circular region centred on the Small Magellanic Coud [(l, b) = (302.95, -43.98) deg] with a search radius of 1 arcmin (adapted from EDR3, Gaia Collaboration, Luri et al., 2021, A&A 649, A7) that have DataLink (see the DataLink tutorials in this page) products: epoch astrometry, epoch photometry, and epoch XP and epoch RV spectra.
+Notes: Beware of integer divisions in ADQL (e.g., 1/60 = 0 whereas 1.0/60.0 = 0.017)
+Target tables: gaiadr4.gaia_source, gaiadr4.all_source_flags 
+Query:
+
+SELECT gs.source_id, gs.ra, gs.dec, gs.phot_g_mean_mag, gs.parallax, DISTANCE(302.95, -43.98, gs.l, gs.b) AS ang_sep
+FROM gaiadr4.gaia_source AS gs
+JOIN gaiadr4.all_source_flags AS asf USING (source_id)
+WHERE DISTANCE(302.95, -43.98, gs.l, gs.b) < 1./60.
+  AND asf.has_epoch_astrometry = 'True'
+  AND asf.has_epoch_photometry = 'True'
+  AND asf.has_epoch_xp = 'True'
+  AND asf.has_epoch_rv = 'True'
+ 
+1.3 BRIGHT SOURCES IN BOTH GAIA DR3 AND GAIA DR4 ORDERED BY MAGNITUDE
+
+Use case: I want to retrieve the targets with G < 5 mag in Gaia DR3 and their Gaia DR4 counterparts (adapted from EDR3, Gaia Collaboration, Brown et al., 2021, A&A 649, A1). This query uses the pre-computed Gaia DR3-DR4 cross-match table. The output is ordered by the Gaia DR3 "phot_g_mean_mag" field.
+Target tables: gaiadr4.gaia_source, gaiadr3.gaia_source, gaiadr4.dr3_neighbourhood.
+Query:
+
+SELECT dr4.dr3_source_id, dr4.source_id, dr3.phot_g_mean_mag, dr4.angular_distance, dr4.magnitude_difference, dr4.probable_match, dr4.proper_motion_propagation
+FROM gaiadr3.gaia_source AS dr3
+JOIN gaiadr4.dr3_neighbourhood AS dr4 ON
+   dr3.source_id = dr4.dr3_source_id
+WHERE dr3.phot_g_mean_mag < 5.
+ORDER BY dr3.phot_g_mean_mag ASC
+ 
+1.4 BASIC POSITIONAL CROSS-MATCH: HIPPARCOS VS. GAIA (BRIGHT STARS)
+
+Use case: I want to carry out a positional cross-match between two catalogues using a cone-seach radius of 1 arcsecond (0.00028 degrees).
+Notes: When cross-matching catalogues in the Gaia Archive, the smaller and larger catalogues should be used as the first and second pair of arguments of the DISTANCE function, respectively. Otherwise, the Archive response time can be degraded by several orders of magnitude - please see the Catalogue Combination tutorial for details and useful examples. 
+Target table: gaiadr4.gaia_source, public.hipparcos.
+Query:
+
+SELECT gaia.source_id, hip.hip AS hipparcos_source_id, gaia.parallax AS gaia_parallax, gaia.parallax_error AS gaia_parallax_error,
+   hip.plx AS hipparcos_parallax, hip.e_plx AS hipparcos_parallax_error, DISTANCE(hip.ra, hip.de, gaia.ra, gaia.dec) AS ang_sep
+FROM public.hipparcos AS hip
+JOIN gaiadr4.gaia_source AS gaia ON
+  DISTANCE(hip.ra, hip.de, gaia.ra, gaia.dec) < 1./3600.
+WHERE gaia.phot_g_mean_mag < 5.
+ 
+1.5 ADVANCED POSITIONAL CROSS-MATCH + SYNTHETIC PHOTOMETRY
+
+Use case: I want to extract selected parameters from the gaiadr4.gaia_source and gaiadr4.synthetic_photometry_gspc tables for a sample contained in a circle of radius 1 deg centred on the globular cluster NGC 5139 (adapted from DR3, Gaia Collaboration, Montegriffo et al. 2022, A&A).
+Notes: Epoch propagation is applied to the NGC 5139 coordinates - see the Epoch Propagation and the Proper-motion corrected cross-match for details and useful examples. This query includes the IVO_EPOCH_PROP_POS UDF.
+Target tables: gaiadr4.gaia_source, gaiadr4.synthetic_photometry_gspc
+Query:
+
+SELECT gs.source_id, gspc.u_jkc_mag, gspc.b_jkc_mag, gspc.v_jkc_mag, gspc.r_jkc_mag, gspc.i_jkc_mag,
+   gs.phot_g_mean_mag, gs.phot_bp_mean_mag, gs.phot_rp_mean_mag,
+   GAIA_PHOT_BP_RP_EXCESS_FACTOR_CORR(gs.phot_g_mean_flux, gs.phot_bp_mean_flux, gs.phot_rp_mean_flux, gs.bp_rp, 'DR4') AS c_star
+FROM gaiadr4.gaia_source AS gs
+JOIN gaiadr4.synthetic_photometry_gspc AS gspc USING (source_id)
+WHERE DISTANCE(COORD1(IVO_EPOCH_PROP_POS(201.697,-47.479472,0.1368,-3.2400,-6.7300,234.2800,2000.,2017.5)),
+               COORD2(IVO_EPOCH_PROP_POS(201.697,-47.479472,0.1368,-3.2400,-6.7300,234.2800,2000.,2017.5)),
+               gs.ra, gs.dec) < 1.
+  AND gs.unreliable_g_photometry = 'False'
+  AND gs.phot_g_mean_mag < 16.
+ 
+1.6 POSITIONAL CROSS-MATCH + PROPER-MOTION FILTER + PROPER-MOTION PROPAGATION +COMBINE WITH EXTERNAL DATA
+
+Use case: I want to propagate Gaia epoch J2017.5 positions from a sample of targets (the Pleiades) to an epoch in the past for comparison against a catalogue with epoch J2000 astrometry. Matches are defined when objects are closer than 1 arcsec. The Pleiades are defined, for simplicity, using a simple cone search with a radius of 7.5 degrees plus a simple circular cut in proper-motion space (with a radius of 6 mas yr-1).
+Notes: This query applies the built-in ADQL function "IVO_EPOCH_PROP_POS" - see the Epoch Propagation and the Proper-motion corrected cross-match for details and useful examples.
+Target table: gaiadr4.gaia_source, external.galex_ais
+Query:
+
+WITH subquery AS (
+  SELECT gaia.source_id, gaia.ra, gaia.dec, gaia.pmra, gaia.pmdec, gaia.phot_bp_mean_mag, gaia.phot_rp_mean_mag,
+    IVO_EPOCH_PROP_POS(gaia.ra, gaia.dec, gaia.parallax, gaia.pmra, gaia.pmdec, gaia.radial_velocity,
+    gaia.ref_epoch, 2000.) AS propagated_position_vector
+  FROM gaiadr4.gaia_source AS gaia
+  WHERE DISTANCE(56.75, 24.12, gaia.ra, gaia.dec) < 7.5
+    AND SQRT(POWER(gaia.pmra - 20.5, 2) + POWER(gaia.pmdec + 45.5, 2)) < 6.)
+SELECT subquery.source_id, subquery.phot_rp_mean_mag, subquery.phot_bp_mean_mag, galex.nuvmag, galex.fuvmag
+FROM subquery 
+JOIN "external".galex_ais AS galex
+ON DISTANCE(COORD1(subquery.propagated_position_vector), COORD2(subquery.propagated_position_vector), galex.raj2000, galex.dej2000) < 1./3600.
+ORDER BY subquery.phot_rp_mean_mag ASC
+
+ 
+1.7 RETRIEVE AVERAGE QUANTITIES PER HEALPIX LEVEL 7 TOWARDS THE GALACTIC ANTICENTRE
+
+Use case: I want to retrieve the number of stars and average quantities in all HEALPixels of level 7 inside a rectangular patch on the sky (the Galactic anticentre, adapted from EDR3, Gaia Collaboration, Antoja et al., 2021, A&A 649, A8).
+Target table: gaiadr4.gaia_source
+Notes: In this example, the SQL COUNT(*) function is used in combination with the GROUP BY clause.
+Query:
+
+SELECT subquery.healpix_7, COUNT(*) AS "count", AVG(phot_g_mean_mag) AS avg_g, AVG(visibility_periods_used) AS avg_vp
+FROM (
+  SELECT GAIA_HEALPIX_INDEX(7, source_id) AS healpix_7, phot_g_mean_mag, visibility_periods_used
+  FROM gaiadr4.gaia_source
+  WHERE l BETWEEN 170. AND 190.
+    AND b BETWEEN -10. AND 10.
+    AND ruwe < 1.15
+    AND parallax > 5.
+) AS subquery
+GROUP BY subquery.healpix_7
+
+ 
+1.8 EXTINCTION-CORRECTED CMD DIAGRAM (HISTOGRAM) FOR 10 MILLION SOURCES WITH RELIABLE PARALLAXES
+
+Use case: I want to construct a dereddened CMD diagram for a subset of stars with high-quality parallaxes (adapted from Gaia Collaboration, Andrae et al., 2018, A&A 616, A8; Fig. 19).
+Notes: The random_index is an indexed field included in the gaia_source table. In this example, the constraint in the random_index is only used to ensure that the query is executed in less than 1 minute. 
+Target table: gaiadr4.gaia_source
+Query:
+
+SELECT bp_rp_index / 40. AS bp_rp, g_abs_index / 10. AS g_abs, n
+FROM (
+  SELECT FLOOR((bp_rp - ebpminrp) * 40) AS bp_rp_index, FLOOR((phot_g_mean_mag - ag + 5. * LOG10(parallax) - 10.) * 10.) AS g_abs_index, COUNT(*) AS n
+  FROM gaiadr4.gaia_source
+  WHERE parallax_over_error > 10.
+    AND ag IS NOT NULL
+    AND random_index < 10000000
+  GROUP BY bp_rp_index, g_abs_index
+) AS subquery
+
+ 
+1.9 ROW COUNT OF EMULATED, GAIA DR3-LIKE HOMOGENEOUS GAIA_SOURCE TABLE FOR BEEHIVE CLUSTER CORE
+
+Use case: I want to count all the sources within a 1-degree cone search centred on the Beehive cluster that have a non-null G-band photometry ("phot_g_mean_mag"). Adapted from the Gaia ESA Archive paper (for details please visit the full list of Gaia DR4 papers page). 
+Notes: This query includes the IVO_SIMBADPOINT UDF. 
+Target tables: gaiadr4.all_source_astrometry, gaiadr4.all_source_photometry, gaiadr4.all_source_rvs
+Query: 
+
+SELECT COUNT(*) FROM gaiadr4.all_source_astrometry AS asa
+LEFT JOIN gaiadr4.all_source_photometry AS asp USING (source_id)
+LEFT JOIN gaiadr4.all_source_rvs AS asr USING (source_id)
+WHERE asa.quality_flag = 0
+  AND asp.phot_g_mean_mag IS NOT NULL
+  AND asp.unreliable_g = 'False'
+  AND DISTANCE(IVO_SIMBADPOINT('Beehive'), POINT(ra, dec)) < 1.
+ 
+1.10 QSO CANDIDATES FOR WHICH BIT 6 OF THE SOURCE_SELECTION_FLAGS FIELD EQUALS 1 (TRUE) AND CLASSLABEL_OA DOES NOT CONTAIN THE STRING 'STAR'
+
+Use case: I want to select QSO strong candidates from the "gaiadr4.qso_candidates" table.
+Notes: This query applies the "ILIKE" SQL operator that allows to search for patterns (e.g., strings) in a table, as well as the MOD and POWER numerical functions to decode the "source_selection_flags" bitmask field. Adapted from the Gaia ESA Archive paper (for details please visit the full list of Gaia DR4 papers page). 
+Target tables: gaiadr4.qso_candidates
+Query: 
+
+SELECT source_id FROM gaiadr4.qso_candidates
+WHERE MOD(source_selection_flags, POWER(2, 6+1)) - MOD(source_selection_flags, POWER(2, 6)) != 0
+  AND classlabel_oa NOT ILIKE '%star%'
+ 
+1.11 ASTROPHYSICAL PARAMETERS FROM TWO DIFFERENT MODULES FOR SOURCES WITH EARLY AND LATE STELLAR SPECTRAL TYPES
+
+Use case: I want to select stars belonging to different spectral types based on the traditional spectral classification scheme.
+Notes: This query applies the "UNION" SQL operator that allows to ("vertically") combine the output of two queries (provided that both contain identical fields). Note that the "ap_origin" field in each sub-query is different.
+Target tables: gaiadr4.gaia_source, gaiadr4.ap_xp
+Query: 
+
+SELECT TOP 100 gs.source_id, gs.teff, gs.logg, gs.distance_gspphot, gs.ap_origin, ap.spectraltype_espels, ap.teff_flame_model, ap.flags_espels_spectraltype
+FROM gaiadr4.gaia_source AS gs
+JOIN gaiadr4.ap_xp AS ap USING (source_id)
+WHERE gs.ag < 0.5
+  AND ap.spectraltype_espels IN ('O', 'B', 'A')
+  AND ap.flags_espels_spectraltype IN ('1', '2')
+  AND gs.ap_origin = 'ap_hot'
+UNION
+SELECT TOP 100 gs.source_id, gs.teff, gs.logg, gs.distance_gspphot, gs.ap_origin, ap.spectraltype_espels,
+  ap.teff_flame_model, ap.flags_espels_spectraltype
+FROM gaiadr4.gaia_source AS gs
+JOIN gaiadr4.ap_xp AS ap USING (source_id)
+WHERE gs.ag < 0.5
+  AND ap.spectraltype_espels IN ('F', 'G', 'K', 'M')
+  AND ap.flags_espels_spectraltype IN ('1', '2')
+  AND gs.ap_origin = 'ap_xp'
+
+
+  
+
+2. QUERY SPEED BOOSTER
+
+Authors: Héctor Cánovas, Jos de Bruijne, Alcione Mora and Sarah Massalkhi
+
+Writing efficient ADQL queries is not trivial and it is relatively common to introduce small mistakes or inefficiencies that significantly delay the query execution time. Fortunately, there are many tricks that boost the query performance and that can be implemented with very little effort. In most cases, these tricks can be combined to further reduce the computing time, as detailed in this intermediate level tutorial. 
+
+Note: As part of the activities carried out in preparation for Gaia DR4, the Archive database architecture was migrated from a monolithic database to a massively parallel database powered by Greenplum. Following this major change, using the column-wise reduced version of the Gaia DR3 main catalogue, gaiadr3.gaia_source_lite, no longer provides a query-performance advantage. Therefore, this table is no longer used in the examples provided in the Archive Help pages.
+
+Contents:
+
+2.1 Don't be lazy: don't SELECT *
+2.2 Use indexed fields + pre-computed fields + constraints
+2.3 Optimise the cross-matches
+2.4 Be careful with TOP + ORDER BY
+2.5 Randomise
+2.6 Divide and conquer
+
+ 
+
+2.1 DON'T BE LAZY: DON'T SELECT *
+
+In many situations, users only need a few fields (columns) from a catalogue for their science. But, admittedly, writing a "SELECT *" statement is way more easy than specifying one by one the list of the required fields. However, when doing so, one is forcing the database to read and store the content of all the catalogue fields per explored row. As a result, the query execution time increases significantly when analysing catalogues with many fields, like gaiadr3.gaia_source or gaiadr3.astrophysical_parameters (both contain more than 150 columns). In addition, the associated job size also increases and, in several cases, it can exceed 1 GB. This will contribute to fill up your user space (the job results quota is large but not unlimited, as explained in this FAQ). For example, the following query:
+
+SELECT source_id, ra, dec, pmra, pmdec, parallax FROM gaiadr3.gaia_source
+WHERE DISTANCE(POINT(81.28, -69.78), POINT(ra, dec)) < 1
+
+is executed in ~3 minutes, and its job size is 120 MB. The same query but selecting all fields (SELECT * ...) roughly takes 2x longer to finish and its job size is 1.1 GB. In short, we recommend to minimise the use of the SELECT * statement to execute faster queries. 
+
+ 
+
+2.2 USE INDEXED FIELDS + PRE-COMPUTED FIELDS + CONSTRAINTS
+
+Imagine one is interested in retrieving very blue stars in Gaia DR3. A naive way of implementing the query could be:
+
+SELECT * FROM gaiadr3.gaia_source
+WHERE phot_bp_mean_mag - phot_rp_mean_mag < -2
+
+This operation is too costly and prevents the request from being completed within the normal time-out limit. However, the same query while taking advantage of the indexed and pre-computed field bp_rp (= phot_bp_mean_mag - phot_rp_mean_mag) finishes in less than 2 minutes. 
+
+SELECT * FROM gaiadr3.gaia_source WHERE bp_rp < -2
+
+Examples of other indexed pre-computed fields are parallax_over_error (= parallax / parallax_error), pm (=SQRT(pmra * pmra + pmdec * pmdec)), phot_g_mean_flux_over_error (= phot_g_mean_flux / phot_g_mean_flux_error), and g_rp (= phot_g_mean_mag - phot_rp_mean_mag).
+
+In fact, part of the preparation for each Gaia data release has been the identification, creation, and indexation of the most common derived quantities to be used in queries. The information on a given field being indexed or not can be retrieved from a number of places. Probably the most convenient way is to inspect the table content using the tables tree in the Archive web interface and looking for the table fields (columns) that are highlighted in bold font, as illustrated by Fig. 2 of the Advanced (ADQL) tutorial. 
+
+Although several pre-computed fields have been added, the quantity of interest may often not be pre-computed. In those cases, adding additional restrictions based on indexed fields might be the difference between a successful and a failed (timing-out) query. For example, the following query applies constraints in the RUWE and parallax_over_error quality indicators:
+
+SELECT phot_g_mean_mag - 5.0 * LOG10(distance_gspphot) + 5.0 AS phot_g_mean_mag_absolute, bp_rp
+FROM gaiadr3.gaia_source WHERE DISTANCE(POINT(266.41683, -29.00781),POINT(ra, dec)) < 2.0
+-- Extra constraints
+AND ruwe < 1.4 AND parallax_over_error > 10.0
+
+Excluding these two constraints delays the execution time by a factor of ~7.
+
+ 
+
+2.3 OPTIMISE THE CROSS-MATCHES
+
+Cross-matching catalogues by coordinates is one of the most common operations executed in the Gaia ESA Archive. As explained in the tutorials included in the "Combine with other data" section of the Archive Help pages, an inefficient setting of the query that launches the cross-match can increase the execution time by a factor of 3 or more. The following query retrieves the first 1000 occurrences of a geometric cross-match between Gaia DR3 and the Hipparcos catalogue, and it is executed in roughly 2.5 minutes:
+
+SELECT TOP 1000 gaia.source_id, gaia.ra, gaia.dec, gaia.parallax, hip.*
+FROM public.hipparcos AS hip, gaiadr3.gaia_source AS gaia
+WHERE DISTANCE(POINT(gaia.ra, gaia.dec),POINT(hip.ra, hip.de)) < 1./3600
+
+However, this conceptually similar query:
+
+SELECT TOP 1000 gaia.source_id, gaia.ra, gaia.dec, gaia.parallax, hip.*
+FROM public.hipparcos AS hip
+JOIN gaiadr3.gaia_source AS gaia
+   ON DISTANCE(POINT(hip.ra, hip.de),POINT(gaia.ra, gaia.dec)) < 1./3600
+
+takes only ~5 seconds to be executed (nearly a factor 30 faster!). This is because in the second query:
+
+the coordinates of the smaller catalogue being cross-matched (Hipparcos in this example) are placed before the coordinates of the larger catalogue, and
+an explicit join (JOIN + ON) is used instead of an implicit one (FROM multiple tables + WHERE).
+
+Note that, as explained in the the "Combine with other data" tutorial:
+
+  Warning! due to the way in which the Archive database works, retrieving fields from the large catalogue that only include positional coordinates (e.g., "SELECT gaia.ra, gaia.dec FROM ... ", "SELECT gaia.ra, gaia.dec, small_cat.* FROM ... ") or retrieving only fields from the small catalogue (e.g., "SELECT small_cat.* FROM ...", "SELECT small_cat.ra, small_cat.dec FROM ...", ) yields very inefficient queries. In these cases, the Archive response will benefit from adding a non-positional dummy field from the large catalogue in the SELECT statement, for instance a magnitude field.
+
+ 
+
+2.4 BE CAREFUL WITH TOP + ORDER BY
+
+It is a common mistake to assume that relational databases (like the one behind the Gaia ESA Archive) behave like humans when exploring large catalogues. The last query in the previous example is usually executed in ~5 seconds. Let's imagine that we want to sort its output by increasing parallax, in ascending order. Probably, we would try to execute something like
+
+SELECT TOP 1000 gaia.source_id, gaia.ra, gaia.dec, gaia.parallax, hip.*
+FROM public.hipparcos AS hip
+JOIN gaiadr3.gaia_source AS gaia
+    ON DISTANCE(POINT(hip.ra, hip.de),POINT(gaia.ra, gaia.dec)) < 1./3600
+ORDER BY parallax ASC
+
+
+However, this query times out (so its execution time exceeds 2 hours) due to the combined effect of the TOP + ORDER BY clauses in the query execution plan. This is because in the backend, the database is trying to first sort the entire catalogue by random_index, and then extract the first 1000 elements. If you really want the output to be sorted by a given field, then we recommend to divide the query in two steps as follows. First, execute the query excluding the "ORDER BY <field>". Then, apply the job_upload mechanism (see the Advanced ADQL features tutorial for details) as follows:
+
+SELECT * FROM job_upload."job<job_id>"
+ORDER BY <field>
+
+The <job_id> is the unique code associated to each job (e.g., 1654361201479O) that is listed in the Jobs list area (see the Advanced (ADQL) tab tutorial for details). This last query usually finishes in a few seconds.
+
+ 
+
+2.5 RANDOMISE
+
+Sometimes, using a representative random sample is sufficient to answer a scientific question. Naively, users might think to simply use the first (say) 1,000,000 rows of a table using the TOP function but this is extremely dangerous: a Postgres database does not maintain a fixed (or logical) order of the rows so use of the TOP function may lead to seriously biased results. A fixed, pre-assigned random index has therefore been introduced in a column in the main Gaia catalogues. In all cases, the column random_index runs from zero to the total number of elements (rows) minus one (and the total table size in rows can be easily found in the pop-up window of the web interface of the Archive that opens when clicking on top of the table name in the tables tree). For example, the following query shows how to construct an absolute G magnitude vs BP-RP colour diagram from a random sample extracted from Gaia DR3.
+
+SELECT source_id, phot_g_mean_mag + 5.0 * log10(parallax) - 10.0 as g_mag_abs, bp_rp
+FROM gaiadr3.gaia_source
+WHERE parallax_over_error >= 5 AND phot_bp_mean_flux_over_error > 0 AND phot_rp_mean_flux_over_error > 0
+ AND SQRT(POWER(2.5/log(10) / phot_bp_mean_flux_over_error, 2) + POWER(2.5/log(10) / phot_rp_mean_flux_over_error, 2)) <= 0.05
+AND random_index BETWEEN 0 AND 10000000
+
+This query usually takes ~20 minutes to be executed, and its output contains 937,877 sources. A quick TOPCAT plot is shown in the left panel of Fig. 1, showing many prominent features.
+
+Warning: mathematical operators (POWER, SIN, COS, etc) are time consuming.
+
+Alternatively, you may be interested in constructing a histogram to identify global trends. The following (fairly advanced) query shows how to construct the equivalent histogram with bin sizes of 0.1 in BP-RP and G absolute magnitude in two consequetive steps to minimise the query execution time:
+
+SELECT source_id, FLOOR((phot_g_mean_mag+5.0*log10(parallax)-10.0) * 10) AS g_mag_abs_index, FLOOR(bp_rp * 10) as bp_rp_index
+FROM gaiadr3.gaia_source
+WHERE parallax_over_error >= 5 AND phot_bp_mean_flux_over_error > 0 AND phot_rp_mean_flux_over_error > 0
+AND SQRT(POWER(2.5/log(10) / phot_bp_mean_flux_over_error, 2) + POWER(2.5/log(10) / phot_rp_mean_flux_over_error, 2)) <= 0.05
+AND random_index BETWEEN 0 AND 10000000
+
+followed by a query that uses the previous one (which in this example has job_id 1654361201479O) as input:
+
+SELECT bp_rp_index / 10 AS bp_rp, g_mag_abs_index / 10 AS g_mag_abs, COUNT(*) AS n
+FROM job_upload.job1654361201479O
+GROUP BY bp_rp_index, g_mag_abs_index
+ORDER BY bp_rp_index, g_mag_abs_index
+
+Execution time ~0.5 minutes; output = 5928 sources. The output of this query is shown in the right panel of Fig. 1 below.
+
+ 
+
+Fig. 1 
+Left: Colour-magnitude diagram produced with the first query in Sect. 6. Right: Histogram produced with the the second and third queries in Sect. 6. The colour bar indicates the number of sources per bin, in log scale. Both plots have been generated with TOPCAT.
+
+ 
+
+2.6 DIVIDE AND CONQUER
+
+Sometimes, a query is simply too large to be executed in one go, and the results of multiple requests need to be combined afterwards. Using the random index for chopping the query into pieces is usually advisable, to control the output size and to equalise the workload for each segment. For example, imagine we want to retrieve points for the colour-magnitude diagram shown in the previous section but for a final sample that contains ~10 million sources. The first query in Sect. 6 above retrieves roughly 1 million sources and is executed in ~20 minutes. Therefore, trying to retrieve 10 million sources in one single query will take ~200 minutes, which is beyond the query execution time limit (as explained in this FAQ). In those cases, we recommend to split the query in several chunks by random index and combine all the outputs afterwards. For example, you can run consecutive instances of the first query in Sect. 6 by simply doing a first execution using "... BETWEEN 0 AND 10000000" followed by a second one using  "... BETWEEN 10000001 AND 20000000", and so on - note the BETWEEN operator includes results at both limits.
+
+Sometimes, we are not interested in scanning a fixed number of entries in the catalogue, but a fraction. Imagine we want to scan the second 1% chunk of the catalogue in search for points for the absolute magnitude vs colour diagram. The random index can still help us when combined with the table size (remember, 1811709771 rows for gaiadr3.gaia_source):
+
+SELECT source_id, phot_g_mean_mag + 5.0 * log10(parallax)- 10.0 as g_mag_abs, bp_rp
+FROM gaiadr3.gaia_source
+WHERE parallax_over_error >= 5 AND phot_bp_mean_flux_over_error > 0 AND
+phot_rp_mean_flux_over_error > 0 AND
+SQRT(POWER(2.5/log(10) / phot_bp_mean_flux_over_error, 2) + POWER(2.5/log(10) / phot_rp_mean_flux_over_error, 2)) <= 0.05
+AND random_index BETWEEN 1 * 0.01 * 1811709771 AND 2 * 0.01 * 1811709771 - 1
+
+Please do NOT include conditions on integer division remainders between the random_index and the fraction to explore. That is, for the previous example:
+
+WHERE MOD(random_index, 100) = 1
+
+Even though they are formally equivalent conditions, the data base would take a very long time and eventually fail, because an operation would be carried out on each row, instead of a quick selection on random_index values.
+
+Alternatively, for downloads of large fractions of the dataset, we strongly recommend to make use of the bulk download repository that we offer, as explained in this tutorial. Whereas it is reasonable to launch up to a few dozen queries to collect results in chunks, as explained above, users facing the need to launch hundreds or thousands of queries are kindly advised to offload the TAP+ service and use the bulk download repository.
+
+ 
+
+ASK FOR LONGER EXECUTION TIME QUOTA
+
+If all of the above advise has been tried and everything fails, and if this is the only way your science can be done, please send a motivated request to the Gaia Helpdesk with an estimate on how much additional time or user space quota is needed. Include, when possible, the offending queries because they can sometimes be optimised.
+
+ 
+3. ADQL: IMPLEMENTATION IN THE GAIA ESA ARCHIVE
+
+Authors: Héctor Cánovas, Jos de Bruijne, Deborah Baines and Sarah Massalkhi
+
+The Astronomical Data Query Language (ADQL) is the language used by the International Virtual Observatory Alliance (IVOA) to phrase astronomical queries posted to Virtual Observatory (VO) services. ADQL is based on Structured Query Language (SQL) - a popular language to retrieve information from tables stored in a relational database. The Gaia Archive Help pages contain many tutorials and resources providing a gentle learning curve for newcomers, specially those without previous experience with SQL or relational databases. We encourage users to explore the Help pages to discover interesting use cases, advanced features, and more. The tutorials listed below are particularly useful to become familiar with the ADQL language while learning to exploit the precious data hosted by the Gaia ESA Archive:
+
+ADQL query examples
+Gaia collaboration queries
+Tutorial - Catalogue combination
+Query speed booster
+
+The Gaia ESA Archive implements the latest proposed recommendation of ADQL: ADQL 2.1. Under the hood, the Archive runs PostgreSQL to manage the access to the relational database where a vast amount of data is stored. ADQL 2.1 comes with a set of mathematical and trigonometric functions (see also its Sect 2.1.4) as well as a number of optional components (see Sect. 4) that can be split into ADQL-native functions and User Defined Functions (UDF's). This document lists all the optional components that are available in the Archive (details and examples are provided in the hyper-linked document and/or in the examples below). Most of these functions are fully described (including examples shown how to use them) in the ADQL 2.1 standard, in the official PostgreSQL documentation, or in other documents available on-line. We use hyperlinks to facilitate the access to these documents whenever possible; otherwise, details and examples are provided below.
+
+Contents:
+
+3.1 ADQL native components & SQL-exported functions
+
+3.1.1 Geometrical functions
+
+3.1.2 SQL Mathematical functions
+
+3.1.3 String functions and operators
+
+3.1.4 SQL Array functions and operators
+
+3.1.5 Type operations
+
+3.1.6 Nested queries
+
+3.1.7 Set operators
+
+3.1.8 Cardinality
+
+3.1.9 Conditional functions
+
+3.2 ESDC UDFs
+
+3.2.1 Conditional expressions
+
+3.2.2 ESDC_CROSSMATCH_POSITIONAL
+
+3.2.3 GAIA_HEALPIX_INDEX
+
+3.2.4 GAIA_PHOT_BP_RP_EXCESS_FACTOR_CORR
+
+3.3 GAVO UDFs
+
+3.4 IVOA-endorsed UDFs
+
+ 
+
+3.1 ADQL NATIVE COMPONENTS & SQL-EXPORTED FUNCTIONS
+
+In addition to the optional components described in the ADQL 2.1 standard, the Archive implements a number of SQL native functions exported by the team of expert engineers and scientists working for the ESAC Science Data Centre (ESDC). These functions - labelled with an "ESDC_" prefix - are described in the official PostgreSQL documentation. A number of query examples are provided below - click on the individual hyperlinks for details.
+
+3.1.1 GEOMETRICAL FUNCTIONS
+AREA
+BOX*
+CENTROID
+CIRCLE
+CONTAINS
+COORD1 & COORD2
+DISTANCE
+INTERSECTS
+POINT
+POLYGON 
+Warning: the CIRCLE geometrical function considers projection effects when computing the region encompassed by a (projected) circle in spherical coordinates.  This way, the (absolute) maximum right ascension inside a projected circle is calculated as radius/cos( declination) – where radius corresponds to the third argument of the CIRCLE function.
+SELECT AREA(POLYGON(POINT(246.15,-23.45), POINT(246.65,-23.45), POINT(246.4,-23.24))), COORD1(POINT(246.15,-23.45)), COORD2(POINT(246.15,-23.45)), DISTANCE(POINT(246.15,-23.45), POINT(246.65,-23.45)),
+INTERSECTS(CIRCLE(246.15,-23.45,0.1), CIRCLE(246.15,-23.24,0.5)) FROM dual
+*BOX is deprecated but still available in the Archive. It is interpreted as follows:
+  * As defined in the standard when the arguments are fixed values: a cross at the central position with arms extending, parallel to the coordinate axes at the centre position, for half the respective sizes on either side.
+  * When the arguments are variable (e.g. table columns): the sides of the box are line segments or great circles intersecting the arms of the cross in its end points at right angles with the arms.
+"dual" is a dummy (hidden) table that allows to execute queries that do not require accessing to a table, like: SELECT 2*3 FROM dual
+3.1.2 SQL MATHEMATICAL FUNCTIONS
+AVG
+CBRT
+DIV
+LOG(b,x)
+ESDC_STDDEV
+SIGN
+WIDTH_BUCKET
+SELECT random_index, dec, CBRT(random_index), DIV(random_index, 3), LOG(random_index, 64.0), SIGN(dec)
+FROM gaiadr3.gaia_source WHERE random_index BETWEEN 2 AND 11
+
+SELECT AVG(temp.dec), ESDC_STDDEV(temp.dec), WIDTH_BUCKET(AVG(temp.dec), MIN(temp.dec), MAX(temp.dec), 10)
+FROM (
+   SELECT dec FROM gaiadr3.gaia_source WHERE random_index BETWEEN 0 AND 10000 )
+AS temp
+Note: Numerical divisions ("/") in ADQL are treated differently depending on whether integers or doubles are used (i.e. if a decimal is placed after a number or not). For example ‘5’ is treated as an integer, whilst ‘5.0’ and ‘5.’ are treated as doubles. INTEGER/INTEGER will return an integer in ADQL, e.g. 5/3600 = 0. DOUBLE/DOUBLE, INTEGER/DOUBLE, and DOUBLE/INTEGER, will all return a double in ADQL, e.g. 5.0/3600. = 0.001388888888888889.
+3.1.3 STRING FUNCTIONS AND OPERATORS 
+LOWER
+UPPER
+ILIKE
+ESDC_LEFT
+ESDC_LENGTH
+ESDC_POSITION
+ESDC_RIGHT
+ESDC_SUBSTRING
+ESDC_TRANSLATE
+ESDC_TRIM
+SELECT TOP 3 designation, LOWER(designation), UPPER(designation), ESDC_LEFT(designation, 5), ESDC_RIGHT(designation, 5),
+ESDC_LENGTH(designation), ESDC_POSITION('DR3', designation), ESDC_SUBSTRING(designation, 3, 5),
+ESDC_TRANSLATE(designation, 'DR3', 'XYZ'), ESDC_TRIM('  DR3   ') FROM gaiadr3.gaia_source
+SELECT TOP 10 * FROM gaiadr3.astrophysical_parameters WHERE classlabel_espels ILIKE 'ttauri'
+3.1.4 SQL ARRAY FUNCTIONS AND OPERATORS
+ESDC_ARRAY_ELEMENT
+ESDC_ARRAY_NDIMS
+ESDC_ARRAY_DIMS
+ESDC_ARRAY_LENGTH
+ESDC_CARDINALITY
+SELECT TOP 10 source_id, nss_solution_type, corr_vec, ARRAY_LENGTH(corr_vec, 1),
+ARRAY_DIMS(corr_vec), ARRAY_NDIMS(corr_vec), ARRAY_ELEMENT(corr_vec, 3), CARDINALITY(corr_vec)
+FROM gaiadr3.nss_acceleration_astro
+3.1.5 TYPE OPERATIONS
+CAST
+ESDC_TO_CHAR
+ESDC_TO_BOOLEAN
+SELECT CAST(17.4 AS SMALLINT), CAST(1713112213.4123 AS INTEGER), CAST(1713112213.4123 AS BIGINT),
+CAST(91323.1231 AS REAL), CAST(91321213.112212231 AS DOUBLE),CAST('91321213.112212231' AS DOUBLE),
+CAST(1123 AS VARCHAR), CAST(1123 AS VARCHAR(2)), ESDC_TO_CHAR(0.0004859, '9.99EEEE'),
+ESDC_TO_BOOLEAN(1), ESDC_TO_BOOLEAN(0) FROM dual
+3.1.6 NESTED QUERIES
+WITH (this feature allows to simplify nested queries - see more details and examples in the Advanced Archive Features tutorial)
+3.1.7 SET OPERATORS
+
+These three operators allow to concatenate vertically the output of two or more queries (see more details and examples in the Advanced Archive Features tutorial):
+
+UNION 
+EXCEPT
+INTERSECT
+3.1.8 CARDINALITY
+OFFSET
+3.1.9 CONDITIONAL FUNCTIONS
+ESDC_GREATEST
+ESDC_LEAST
+ESDC_NULLIF
+
+ 
+
+3.2 ESDC UDFS
+3.2.1 CONDITIONAL EXPRESSIONS
+
+In addition to the conditional expressions listed above, three different flavours of the PostgreSQL CASE condition have been implemented by the ESDC team:
+
+Function
+
+	
+
+PostgreSQL expression replicated
+
+
+ESDC_IF_THEN_ELSE(condition, value, [default_value])	
+CASE WHEN condition THEN result [ELSE result] END
+
+ESDC_CASE_CONDITION(default_value, condition1, value1, condition2, value2, ...)	
+CASE WHEN condition_1 THEN value_1 [WHEN ...] else default_value END
+
+ESDC_CASE_EXPRESSION(input_column, default_value, target_value1, value1, target_value2, value2, ...)	
+CASE a WHEN 1 THEN 'one' [WHEN ...] ELSE default_value END
+
+ 
+
+It should be noted that 'IS' and 'IN' are reserved SQL keywords. Because of this, conditions including them need to be escaped within single quotes for a correct execution in ADQL as in the general example below:
+
+SELECT random_index,source_id, ra, dec, parallax, teff_gspphot, astrometric_params_solved, COALESCE(teff_gspphot, -1),
+NULLIF(astrometric_params_solved, 31),
+IF_THEN_ELSE('teff_gspphot is not null',1, 0) AS ite_1 ,
+IF_THEN_ELSE('random_index in (0, 2, 4, 6, 8)', 1, 0) AS ite_2,
+ESDC_CASE_CONDITION(parallax, dec > 5., ra, dec < (-5.), dec) AS case_cond_1,
+ESDC_CASE_CONDITION('equatorial', dec > 5., 'northern', dec < (-5.), 'southern') AS case_cond_2,
+ESDC_CASE_EXPRESSION(astrometric_params_solved, -1, 95, 6, 31, 5, 3, 2) AS case_exp_1,
+ESDC_CASE_EXPRESSION(astrometric_params_solved, 'base', 95, '6p_pseudoc', 31, '5p', 3, '2p') AS case_exp_1
+FROM gaiadr3.gaia_source
+WHERE random_index BETWEEN 0 AND 29
+Warning: the output data type of all the conditional expressions listed above is string. See the Type Operations section above to learn how to transform this output to other data types.
+
+In addition, note that:
+
+ESDC_CASE_EXPRESSION does not accept column data as target values (only individual values), and
+ESDC_CASE_CONDITION does not accept individual values as output values.
+
+Because of the above, the following query fails:
+
+SELECT source_id, ra, dec, parallax, teff_gspphot, astrometric_params_solved,
+ESDC_CASE_EXPRESSION(astrometric_params_solved, source_id, 95, ra, 31, dec, 3, parallax),
+ESDC_CASE_CONDITION(0, dec > 5., 1, dec < (-5.), 2)
+FROM gaiadr3.gaia_source WHERE random_index BETWEEN 0 AND 29
+3.2.2 ESDC_CROSSMATCH_POSITIONAL
+
+The Gaia ESA Archive implements the following UDF developed by the ESAC Science Data Centre (ESDC):
+
+ESDC_CROSSMATCH_POSITIONAL (table_schema_a VARCHAR, table_name_a VARCHAR, table_schema_b VARCHAR, table_name_b VARCHAR, radius DOUBLE, output_table_name VARCHAR) 
+
+Allows to execute programmatically the Archive built-in tool (see the Catalogue combination tutorial for more details). Note that before using it, the positional fields of the user table must have been flagged as explained in the Upload a user table tutorial (see its Fig. 4). The query below shows how to execute it to produce a basic cross-match (using a 1" cone-search radius) between a table that is stored in the user space and the "gaiadr4.gaia_source" table:
+
+SELECT ESDC_CROSSMATCH_POSITIONAL('user_<user_name>', 'my_table', 'gaiadr4', 'gaia_source', 1., 'xmatch_test') FROM dual
+3.2.3 GAIA_HEALPIX_INDEX
+
+The Gaia ESA Archive implements the following UDF developed by the ESAC Science Data Centre (ESDC):
+
+GAIA_HEALPIX_INDEX (norder INTEGER, gaia_source_id BIGINT)
+
+Extracts the HEALPix level of order "norder" that is encoded in the gaia_source field:
+
+SELECT RANDOM_INDEX, SOURCE_ID, GAIA_HEALPIX_INDEX(7, source_id) FROM gaiadr3.gaia_source WHERE random_index BETWEEN 0 AND 9
+3.2.4 GAIA_PHOT_BP_RP_EXCESS_FACTOR_CORR
+
+The Gaia ESA Archive implements the following UDF developed by the ESAC Science Data Centre (ESDC):
+
+GAIA_PHOT_BP_RP_EXCESS_FACTOR_CORR (phot_g_mean_flux, phot_bp_mean_flux, phot_rp_mean_flux, bp_rp, data_release)
+
+Returns the corrected BP plus RP flux excess factor, denoted as C* in Riello et al. 2021 (Section 6) for Gaia DR3. The adjective “corrected” (newly introduced in Gaia DR3) means that the excess factor is expected to be close to zero, with positive values indicating that the source has more flux in BP and RP combined than in the G-band and vice versa for negative values.
+
+Example: for Gaia DR3 source_id = 4128195266402662912
+
+SELECT GAIA_PHOT_BP_RP_EXCESS_FACTOR_CORR(71.40934236088714, 58.67870649068627, 34.06392688324044, 0.00018310547, 'DR3') FROM dual
+
+
+returns a value of C* = 0.145. Although the syntax above specifies that mean G, BP, and RP fluxes need to be input, the computation also works for epoch fluxes. The data_release argument is not case-sensitive and accepts the values '3', 'DR3', and 'Gaia DR3'.
+
+While the example above demonstrates passing explicit input values, the function can also be used directly within an ADQL query. The following example shows how the corrected BP plus RP flux excess factor is computed for all Gaia DR3 sources within a specific sky region:
+
+SELECT source_id, phot_g_mean_mag, phot_g_mean_flux, GAIA_PHOT_BP_RP_EXCESS_FACTOR_CORR(phot_g_mean_flux, phot_bp_mean_flux, phot_rp_mean_flux, bp_rp, 'DR3') FROM gaiadr3.gaia_source WHERE DISTANCE(81.28, -69.78,ra, dec) < 1./60
+ 
+3.3 GAVO UDFS
+
+The following UDFs have been developed by the Gerrman Astrophysical Virtual Observatory (GAVO) and have subsequently been adopted and implemented in the Gaia ESA Archive:
+
+GAVO_IPIX (long REAL, lat REAL)
+
+It returns the q3c ipix (Koposov and Bartunov, 2006) for a long/lat pair:
+
+SELECT ra, dec, GAVO_IPIX(ra, dec) FROM gaiadr3.gaia_source WHERE random_index BETWEEN 0 AND 3
+
+ 
+
+3.4 IVOA-ENDORSED UDFS
+
+The following UDFs, which are described in the "Catalogue of ADQL User Defined Functions" (v1.2) endorsed note, are implemented in the Archive:
+
+IVO_EPOCH_PROP_POS(*)
+IVO_HASHLIST_HAS
+IVO_HASWORD
+IVO_INTERVAL_OVERLAPS
+IVO_NOCASEMATCH
+IVO_STRING_AGG
+IVO_HISTOGRAM(**)
+IVO_GEOM_TRANSFORM
+IVO_TO_JD
+IVO_TO_MJD
+IVO_NORMAL_RANDOM
+IVO_SIMBADPOINT
+IVO_HEALPIX_INDEX
+IVO_HEALPIX_CENTER
+
+(*) The IVO_EPOCH_PROP_POS UDF is nearly identical to the now-obsolete ESDC_EPOCH_PROP_POS UDF, which is retained for legacy purposes. The IVO_ version returns the propagated position as an ADQL POINT, with coordinates in degrees, whereas the ESDC_ version returns the propagated position as a character string, with coordinates in radians. 
+
+Examples: 
+
+Compute the parallax histogram from a sample centred on the Pleiades:
+
+SELECT IVO_HISTOGRAM(parallax,0.5,10.5,10)
+FROM gaiadr3.gaia_source
+WHERE DISTANCE(POINT(COORD1(IVO_SIMBADPOINT('pleiades')), COORD2(IVO_SIMBADPOINT('pleiades'))), POINT(ra, dec)) < 2.0
+AND parallax IS NOT NULL
+
+
+(**) The array generated by the IVO_HISTOGRAM begins at position zero (array[0]), instead of position 1 (array[1]) as it happens with the rest of the arrays hosted in the Archive database. For details, see the on-line documentation of IVO_HISTOGRAM.
+
+Select a Galactic-plane sample from the RAVE DR6 catalogue:
+
+SELECT * FROM external.ravedr6
+WHERE COORD2(IVO_GEOM_TRANSFORM('ICRS', 'GALACTIC', POINT(ra_input, dec_input))) BETWEEN -5.0 AND 5.0
+
+Select a Galactic-plane sample from the main Gaia DR3 catalogue:
+
+SELECT source_id, ra, dec, l, b, IVO_GEOM_TRANSFORM('ICRS', 'GALACTIC', POINT(ra, dec)) AS galactic_coords
+FROM gaiadr3.gaia_source
+WHERE COORD2(IVO_GEOM_TRANSFORM('ICRS', 'GALACTIC', POINT(ra, dec))) BETWEEN -2.0 AND 2.0
+
+Select Solar System Object observations from the Gaia FPR acquired after a given date in ISO 8601 format (this UDF and the IVO_TO_MJD UDF also accept input formats like 'YYYY-MM-DDThh:mm:ss' and 'YYYY-MM-DD hh:mm:ss'). Note the 2,455,197.5 days term that is subtracted from the UDF output to follow the Gaia observations time stamping convention (see Sect. 7 in the Gaia Data Release 2 Summary paper).
+
+SELECT * FROM gaiafpr.sso_observation WHERE epoch > (IVO_TO_JD('2020-01-01') - 2455197.5)
+
+Generate numbers from a normal random distribution with a given mean and standard deviation (first and second arguments of the UDF, respectively):
+
+SELECT IVO_NORMAL_RANDOM(100,3), IVO_NORMAL_RANDOM(100,50), IVO_NORMAL_RANDOM(10,1) FROM dual
+
+Compute the HEALPix index at order 17 for Gaia DR3 sources using their sky positions:
+
+​​​​SELECT TOP 10 source_id, ivo_healpix_index(17, POINT(ra,dec)) AS hpx_index FROM gaiadr3.gaia_source
+
+Compare the centers of the HEALPix cells containing a Gaia DR3 source at two different orders, 5 and 12: 
+
+SELECT source_id, ra, dec, ivo_healpix_center(5, ivo_healpix_index(5, ra, dec)) AS center5, ivo_healpix_center(12, ivo_healpix_index(12, ra, dec)) AS center12
+FROM gaiadr3.gaia_source
+WHERE source_id = 1866715421057170944
+4. EPOCH PROPAGATION
+
+The epoch propagation algorithm used is based on the Hipparcos library released with the Hipparcos Catalogue in 1997. It implements the fully-reversible transformation of the six-element vector (position, parallax and proper motion) and its associated errors and correlation coefficients. For more information on the transformations, please refer to the official ESA 1997 SP-1200 reference document "The Hipparcos and Tycho Catalogues".
+
+Note, the radial proper motion uncertainty is computed differently, following Michalik et al. (2014), because of its better handling of small radial velocities or parallaxes (as compared to their uncertainties).
+
+It is also worth noting that Butkevich & Lindegren (2014) introduced more advanced epoch propagation transformations which include light-time effects. The more complicated formulae in Appendix B, which take into account light-time effects, are theoretically ideal but in practice they are not, since they cannot handle general cases of small (or even negative) parallaxes, as is possible with the "classical" formulae (Appendix C). It should be noted that the current implementation is equivalent to that of 1) Sect. 1.5.5, Vol. 1 of The Hipparcos and Tycho Catalogues (ESA 1997); 2) Michalik et al. (2014), although formulated differently, 3) Appendix C of Butkevich & Lindegren (2014), and 4) the Gaia DR3 online documentation.
+
+These routines can be applied both to Gaia and Hipparcos data. Both catalogues use a slightly different notation for each field and a comparison table is provided in the last section. Most examples are based on Barnard's Star, having the highest proper motion, with Hipparcos and Gaia identifiers HIP 87937 and Gaia DR3 4472832130942575872. They will be based on both catalogues, when possible.
+
+The Gaia ESA Archive includes a number of UDFs dedicated to epoch propagation. These are: 
+
+4.1 ESDC_EPOCH_PROP
+4.2 ESDC_EPOCH_PROP_POS
+4.3 ESDC_ASTROMETRIC_PARAMETERS
+4.4 ESDC_EPOCH_PROP_ERROR
+4.5 ESDC_ASTROMETRIC_PARAMETER_ERROR
+4.6 ESDC_RADIAL_VELOCITY
+
+ Zero is used as the default value for any missing null input parameter. This is a reasonable choice for most stars because those quantities would be either small (parallax and proper motion) or irrelevant (radial velocity). However, this is not true for stars very close to the Sun, where appropriate values need to be taken from the literature (e.g. average velocity field in the solar neighbourhood).
+ 
+4.1 ESDC_EPOCH_PROP
+
+This function returns the full six astrometric parameters (i.e., ra, dec, plx, pmra, pmdec, radial_pm) propagated from the reference epoch T0 to an arbitrary epoch T1. This function allows two different sets as input:
+
+Case 1: ESDC_EPOCH_PROP(ra,dec,plx,pmra,pmdec,rv,T0,T1):
+ra [double]: Right Ascension (deg)
+dec [double]: Declination (deg)
+plx [double]: Parallax (mas)
+pmra [double]: Proper Motion in Right Ascension (mas/yr)
+pmdec [double]: Proper Motion in Declination (mas/yr)
+rv [double]: Radial Velocity (km/s)
+T0 [double]: Reference Julian Epoch (yr)
+T1 [double]: Final Julian Epoch (yr)
+ 
+
+The output of this function is an array (double[6]) where:
+
+EPOCH_PROP[1]: ra, Right Ascension (deg)
+EPOCH_PROP[2]: dec, Declination (deg)
+EPOCH_PROP[3]: plx, Parallax (mas)
+EPOCH_PROP[4]: pmra, Proper Motion in Right Ascension (mas/yr)
+EPOCH_PROP[5]: pmdec, Proper Motion in Declination (mas/yr)
+EPOCH_PROP[6]: radial_pm, Radial Proper Motion (mas/yr)
+ 
+SELECT ESDC_EPOCH_PROP(ra, dec, parallax, pmra, pmdec, radial_velocity, 2016.0, 2000.0) FROM gaiadr3.gaia_source WHERE source_id = 4472832130942575872
+
+SELECT ESDC_EPOCH_PROP(ra, de, plx, pmra, pmde, -111.0, 1991.25, 2000.0) FROM public.hipparcos WHERE hip = 87937
+
+The output parallax, pmra, pmdec, and radial proper motion are set to zero (0.0) value in case of null input parallax (which also means null input pmra and pmdec). The output radial proper motion can be a very small finite value (< 1E-04 in absolute value) if the input radial velocity is null but this value has no physical significance. The usual transformations are applied otherwise. Note this quantity is defined as radial_pm (sometimes denotes as zeta or mu_r) = radial_velocity * parallax / A, where "A" is the astronomical unit as explained in the Hipparcos reference documentation, Sec. 1.5.5. It is thus different and has different units than the radial velocity. Great care is needed to interpret the results in case of very small but non-zero parallax (below a few microarcseconds).
+
+The output radial proper motion units are mas/yr, and it is left to the user to decide when the transformation into radial velocities in km/s is applicable, taking into account this transformation is proportional to the inverse of the parallax. To do so the dedicated function ESDC_RADIAL_VELOCITY has been implemented in the Archive.
+
+To access the individual output array elements, the ESDC_ARRAY_ELEMENT can be used, indicating the index of the particular element as follows:
+
+WITH p AS (
+   SELECT source_id, ESDC_EPOCH_PROP(ra,dec,parallax,pmra,pmdec,radial_velocity,2016.0,2000.0) AS a0, random_index
+   FROM gaiadr3.gaia_source
+   WHERE parallax IS NOT NULL AND radial_velocity IS NOT NULL)
+SELECT TOP 50 source_id, ESDC_ARRAY_ELEMENT(p.a0,1) AS ra_prop, ESDC_ARRAY_ELEMENT(p.a0,2) AS dec_prop, ESDC_ARRAY_ELEMENT(p.a0,3) AS parallax_prop,
+ESDC_ARRAY_ELEMENT(p.a0,4) AS pmra_prop,ESDC_ARRAY_ELEMENT(p.a0,5) AS pmdec_prop, ESDC_ARRAY_ELEMENT(p.a0,6) AS radial_pm_prop
+FROM p         
+SELECT ESDC_ARRAY_ELEMENT((ESDC_EPOCH_PROP(ra,de,plx,pmra,pmde,0,1991.25,2000.0)),1) AS ra FROM public.hipparcos WHERE hip = 87937
+
+Note that the first index in a PostgreSQL array is 1 by default.
+
+Case 2: ESDC_EPOCH_PROP(double[6]astrometric_parameters,T0,T1):
+double[6]astrometric parameters: astrometric parameters array, where:
+astrometric parameters[1]: ra, Right Ascension (deg)
+astrometric parameters[2]: dec, Declination (deg)
+astrometric parameters[3]: plx, Parallax (mas)
+astrometric parameters[4]: pmra, Proper Motion in Right Ascension (mas/yr)
+astrometric parameters[5]: pmde, Proper Motion in Declination (mas/yr)
+astrometric parameters[6]: rv, Radial Velocity (km/s)
+T0 [double]: Reference Julian Epoch (yr)
+T1 [double]: Final Julian Epoch (yr)
+ 
+
+The output of this function is an array (double[6]epoch_prop) where:
+
+EPOCH_PROP[1]: ra, Right Ascension (deg)
+EPOCH_PROP[2]: dec, Declination (deg)
+EPOCH_PROP[3]: plx, Parallax (mas)
+EPOCH_PROP[4]: pmra, Proper Motion in Right Ascension (mas/yr)
+EPOCH_PROP[5]: pmde, Proper Motion in Declination (mas/yr)
+EPOCH_PROP[6]: radial_pm, Radial Proper Motion (mas/yr)
+
+The astrometric parameters input array can be obtained via the ESDC_ASTROMETRIC_PARAMETERS ADQL function described below.
+
+SELECT ESDC_EPOCH_PROP(ESDC_ASTROMETRIC_PARAMETERS(ra, dec, parallax, pmra, pmdec, radial_velocity), 2016.0, 2000.0) FROM gaiadr3.gaia_source WHERE source_id = 4472832130942575872
+
+SELECT ESDC_EPOCH_PROP(ESDC_ASTROMETRIC_PARAMETERS(ra, de, plx, pmra, pmde, -111.0), 1991.25, 2000.0) FROM public.hipparcos WHERE hip = 87937
+
+ 
+4.2 ESDC_EPOCH_PROP_POS
+
+ESDC_EPOCH_PROP_POS(ra,dec,plx,pmra,pmdec,rv,T0,T1): Returns a string with the propagated position (ra, dec) in radians from the reference epoch T0 to an arbitrary epoch T1, where:
+
+ra [double]: Right Ascension (deg)
+dec [double]: Declination (deg)
+plx [double]: Parallax (mas)
+pmra [double]: Proper Motion in Right Ascension (mas/yr)
+pmdec [double]: Proper Motion in Declination (mas/yr)
+rv [double]: Radial Velocity (km/s)
+T0 [double]: Reference Julian Epoch (yr)
+T1 [double]: Final Julian Epoch (yr)
+
+This function was originally called EPOCH_PROP in Archive version 1.3.0, but has been renamed to explicitly state that only the positions are propagated, and not the full six-component vector also including parallax, proper motions, and radial velocity.
+
+To retrieve only the Right Ascension or the Declination values in degrees from the output position of the ESDC_EPOCH_PROP function, one can use the ADQL functions COORD1 and COORD2, respectively:
+
+SELECT COORD1(ESDC_EPOCH_PROP_POS(ra, dec, parallax, pmra, pmdec, radial_velocity, 2016.0, 2000.0)), COORD2(ESDC_EPOCH_PROP_POS(ra, dec, parallax, pmra, pmdec, radial_velocity, 2016.0, 2000.0))
+FROM gaiadr3.gaia_source WHERE source_id = 4472832130942575872
+SELECT COORD1(ESDC_EPOCH_PROP_POS(ra, de, plx, pmra, pmde, -111.0, 1991.25, 2000.0)), COORD2(ESDC_EPOCH_PROP_POS(ra, de, plx, pmra, pmde, -111.0, 1991.25, 2000.0))
+FROM public.hipparcos WHERE hip = 87937
+
+
+It is possible to use this function as input for other ADQL geometrical functions. For example, to compute the distance between the propagated position for a specific source and another (random) point on the sky:
+
+SELECT DISTANCE(ESDC_EPOCH_PROP_POS(ra, dec, parallax, pmra, pmdec, radial_velocity, 2016.0, 2000.0), POINT(266.41683, -29.00781)) AS dist FROM gaiadr3.gaia_source WHERE source_id = 4472832130942575872
+
+SELECT DISTANCE(ESDC_EPOCH_PROP_POS(ra, de, plx, pmra, pmde, -111.0, 1991.25, 2000), POINT(266.41683, -29.00781)) AS dist FROM public.hipparcos WHERE hip = 87937
+
+ 
+4.3 ESDC_ASTROMETRIC_PARAMETERS
+
+ESDC_ASTROMETRIC_PARAMETERS(ra,dec,plx,pmra,pmde,rv): Returns the full six input parameters in the correct format needed by the ESDC_EPOCH_PROP routine, where:
+
+ra [double]: Right Ascension (deg)
+dec [double]: Declination (deg)
+plx [double]: Parallax (mas)
+pmra [double]: Proper Motion in Right Ascension (mas/yr)
+pmde [double]: Proper Motion in Declination (mas/yr)
+rv [double]: Radial Velocity (km/s)
+
+The output of this function is an array (double[6]astrometric_parameters) where:
+
+ASTROMETRIC_PARAMETERS[1]: ra (deg)
+ASTROMETRIC_PARAMETERS[2]: dec (deg)
+ASTROMETRIC_PARAMETERS[3]: plx (mas)
+ASTROMETRIC_PARAMETERS[4]: pmra (mas/yr)
+ASTROMETRIC_PARAMETERS[5]: pmde (mas/yr)
+ASTROMETRIC_PARAMETERS[6]: radial_pm (mas/yr)
+SELECT ESDC_ASTROMETRIC_PARAMETERS(ra, dec, parallax, pmra, pmdec, radial_velocity) FROM gaiadr3.gaia_source WHERE source_id = 4472832130942575872
+SELECT ESDC_ASTROMETRIC_PARAMETERS(ra, de, plx, pmra, pmde, -111.0) FROM public.hipparcos WHERE hip = 87937
+
+ 
+4.4 ESDC_EPOCH_PROP_ERROR
+
+Returns the errors and correlation coefficients of the propagated position from the reference epoch T0 to the arbitrary epoch T1. The two index correlation matrix can be constructed from those data. Errors and correlation coefficients are used instead for convenience and consistency with the Gaia and Hipparcos catalogues. An exception is raised for input stars without a five-parameter astrometric solution, that is lacking parallaxes and proper motions. There are two accepted sets of input for this function:
+
+Case 1: ESDC_EPOCH_PROP_ERROR (ra, dec, plx, pmra, pmdec, rv, e_ra, e_dec, e_plx, e_pmra, e_pmdec, e_vr, de_ra, plx_ra, pmra_ra, pmde_ra, plx_de, pmra_de, pmde_de, pmra_plx, pmde_plx, pmde_pmra, T0, T1):  
+
+This transformation is only applicable for radial velocities independently determined from the astrometry, such as those obtained with a spectrometer. It is not applicable for the back-transformation of data already propagated to another epoch. The output of this function is an array with the propagated 6 errors and 15 correlation coefficients where:
+
+SELECT ESDC_EPOCH_PROP_ERROR( ra, dec, parallax, pmra, pmdec, radial_velocity, ra_error, dec_error, parallax_error, pmra_error, pmdec_error, radial_velocity_error, ra_dec_corr, ra_parallax_corr,
+ra_pmra_corr, ra_pmdec_corr, dec_parallax_corr, dec_pmra_corr, dec_pmdec_corr, parallax_pmra_corr, parallax_pmdec_corr, pmra_pmdec_corr, 2016.0, 1900.0)
+FROM gaiadr3.gaia_source WHERE source_id = 4472832130942575872
+SELECT ESDC_EPOCH_PROP_ERROR( ra, de, plx, pmra, pmde, -111.0, e_radeg, e_dedeg, e_plx, e_pmra, e_pmde, 0.5, dera, plxra, pmrara, pmdera, plxde, pmrade, pmdede, pmraplx, pmdeplx, pmdepmra, 1991.25, 2000.0)
+FROM public.hipparcos WHERE hip = 87937
+
+
+For example, in order to retrieve the propagated uncertainty of the declination(e_dec) that corresponds to the second element of the array:
+
+SELECT ESDC_ARRAY_ELEMENT((ESDC_EPOCH_PROP_ERROR( ra, dec, parallax, pmra, pmdec, radial_velocity, ra_error, dec_error, parallax_error, pmra_error, pmdec_error, radial_velocity_error, ra_dec_corr, ra_parallax_corr,
+ra_pmra_corr, ra_pmdec_corr, dec_parallax_corr, dec_pmra_corr, dec_pmdec_corr, parallax_pmra_corr, parallax_pmdec_corr, pmra_pmdec_corr, 2016.0, 1900.0)), 2)
+FROM gaiadr3.gaia_source WHERE source_id = 4472832130942575872
+
+SELECT ESDC_ARRAY_ELEMENT((ESDC_EPOCH_PROP_ERROR( ra, de, plx, pmra, pmde, -111.0, e_radeg, e_dedeg, e_plx, e_pmra, e_pmde, 0.5, dera, plxra, pmrara, pmdera, plxde, pmrade, pmdede, pmraplx, pmdeplx, pmdepmra, 1991.25, 1900.0)), 2)
+FROM public.hipparcos WHERE hip = 87937
+
+ra [double]: Right Ascension (deg)
+dec [double]: Declination (deg)
+plx [double]: Parallax (mas)
+pmra [double]: Proper Motion in Right Ascension (mas/yr)
+pmdec [double]: Proper Motion in Declination (mas/yr)
+rv [double]: Radial Velocity (km/s)
+e_ra [double]: Error in Right Ascension (mas)
+e_dec [double]:Error in Declination (mas)
+e_plx [double]: Error in Parallax (mas)
+e_pmra [double]: Error in Proper Motion in RA (mas/yr)
+e_pmdec [double]: Error in Proper Motion in Dec (mas/yr)
+e_vr [double]: Error in Radial Velocity (km/s)
+de_ra [double]: Correlation Coefficient, RA/Dec
+plx_ra [double]: Correlation Coefficient, Parallax/RA
+pmra_ra [double]: Correlation Coefficient, Proper Motion in RA/RA
+pmde_ra [double]: Correlation Coefficient, Proper Motion in Dec/RA
+plx_de [double]: Correlation Coefficient, Parallax/Dec
+pmra_de [double]: Correlation Coefficient, Proper Motion in RA/Dec
+pmde_de [double]: Correlation Coefficient, Proper Motion in Dec/Dec
+pmra_plx [double]: Correlation Coefficient, Proper Motion in RA/Parallax
+pmde_plx [double]: Correlation Coefficient, Proper Motion in Dec/Parallax
+pmde_pmra [double]:Correlation Coefficient, Proper Motion in Dec/Proper Motion in RA
+T0: [double]: Reference Julian Epoch (yr)
+T1: [double]: Final Julian Epoch (yr)
+astrometric_parameter_error[1]: e_ra, Error in Right Ascension (mas)
+astrometric_parameter_error[2]: e_dec, Error in Declination (mas)
+astrometric_parameter_error[3]: e_plx, Error in Parallax (mas)
+astrometric_parameter_error[4]: e_pmra, Error in Proper Motion in RA (mas/yr)
+astrometric_parameter_error[5]: e_pmde, Error in Proper Motion in Dec(mas/yr)
+astrometric_parameter_error[6]: e_pmr, Error in Radial Proper Motion (mas/yr)
+astrometric_parameter_error[7]: de_ra, Correlation Coefficient, Dec/RA
+astrometric_parameter_error[8]: plx_ra, Correlation Coefficient, Parallax/RA
+astrometric_parameter_error[9]: pmra_ra, Correlation Coefficient, Proper Motion in RA/RA
+astrometric_parameter_error[10]: pmde_ra, Correlation Coefficient, Proper Motion in Dec/RA
+astrometric_parameter_error[11]: pmr_ra, Correlation Coefficient, Radial Proper Motion/RA
+astrometric_parameter_error[12]: plx_de, Correlation Coefficient, Parallax/Dec
+astrometric_parameter_error[13]: pmra_de, Correlation Coefficient, Proper Motion in RA/Dec
+astrometric_parameter_error[14]: pmde_de, Correlation Coefficient, Proper Motion in Dec/Dec
+astrometric_parameter_error[15]: pmr_de, Correlation Coefficient, Radial Proper Motion/Dec
+astrometric_parameter_error[16]: pmra_plx, Correlation Coefficient, Proper Motion in RA/Parallax
+astrometric_parameter_error[17]: pmde_plx, Correlation Coefficient, Proper Motion in Dec/Parallax
+astrometric_parameter_error[18]: pmr_plx, Correlation Coefficient, Radial Proper Motion/Parallax
+astrometric_parameter_error[19]: pmde_pmra, Correlation Coefficient, Proper Motion in Dec/Proper Motion in RA
+astrometric_parameter_error[20]: pmr_pmra, Correlation Coefficient, Radial Proper Motion/Proper Motion in RA
+astrometric_parameter_error[21]: pmr_pmde, Correlation Coefficient, Radial Proper Motion/Proper Motion in Dec
+
+
+Case 2: ESDC_EPOCH_PROP_ERROR(double[6] astrometric_parameters, double[21] astrometric_parameter_error, T0, T1):  
+
+This function is applicable in all cases, and makes no assumption on the correlation between the different parameters. The output of this function is an array with all the uncertainties and correlation coefficients, where:
+
+SELECT ESDC_EPOCH_PROP_ERROR( ESDC_ASTROMETRIC_PARAMETERS(ra, dec, parallax, pmra, pmdec, radial_velocity),
+ESDC_ASTROMETRIC_PARAMETER_ERROR(ra_error, dec_error, parallax_error, pmra_error, pmdec_error, ra_dec_corr, ra_parallax_corr, ra_pmra_corr, ra_pmdec_corr, dec_parallax_corr, dec_pmra_corr, dec_pmdec_corr, parallax_pmra_corr, parallax_pmdec_corr, pmra_pmdec_corr, parallax, radial_velocity, radial_velocity_error), 2016.0, 1900.0)
+FROM gaiadr3.gaia_source WHERE source_id = 4472832130942575872
+SELECT ESDC_EPOCH_PROP_ERROR( ESDC_ASTROMETRIC_PARAMETERS(ra, de, plx, pmra, pmde, -111.0), ESDC_ASTROMETRIC_PARAMETER_ERROR(e_radeg, e_dedeg, e_plx, e_pmra, e_pmde, dera, plxra, pmrara, pmdera, plxde, pmrade, pmdede, pmraplx, pmdeplx, pmdepmra, plx, -111.0, 0.5), 1991.25, 1900.0)
+FROM public.hipparcos WHERE hip = 87937
+
+ 
+astrometric_parameters[6] (output from ASTROMETRIC_PARAMETERS ADQL function):
+astrometric_parameters[1]: ra, Right Ascension (deg)
+astrometric_parameters[2]: dec, Declination (deg)
+astrometric_parameters[3]: plx, Parallax (mas)
+astrometric_parameters[4]: pmra, Proper Motion in Right Ascension (mas/yr)
+astrometric_parameters[5]: pmdec, Proper Motion in Declination (mas/yr)
+astrometric_parameters[6]: radial_pm, Radial Proper Motion (mas/yr)
+astrometric_parameter_error[21] (output from ASTROMETRIC_PARAMETER_ERROR ADQL function):
+astrometric_parameter_error[1]: e_ra, Error in Right Ascension (mas)
+astrometric_parameter_error[2]: e_dec, Error in Declination (mas)
+astrometric_parameter_error[3]: e_plx, Error in Parallax (mas)
+astrometric_parameter_error[4]: e_pmra, Error in Proper Motion in RA (mas/yr)
+astrometric_parameter_error[5]: e_pmdec, Error in Proper Motion in Dec(mas/yr)
+astrometric_parameter_error[6]: e_pmr, Error in Radial Proper Motion (mas/yr)
+astrometric_parameter_error[7]: de_ra, Correlation Coefficient, Dec/RA
+astrometric_parameter_error[8]: plx_ra, Correlation Coefficient, Parallax/RA
+astrometric_parameter_error[9]: pmra_ra, Correlation Coefficient, Proper Motion in RA/RA
+astrometric_parameter_error[10]: pmde_ra, Correlation Coefficient, Proper Motion in Dec/RA
+astrometric_parameter_error[11]: pmr_ra, Correlation Coefficient, Radial Proper Motion/RA
+astrometric_parameter_error[12]: plx_de, Correlation Coefficient, Parallax/Dec
+astrometric_parameter_error[13]: pmra_de, Correlation Coefficient, Proper Motion in RA/Dec
+astrometric_parameter_error[14]: pmde_de, Correlation Coefficient, Proper Motion in Dec/Dec
+astrometric_parameter_error[15]: pmr_de, Correlation Coefficient, Radial Proper Motion/Dec
+astrometric_parameter_error[16]: pmra_plx, Correlation Coefficient, Proper Motion in RA/Parallax
+astrometric_parameter_error[17]: pmde_plx, Correlation Coefficient, Proper Motion in Dec/Parallax
+astrometric_parameter_error[18]: pmr_plx, Correlation Coefficient, Radial Proper Motion/Parallax
+astrometric_parameter_error[19]: pmde_pmra, Correlation Coefficient, Proper Motion in Dec/Proper Motion in RA
+astrometric_parameter_error[20]: pmr_pmra, Correlation Coefficient, Radial Proper Motion/Proper Motion in RA
+astrometric_parameter_error[21]: pmr_pmde, Correlation Coefficient, Radial Proper Motion/Proper Motion in Dec
+T0: [double]: Reference Julian Epoch (yr)
+T1: [double]: Final Julian Epoch (yr)
+astrometric_parameter_error[1]: e_ra, Error in Right Ascension (mas)
+astrometric_parameter_error[2]: e_dec, Error in Declination (mas)
+astrometric_parameter_error[3]: e_plx, Error in Parallax (mas)
+astrometric_parameter_error[4]: e_pmra, Error in Proper Motion in RA (mas/yr)
+astrometric_parameter_error[5]: e_pmdec, Error in Proper Motion in Dec(mas/yr)
+astrometric_parameter_error[6]: e_pmr, Error in Radial Proper Motion (mas/yr)
+astrometric_parameter_error[7]: de_ra, Correlation Coefficient, Dec/RA
+astrometric_parameter_error[8]: plx_ra, Correlation Coefficient, Parallax/RA
+astrometric_parameter_error[9]: pmra_ra, Correlation Coefficient, Proper Motion in RA/RA
+astrometric_parameter_error[10]: pmde_ra, Correlation Coefficient, Proper Motion in Dec/RA
+astrometric_parameter_error[11]: pmr_ra, Correlation Coefficient, Radial Proper Motion/RA
+astrometric_parameter_error[12]: plx_de, Correlation Coefficient, Parallax/Dec
+astrometric_parameter_error[13]: pmra_de, Correlation Coefficient, Proper Motion in RA/Dec
+astrometric_parameter_error[14]: pmde_de, Correlation Coefficient, Proper Motion in Dec/Dec
+astrometric_parameter_error[15]: pmr_de, Correlation Coefficient, Radial Proper Motion/Dec
+astrometric_parameter_error[16]: pmra_plx, Correlation Coefficient, Proper Motion in RA/Parallax
+astrometric_parameter_error[17]: pmde_plx, Correlation Coefficient, Proper Motion in Dec/Parallax
+astrometric_parameter_error[18]: pmr_plx, Correlation Coefficient, Radial Proper Motion/Parallax
+astrometric_parameter_error[19]: pmde_pmra, Correlation Coefficient, Proper Motion in Dec/Proper Motion in RA
+astrometric_parameter_error[20]: pmr_pmra, Correlation Coefficient, Radial Proper Motion/Proper Motion in RA
+astrometric_parameter_error[21]: pmr_pmde, Correlation Coefficient, Radial Proper Motion/Proper Motion in Dec
+ 
+4.5 ESDC_ASTROMETRIC_PARAMETER_ERROR
+
+ESDC_ASTROMETRIC_PARAMETER_ERROR(e_ra, e_dec, e_plx, e_pmra, e_pmde, dera, plxra, pmrara, pmdera, plxde, pmrade, pmdede, pmraplx, pmdeplx, pmdepmra, plx, rv, e_rv): Returns the initial uncertainties and correlation coefficients where:
+
+e_ra [double]: Error in Right Ascension (mas)
+e_dec [double]:Error in Declination (mas)
+e_plx [double]: Error in Parallax (mas)
+e_pmra [double]: Error in Proper Motion in RA (mas/yr)
+e_pmdec [double]: Error in Proper Motion in Dec (mas/yr)
+de_ra [double]: Correlation Coefficient, RA/Dec
+plx_ra [double]: Correlation Coefficient, Parallax/RA
+pmra_ra [double]: Correlation Coefficient, Proper Motion in RA/RA
+pmde_ra [double]: Correlation Coefficient, Proper Motion in Dec/RA
+plx_de [double]: Correlation Coefficient, Parallax/Dec
+pmra_de [double]: Correlation Coefficient, Proper Motion in RA/Dec
+pmde_de [double]: Correlation Coefficient, Proper Motion in Dec/Dec
+pmra_plx [double]: Correlation Coefficient, Proper Motion in RA/Parallax
+pmde_plx [double]: Correlation Coefficient, Proper Motion in Dec/Parallax
+pmde_pmra [double]:Correlation Coefficient, Proper Motion in Dec/Proper Motion in RA
+plx [double]: Parallax (mas)
+rv [double]: Radial Velocity (km/s)
+e_rv [double]: Error in Radial Velocity (km/s)
+
+The output of this function is an array (double[21] astrometric_parameters_error) with all the uncertainties and correlation coefficients, where:
+
+esdc_astrometric_parameter_error[1]: e_ra, Error in Right Ascension (mas)
+esdc_astrometric_parameter_error[2]: e_dec, Error in Declination (mas)
+esdc_astrometric_parameter_error[3]: e_plx, Error in Parallax (mas)
+esdc_astrometric_parameter_error[4]: e_pmra, Error in Proper Motion in RA (mas/yr)
+esdc_astrometric_parameter_error[5]: e_pmde, Error in Proper Motion in Dec (mas/yr)
+esdc_astrometric_parameter_error[6]: e_pmr, Error in Radial Proper Motion (mas/yr)
+esdc_astrometric_parameter_error[7]: de_ra, Correlation Coefficient, Dec/RA
+esdc_astrometric_parameter_error[8]: plx_ra, Correlation Coefficient, Parallax/RA
+esdc_astrometric_parameter_error[9]: pmra_ra, Correlation Coefficient, Proper Motion in RA/RA
+esdc_astrometric_parameter_error[10]: pmde_ra, Correlation Coefficient, Proper Motion in Dec/RA
+esdc_astrometric_parameter_error[11]: pmr_ra, Correlation Coefficient, Radial Proper Motion/RA
+esdc_astrometric_parameter_error[12]: plx_de, Correlation Coefficient, Parallax/Dec
+esdc_astrometric_parameter_error[13]: pmra_de, Correlation Coefficient, Proper Motion in RA/Dec
+esdc_astrometric_parameter_error[14]: pmde_de, Correlation Coefficient, Proper Motion in Dec/Dec
+esdc_astrometric_parameter_error[15]: pmr_de, Correlation Coefficient, Radial Proper Motion/Dec
+esdc_astrometric_parameter_error[16]: pmra_plx, Correlation Coefficient, Proper Motion in RA/Parallax
+esdc_astrometric_parameter_error[17]: pmde_plx, Correlation Coefficient, Proper Motion in Dec/Parallax
+esdc_astrometric_parameter_error[18]: pmr_plx, Correlation Coefficient, Radial Proper Motion/Parallax
+esdc_astrometric_parameter_error[18]: pmde_pmra, Correlation Coefficient, Proper Motion in Dec/Proper Motion in RA
+esdc_astrometric_parameter_error[20]: pmr_pmra, Correlation Coefficient, Radial Proper Motion/Proper Motion in RA
+esdc_astrometric_parameter_error[21]: pmr_pmde, Correlation Coefficient, Radial Proper Motion/Proper Motion in Dec
+SELECT ESDC_ASTROMETRIC_PARAMETER_ERROR( ra_error, dec_error, parallax_error, pmra_error, pmdec_error, ra_dec_corr, ra_parallax_corr, ra_pmra_corr, ra_pmdec_corr, dec_parallax_corr, dec_pmra_corr, dec_pmdec_corr, parallax_pmra_corr, parallax_pmdec_corr, pmra_pmdec_corr, parallax, radial_velocity, radial_velocity_error)
+FROM gaiadr3.gaia_source WHERE source_id = 4472832130942575872
+SELECT ESDC_ASTROMETRIC_PARAMETER_ERROR( e_radeg, e_dedeg, e_plx, e_pmra, e_pmde, dera, plxra, pmrara, pmdera, plxde, pmrade, pmdede, pmraplx, pmdeplx, pmdepmra, plx, -111.0, 0.5)
+FROM public.hipparcos WHERE hip = 87937
+
+
+ 
+
+4.6 ESDC_RADIAL_VELOCITY
+
+ESDC_RADIAL_VELOCITY(radial_pm, parallax): It provides the transformation of the radial proper motion (mas/yr) into a radial velocity (km/s), where:
+
+radial_pm [mas/yr]: Radial proper motion
+parallax [mas]: Parallax
+
+This transformation is required for converting the output radial proper motion returned from the ESDC_EPOCH_PROP routine into a radial velocity in km/s where:
+
+radial_velocity[km/s] = radial_pm[mas/yr] * A / parallax[mas], where A is the astronomical unit.
+
+It should be noted that this transformation is inversely proportional to the input parallax, so special care should be taken for close-to-zero values in this parameter.
+
+SELECT source_id, ESDC_ARRAY_ELEMENT(a0,1) AS ra_prop,ESDC_ARRAY_ELEMENT(a0,2) AS dec_prop,ESDC_ARRAY_ELEMENT(a0,3) AS parallax_prop,ESDC_ARRAY_ELEMENT(a0,4) AS pmra_prop, ESDC_ARRAY_ELEMENT(a0,5) AS pmdec_prop,ESDC_RADIAL_VELOCITY(array_element(a0,6),array_element(a0,3)) AS rv_prop
+FROM (
+  SELECT TOP 50 source_id, ESDC_EPOCH_PROP(ra, dec, parallax, pmra, pmdec, radial_velocity, 2016.0, 2000.0) AS a0
+  FROM gaiadr3.gaia_source WHERE parallax IS NOT NULL AND radial_velocity IS NOT NULL) AS p
+
+ 
+Astrometric parameters in Gaia and Hipparcos
+The following table provides a list of all astrometric parameters in the Gaia and Hipparcos catalogues. The corresponding tables are gaiadr3.gaia_source and public.hipparcos or public.hipparcos_newreduction.
+ 
+
+Gaia
+
+	
+
+Hipparcos
+
+	
+
+Parameter
+
+	
+
+Unit
+
+
+
+
+ra
+
+	
+
+ra
+
+	
+
+Right Ascension
+
+	
+
+deg
+
+
+
+
+dec
+
+	
+
+de
+
+	
+
+Declination
+
+	
+
+deg
+
+
+
+
+parallax
+
+	
+
+plx
+
+	
+
+Parallax
+
+	
+
+mas
+
+
+
+
+pmra
+
+	
+
+pmra
+
+	
+
+Proper Motion in Right Ascension
+
+	
+
+mas/yr
+
+
+
+
+pmdec
+
+	
+
+pmde
+
+	
+
+Proper Motion in Declination
+
+	
+
+mas/yr
+
+
+
+
+radial_velocity
+
+	
+
+ 
+
+	
+
+Radial velocity
+
+	
+
+km/s
+
+
+
+
+ra_error
+
+	
+
+e_radeg
+
+	
+
+Error in Right Ascension
+
+	
+
+mas
+
+
+
+
+dec_error
+
+	
+
+e_dedeg
+
+	
+
+Error in Declination
+
+	
+
+mas
+
+
+
+
+parallax_error
+
+	
+
+e_plx
+
+	
+
+Error in Parallax
+
+	
+
+mas
+
+
+
+
+pmra_error
+
+	
+
+e_pmra
+
+	
+
+Error in Proper Motion in RA
+
+	
+
+mas/yr
+
+
+
+
+pmdec_error
+
+	
+
+e_pmde
+
+	
+
+Error in Proper Motion in Dec
+
+	
+
+mas/yr
+
+
+
+
+radial_velocity_error
+
+	
+
+ 
+
+	
+
+Error in Radial velocity
+
+	
+
+km/s
+
+
+
+
+ra_dec_corr
+
+	
+
+dera
+
+	
+
+Correlation Coefficient, Dec/RA
+
+	
+
+ 
+
+
+
+
+ra_parallax_corr
+
+	
+
+plxra
+
+	
+
+Correlation Coefficient, Parallax/RA
+
+	
+
+ 
+
+
+
+
+ra_pmra_corr
+
+	
+
+pmrara
+
+	
+
+Correlation Coefficient, Proper Motion in RA/RA
+
+	
+
+ 
+
+
+
+
+ra_pmdec_corr
+
+	
+
+pmdera
+
+	
+
+Correlation Coefficient, Proper Motion in Dec/RA
+
+	
+
+ 
+
+
+
+
+dec_parallax_corr
+
+	
+
+plxde
+
+	
+
+Correlation Coefficient, Parallax/Dec
+
+	
+
+ 
+
+
+
+
+dec_pmra_corr
+
+	
+
+pmrade
+
+	
+
+Correlation Coefficient, Proper Motion in RA/RA
+
+	
+
+ 
+
+
+
+
+dec_pmdec_corr
+
+	
+
+pmdede
+
+	
+
+Correlation Coefficient, Proper Motion in Dec/Dec
+
+	
+
+ 
+
+
+
+
+parallax_pmra_corr
+
+	
+
+pmraplx
+
+	
+
+Correlation Coefficient, Proper Motion in RA/Parallax
+
+	
+
+ 
+
+
+
+
+parallax_pmdec_corr
+
+	
+
+pmdeplx
+
+	
+
+Correlation Coefficient, Proper Motion in Dec/Parallax
+
+	
+
+ 
+
+
+
+
+pmra_pmdec_corr
+
+	
+
+pmdepmra
+
+	
+
+Correlation Coefficient, Proper Motion in Dec/Proper Motion in RA
+
+	
+
+ 
+
+ 
+
+ 
+
+5. GAIA COLLABORATION QUERIES
+
+This section provides example ADQL queries from the Gaia Collaboration publications that are listed on the Gaia DR4 papers page. Gaia Collaboration queries for previous data releases are available under Historical content.
+
+Table of content:
+
+The Magellanic Clouds and the Andromeda system
+Solar System objects: astrometry and dynamics
+GSP-Spec atmospheric parameters and chemical abundances
+Gaia DR4 unsupervised variability catalogue
+Histograms of G* magnitudes
+Purer extragalactic samples
+THE MAGELLANIC CLOUDS AND THE ANDROMEDA SYSTEM
+
+Reference: Gaia Data Release 4: From the Magellanic Clouds to M31 and M33.
+
+Use case: Retrieve Gaia sources brighter than G = 20.5 mag in the direction of the Large Magellanic Cloud (LMC), within 15° of the adopted centre (81.28°, −69.78°).
+Target table: gaiadr4.gaia_source 
+
+SELECT *
+FROM gaiadr4.gaia_source AS g
+WHERE DISTANCE(g.ra, g.dec, 81.28, -69.78) <= 15.0
+ AND g.parallax IS NOT NULL
+ AND g.phot_g_mean_mag IS NOT NULL
+ AND g.phot_bp_mean_mag IS NOT NULL
+ AND g.phot_rp_mean_mag IS NOT NULL
+ AND g.phot_g_mean_mag < 20.5
+
+Use case: Retrieve Gaia sources brighter than G = 20.5 mag in the direction of the Small Magellanic Cloud (SMC), within 10° of the adopted centre (12.75°, −73.12°).
+Target table: gaiadr4.gaia_source
+
+SELECT *
+FROM gaiadr4.gaia_source AS g
+WHERE DISTANCE(g.ra, g.dec, 12.75, -73.12) <= 10.0
+ AND g.parallax IS NOT NULL
+ AND g.phot_g_mean_mag IS NOT NULL
+ AND g.phot_bp_mean_mag IS NOT NULL
+ AND g.phot_rp_mean_mag IS NOT NULL
+ AND g.phot_g_mean_mag < 20.5
+
+Use case: Retrieve Gaia sources in the direction of M31, within 2.5° of the adopted centre (10.68°, 41.27°).
+Target table: gaiadr4.gaia_source
+
+SELECT *
+FROM gaiadr4.gaia_source AS g
+WHERE DISTANCE(g.ra, g.dec, 10.68, 41.27) <= 2.5
+ AND g.parallax IS NOT NULL
+ AND g.phot_g_mean_mag IS NOT NULL
+ AND g.phot_bp_mean_mag IS NOT NULL
+ AND g.phot_rp_mean_mag IS NOT NULL
+
+Use case: Retrieve Gaia sources in the direction of M33, within 1.5° of the adopted centre (23.46°, 30.66°).
+Target table: gaiadr4.gaia_source
+
+SELECT *
+FROM gaiadr4.gaia_source AS g
+WHERE DISTANCE(g.ra, g.dec, 23.46, 30.66) <= 1.5
+ AND g.parallax IS NOT NULL
+ AND g.phot_g_mean_mag IS NOT NULL
+ AND g.phot_bp_mean_mag IS NOT NULL
+ AND g.phot_rp_mean_mag IS NOT NULL
+
+Use case: Retrieve the catalogue of LMC and SMC members.
+Target table: gaiadr4.lmc_smc_members
+
+SELECT *
+FROM gaiadr4.lmc_smc_members
+
+Use case: Retrieve the catalogue of M31 and M33 members.
+Target table: gaiadr4.m31_m33_members
+
+SELECT *
+FROM gaiadr4.m31_m33_members
+SOLAR SYSTEM OBJECTS: ASTROMETRY AND DYNAMICS
+
+Reference: Gaia Data Release 4: Dynamical and physical properties of small bodies from epoch astrometry.
+
+Use case: Retrieve all the epoch measurements of a single object, ensuring that it belongs to the asteroid category.
+Target tables: gaiadr4.sso_observation, gaiadr4.sso_source
+
+SELECT *
+FROM gaiadr4.sso_observation AS st
+LEFT JOIN gaiadr4.sso_source AS ob
+ ON st.source_id = ob.source_id
+WHERE ((ob.number_mp = 704) AND (ob.type = 3))
+
+Use case: Retrieve all source identifiers and data volume for each object.
+Target table: gaiadr4.sso_source
+
+SELECT source_id, number_mp, denomination, type,
+ n_observations, n_photometry_transits, n_spectra
+FROM gaiadr4.sso_source
+ORDER BY number_mp
+
+Use case: Extract epoch astrometry and the data necessary to the orbital fit for the asteroid (433).
+Target tables: gaiadr4.sso_observation, gaiadr4.sso_source
+
+SELECT st.source_id, transit_id, observation_id, fov,
+ epoch, epoch_error, epoch_utc, ra, dec,
+ ra_error_systematic, dec_error_systematic,
+ ra_dec_correlation_systematic, ra_error_random,
+ dec_error_random, ra_dec_correlation_random,
+ x_gaia, y_gaia, z_gaia, vx_gaia, vy_gaia, vz_gaia,
+ x_gaia_geocentric, y_gaia_geocentric, z_gaia_geocentric,
+ vx_gaia_geocentric, vy_gaia_geocentric, vz_gaia_geocentric,
+ position_angle_scan, phase_angle, obs_rejected_by_fit
+FROM gaiadr4.sso_observation AS st
+LEFT JOIN gaiadr4.sso_source AS ob
+ ON st.source_id = ob.source_id
+WHERE ((ob.number_mp = 433) AND (ob.type = 3))
+ORDER BY epoch
+
+Use case: Select orbital fit residuals for the asteroid (602) with some other related transit data.
+Target tables: gaiadr4.sso_observation, gaiadr4.sso_source
+
+SELECT st.source_id, transit_id, observation_id, fov, epoch,
+ epoch_error, epoch_utc, al_orbit_residual,
+ ac_orbit_residual, position_angle_scan, phase_angle
+FROM gaiadr4.sso_observation AS st
+LEFT JOIN gaiadr4.sso_source AS ob
+ ON st.source_id = ob.source_id
+WHERE ((ob.number_mp = 602) AND (ob.type = 3))
+ORDER BY epoch
+GSP-SPEC ATMOSPHERIC PARAMETERS AND CHEMICAL ABUNDANCES
+
+References: Gaia Data Release 4: The General Stellar Parametriser from spectroscopy (GSP-Spec) and Gaia DR4 documentation, Section 16.4.8.2.
+
+Use case: Select sources and apply cuts on metallicity, effective temperature, and surface gravity.
+Target table: gaiadr4.ap_rvs
+
+SELECT source_id
+FROM gaiadr4.ap_rvs
+WHERE (mh_gspspec_calib <= 0.75)
+  AND ((logg_gspspec_calib >= 3.6)
+    OR (teff_gspspec_calib >= 4150)
+    OR ((logg_gspspec_calib <= 2.4)
+      AND (teff_gspspec_calib >= 3800)))
+
+Use case: Select source IDs and transit IDs with GSP-Spec parameters within the Instability Strip (i.e, flag = 0).
+Target table: gaiadr4.ap_rvs_epoch
+
+SELECT source_id, transit_id
+FROM gaiadr4.ap_rvs_epoch
+WHERE ((logg_gspspec + 49.5) / 14 < LOG10(teff_gspspec))
+  AND (LOG10(teff_gspspec) <= (logg_gspspec + 52.25) / 14)
+
+Use case: Similar query for flag = 1
+Target table: gaiadr4.ap_rvs_epoch
+
+SELECT source_id, transit_id
+FROM gaiadr4.ap_rvs_epoch
+WHERE (((POWER(10., (logg_gspspec + 49.5) / 14) - teff_gspspec)
+      BETWEEN 0
+      AND 0.5 * 1 * (teff_gspspec_upper - teff_gspspec_lower))
+    OR
+    ((teff_gspspec - POWER(10., (logg_gspspec + 52.25) / 14))
+      BETWEEN 0
+      AND 0.5 * 1 * (teff_gspspec_upper - teff_gspspec_lower)))
+  AND (logg_gspspec < 5 AND logg_gspspec > 0.25)
+
+Use case: Similar query for flag = 2
+Target table: gaiadr4.ap_rvs_epoch
+
+SELECT source_id, transit_id
+FROM gaiadr4.ap_rvs_epoch
+WHERE (((POWER(10., (logg_gspspec + 49.5) / 14) - teff_gspspec)
+      BETWEEN 0.5 * 1 * (teff_gspspec_upper - teff_gspspec_lower)
+      AND 0.5 * 2 * (teff_gspspec_upper - teff_gspspec_lower))
+    OR
+    ((teff_gspspec - POWER(10., (logg_gspspec + 52.25) / 14))
+      BETWEEN 0.5 * 1 * (teff_gspspec_upper - teff_gspspec_lower)
+      AND 0.5 * 2 * (teff_gspspec_upper - teff_gspspec_lower)))
+  AND (logg_gspspec < 5 AND logg_gspspec > 0.25)
+
+Use case: Similar query for flag = 3
+Target table: gaiadr4.ap_rvs_epoch
+
+SELECT source_id, transit_id
+FROM gaiadr4.ap_rvs_epoch
+WHERE (((POWER(10., (logg_gspspec + 49.5) / 14) - teff_gspspec)
+      BETWEEN 0.5 * 2 * (teff_gspspec_upper - teff_gspspec_lower)
+      AND 0.5 * 3 * (teff_gspspec_upper - teff_gspspec_lower))
+    OR
+    ((teff_gspspec - POWER(10., (logg_gspspec + 52.25) / 14))
+      BETWEEN 0.5 * 2 * (teff_gspspec_upper - teff_gspspec_lower)
+      AND 0.5 * 3 * (teff_gspspec_upper - teff_gspspec_lower)))
+  AND (logg_gspspec < 5 AND logg_gspspec > 0.25)
+
+Use case: Similar query for flag = 4, excluding sources without an estimate of effective temperature
+Target table: gaiadr4.ap_rvs_epoch
+
+SELECT source_id, transit_id
+FROM gaiadr4.ap_rvs_epoch
+WHERE (((POWER(10., (logg_gspspec + 49.5) / 14) - teff_gspspec)
+      > 0.5 * 3 * (teff_gspspec_upper - teff_gspspec_lower))
+    OR
+    ((teff_gspspec - POWER(10., (logg_gspspec + 52.25) / 14))
+      > 0.5 * 3 * (teff_gspspec_upper - teff_gspspec_lower))
+    OR (logg_gspspec >= 5)
+    OR (logg_gspspec <= 0.25)
+    OR (logg_gspspec IS NULL)
+    OR (teff_gspspec_upper IS NULL)
+    OR (teff_gspspec_lower IS NULL))
+  AND (teff_gspspec IS NOT NULL)
+
+Use case: Similar query for flag = 4, including sources without an estimate of effective-temperature
+Target table: gaiadr4.ap_rvs_epoch
+
+SELECT source_id, transit_id
+FROM gaiadr4.ap_rvs_epoch
+WHERE (((POWER(10., (logg_gspspec + 49.5) / 14) - teff_gspspec)
+      > 0.5 * 3 * (teff_gspspec_upper - teff_gspspec_lower))
+    OR
+    ((teff_gspspec - POWER(10., (logg_gspspec + 52.25) / 14))
+      > 0.5 * 3 * (teff_gspspec_upper - teff_gspspec_lower))
+    OR (logg_gspspec >= 5)
+    OR (logg_gspspec <= 0.25)
+    OR (logg_gspspec IS NULL)
+    OR (teff_gspspec IS NULL))
+GAIA DR4 UNSUPERVISED VARIABILITY CATALOGUE
+
+Reference: Gaia Data Release 4: A neural network’s view on organising 100 million variable sources using photometry and spectroscopy.
+
+Use case: Identify sources with primary photometry by checking bit 1 of the photometry processing flag.
+Target table: gaiadr4.all_source_photometry
+
+SELECT source_id
+FROM gaiadr4.all_source_photometry
+WHERE MOD(FLOOR(phot_proc_flag/2), 2) = 1
+
+Use case: Retrieve the visualisation coordinates of sources in a bright sample (G ≤ 15). The 13.31 threshold corresponds to the 99th percentile of the combined errors. The equivalent threshold for the faint sample (model_name='VADE_FAINT') is 7.51.
+Target table: gaiadr4.vari_unsupervised
+
+SELECT source_id, visualization_coordinate1, visualization_coordinate2
+FROM gaiadr4.vari_unsupervised
+WHERE model_name = 'VADE_BRIGHT'
+  AND visualization_coordinate1_error * visualization_coordinate1_error
+    + visualization_coordinate2_error * visualization_coordinate2_error < 13.31 * 13.31
+
+Use case: Retrieve the latent variables of bright sources in the unsupervised table that have variability class labels.
+Target tables: gaiadr4.vari_unsupervised, gaiadr4.vari_classifier_result
+
+SELECT unsup.source_id, unsup.latent_coordinates, unsup.latent_coordinates_error,
+       sup.classifier_best_class_name, sup.used_in_training
+FROM (SELECT source_id, latent_coordinates, latent_coordinates_error
+      FROM gaiadr4.vari_unsupervised
+      WHERE model_name = 'VADE_BRIGHT') AS unsup
+JOIN (SELECT source_id, classifier_best_class_name, used_in_training
+      FROM gaiadr4.vari_classifier_result
+      WHERE classifier_best_class_name IS NOT NULL
+        AND ((classifier_name = 'Ovr' AND used_in_training = 'False')
+          OR (classifier_name = 'OvrCv' AND used_in_training = 'True'))) AS sup
+USING (source_id)
+
+Use case: Retrieve a sample of γ Dor candidates recovered from the bright latent space, including parameters required to place them in a colour-magnitude diagram.
+Target tables: gaiadr4.vari_unsupervised, gaiadr4.spurious_signal, gaiadr4.vari_classifier_feature, gaiadr4.gaia_source, gaiadr4.ap_xp
+
+SELECT source_id, phot_g_mean_mag, bp_rp,
+       ap_xp.distance_gspphot, ap_xp.ag_gspphot, ap_xp.ebpminrp_gspphot
+FROM (SELECT source_id
+      FROM gaiadr4.vari_unsupervised
+      WHERE model_name = 'VADE_BRIGHT'
+        AND visualization_coordinate1_error * visualization_coordinate1_error
+          + visualization_coordinate2_error * visualization_coordinate2_error < 13.31 * 13.31
+        AND ((visualization_coordinate1 BETWEEN 9.45 AND 10.95
+          AND visualization_coordinate2 BETWEEN -19.50 AND -14.50)
+          OR (visualization_coordinate1 BETWEEN 8.5 AND 9.5
+          AND visualization_coordinate2 BETWEEN -15.5 AND -14.50)
+          OR (visualization_coordinate1 BETWEEN 8.0 AND 8.5
+          AND visualization_coordinate2 BETWEEN -14.5 AND -13.5))) AS unsup
+JOIN (SELECT source_id
+      FROM gaiadr4.spurious_signal
+      WHERE (phot_g_scanangle_sig24 IS NULL OR NOT (phot_g_scanangle_sig24 > 7.984
+        OR (phot_g_scanangle_sig24 BETWEEN 5.469 AND 7.984
+        AND astro_scanangle_sig35 IS NOT NULL
+        AND astro_scanangle_sig35 > 3.715)))) AS spurious USING (source_id)
+JOIN (SELECT source_id
+      FROM gaiadr4.vari_classifier_feature
+      WHERE hybrid_frequency BETWEEN 0.7 AND 3.2
+        AND ls_frequency_fap_log10_g_fov < -3) AS features USING (source_id)
+JOIN gaiadr4.gaia_source USING (source_id)
+JOIN gaiadr4.ap_xp USING (source_id)
+WHERE parallax_over_error > 5.0
+HISTOGRAMS OF G* MAGNITUDES
+
+Reference: Gaia Data Release 4: Content and Properties.
+
+Use case: Create a histogram of G* magnitudes for all sources in all_source_astrometry, using bins of 0.1 mag.
+Target tables: gaiadr4.all_source_astrometry, gaiadr4.all_source_photometry
+
+WITH subquery AS (
+    SELECT case_condition(
+        asp.phot_g_mean_mag,
+        asp.unreliable_g = 'True',
+        asa.raw_g_mean_mag,
+        'phot_g_mean_mag IS NULL',
+        asa.raw_g_mean_mag) AS gstar
+    FROM gaiadr4.all_source_astrometry AS asa
+    LEFT OUTER JOIN gaiadr4.all_source_photometry AS asp
+        USING (source_id)
+    OFFSET 0)
+SELECT FLOOR(10.0 * (subquery.gstar)) / 10 + 0.05 AS gstar_bin,
+       COUNT(subquery.gstar) AS n
+FROM subquery
+GROUP BY gstar_bin
+ORDER BY gstar_bin
+
+Use case: Create a histogram of G* magnitudes for spurious sources not included in gaia_source, using bins of 0.1 mag.
+Target tables: gaiadr4.all_source_astrometry, gaiadr4.all_source_photometry
+
+WITH subquery AS (
+    SELECT case_condition(
+        asp.phot_g_mean_mag,
+        asp.unreliable_g = 'True',
+        asa.raw_g_mean_mag,
+        'phot_g_mean_mag IS NULL',
+        asa.raw_g_mean_mag) AS gstar
+    FROM gaiadr4.all_source_astrometry AS asa
+    LEFT OUTER JOIN gaiadr4.all_source_photometry AS asp
+        USING (source_id)
+    WHERE asa.in_gaia_source = 'False'
+        AND asa.spurious_class > 0
+    OFFSET 0)
+SELECT FLOOR(10.0 * (subquery.gstar)) / 10 + 0.05 AS gstar_bin,
+       COUNT(subquery.gstar) AS n
+FROM subquery
+GROUP BY gstar_bin
+ORDER BY gstar_bin
+
+Use case: Create a histogram of G magnitudes for new SEAPipe sources included in gaia_source, using bins of 0.1 mag.
+Target tables: gaiadr4.gaia_source_environment, gaiadr4.all_source_match
+
+SELECT CAST(FLOOR(phot_g_mean_mag * 10) AS INTEGER) AS gbin_left_index,
+       COUNT(source_id) AS c
+FROM gaiadr4.gaia_source_environment AS gs
+WHERE gs.matched = 'False'
+    AND (gs.astrometric_duplicate_source_id IS NULL
+        OR gs.astrometric_duplicate_source_id = gs.source_id)
+    AND gs.source_id NOT IN (
+        SELECT DISTINCT (gse.source_id)
+        FROM gaiadr4.gaia_source_environment AS gse
+        INNER JOIN gaiadr4.all_source_match AS asm
+            ON asm.sea_source_id = gse.source_id
+        WHERE gse.matched = 'False')
+GROUP BY gbin_left_index
+ORDER BY gbin_left_index
+PURER EXTRAGALACTIC SAMPLES
+
+References: Gaia Data Release 4: Content and Properties and Gaia Data Release 4: The Gaia ESA archive.
+
+Use case: Select a purer sample of candidate quasars.
+Target table: gaiadr4.qso_candidates
+
+SELECT *
+FROM gaiadr4.qso_candidates
+WHERE (gaia_crf_source = 'True'
+    OR host_galaxy_flag != 4
+    OR classlabel_dsc_joint = 'quasar'
+    OR vari_best_class_name = 'AGN'
+    OR fractional_variability_g IS NOT NULL)
+
+Use case: Select a purer sample of galaxies.
+Target table: gaiadr4.galaxy_candidates
+
+SELECT *
+FROM gaiadr4.galaxy_candidates
+WHERE (vari_best_class_name = 'GALAXY'
+    OR MOD(source_selection_flags, 2) != 0
+    OR classlabel_dsc_joint = 'galaxy'
+    OR redshift_ugc IS NOT NULL)
+
+Back to Gaia Help
+
+ESA uses cookies to track visits to our website only, no personal information is collected. By continuing to use the site you are agreeing to our use of cookies.
+OK
+Find out more about our cookie policy.
+SCI DIRECTORATE
+Science Advisory Structure
+Announcements and Calls
+Job Vacancies 
+Contact our Directorate
+About SCI
+SCIENCE RESOURCES
+Science Archives
+Data Science
+Mission Publications
+Conferences & Workshops
+Tech-Talks
+Mailing Lists
+SCIENCE FACULTY
+Space Science Faculty
+Research Fellowships
+Science Seminars
+VISITING US
+EDUROAM
+ESTEC
+ESAC
+SUPPORT
+SciOps IT Services (SITU)
+SITU Service Desk
+Cosmos Portal Help & FAQ
+Cross Mission Activities
+SciOps Product Assurance
+Privacy Policy
+European Space Agency

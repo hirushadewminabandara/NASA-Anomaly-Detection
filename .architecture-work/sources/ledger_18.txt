@@ -1,0 +1,270 @@
+Skip to content
+MPC Public Documentation Hub
+Orbits API
+Initializing search
+ GitHub
+mpc-orb-v0.2.7
+27
+4
+MPC Documentation Hub
+Operations
+Operations
+Frequently Asked Questions
+APIs
+APIs
+Action Codes API
+Catalog Codes API
+Check Near-Duplicates (CND) API
+NEOCP Observations API
+Observations API
+Orbits API
+Table of contents
+Endpoint
+Parameters
+Response Format
+Examples
+Python
+cURL
+Working with the mpc_orb Format
+See Also
+List API
+Magnitude Band API
+MPECs API
+Observatory Codes API
+Orbit Type API
+Designation Identifier API
+Submission Status API
+Summary API
+WAMO API (Where Are My Observations)
+Astrometry
+Astrometry
+Discoveries, Credit and Naming
+Getting Started with Astrometry
+MPC Processing
+Reporting Observations
+Data and services
+Data and services
+Lists and Plots
+MPEC Orbit Computers
+Notes on the NEO Confirmation Page
+Representing Non-English Characters
+Pointing Data
+Replicated PostgreSQL Tables: Introduction and Examples
+Replicated PostgreSQL Tables: Sample Queries
+Replicated PostgreSQL Tables: Schema
+Singletons and Archival Observations Committee (SARC)
+Schema
+Schema
+Schema: comet_names
+Schema: current_identifications
+Schema: minor_planet_names
+Schema: mpc_orbits
+Schema: neocp_els
+Schema: neocp_events
+Schema: neocp_obs_archive
+Schema: neocp_obs
+Schema: neocp_prev_des
+Schema: neocp_var
+Schema: numbered_identifications
+Schema: obs_alterations_corrections
+Schema: obs_alterations_deletions
+Schema: obs_alterations_redesignations
+Schema: obs_alterations_unassociations
+Schema: obs_sbn
+Schema: obscodes
+Schema: primary_objects
+Designations
+Designations
+IAU Comet-Naming Guidelines
+Cometary Designation System
+Dual-Status Objects
+How Are Minor Planets Named?
+Packed Dates
+Packed Provisional and Permanent Designations
+Provisional Designations for Minor Planets
+Temporary Minor Planet Designations
+Identifications
+Identifications
+Criteria for Accepting or Rejecting Identifications
+Submission Format for Identifications
+Miscellaneous
+Miscellaneous
+MPC Policy on Artificial Satellite Observations
+Edgar Wilson Award Information
+Edgar Wilson Award Winners
+Observations
+Observations
+ADES Data Submission
+Catalogue Codes
+Command Line Submissions
+Format for Astrometric Observations of Comets, Minor Planets and Natural Satellites
+Near-Duplicate Filtering
+Protocol for Negative Observations for Virtual Impactors
+Observation Notes (Note 1)
+Specifying Observational Details
+Reference Codes on Observations
+"Roving Observer" Extensions
+Specifying Telescope Details in the Observational Header
+How to Submit Astrometry Using Tycho Tracker
+Valid ADES Field Values
+Static
+Static
+Catalog codes
+Mag band
+Observation notes
+Observatory and program codes
+Observatory and program codes
+Observatory Codes
+Program Codes
+Orbits
+Orbits
+Export Format for Comet Orbits
+ele220 Format
+Export Format for Minor-Planet Orbits
+MPC_ORB JSON Format
+Object Type Definition
+Publishable Notes for Orbits of Minor Planets
+Orbit Type Definition
+Indication of Perturbing Bodies
+Export Format for Natural Satellite Orbits
+Uncertainty Parameter U and Orbit Quality Codes
+Services
+Services
+Pointing submissions documentation
+Pointing submissions
+Software
+Software
+Tutorials
+Tutorials
+Orbit Animations
+Use of MPC APIs
+Initial Orbit Determination
+Working with Orbits
+Submission of Observations
+Notebooks
+Notebooks
+Converting 80-Column Observations to ADES Format
+Validating ADES Observation Files
+MPC Action Codes API
+MPC Catalog Codes API
+MPC Check Near-Duplicates (CND) API
+MPC Designation Identifier
+MPC List API
+MPC Magnitude Band API
+MPC MPECs API
+MPC NEA Observation Planning Aid: a Python Convenience Wrapper
+MPC Negative Observations API
+MPC NEOCP Observations API
+MPC Observatory Codes API
+MPC Observations API
+MPC Orbit Type API Tutorial
+MPC Orbits API
+MPC Pointings API
+MPC Submission Status
+MPC Submission of Observations
+MPC Summary API
+MPC WAMO API (Where Are My Observations)
+MPC Observing Target List ('WhatsUp'): a Python Convenience Wrapper
+Initial Orbit Determination with digest2
+digest2 Ground-Truth Evaluation Tutorial
+Understanding and Building the digest2 Population Model
+Animating Minimoons: Earth's Temporarily Captured Asteroids
+Earth's Co-orbital Companions
+Reference Frames for Solar System Dynamics
+The Kirkwood Gaps
+Plotting Asteroid Orbits
+From MPC Orbit to Ephemeris-Quality Integration with ASSIST
+From MPC Orbit to N-Body Simulation with Rebound
+Understanding and Building the digest2 Population Model
+Orbits API¶
+
+The Orbits API returns orbital elements and related parameters for solar system objects in the mpc_orb JSON format.
+
+Endpoint¶
+https://data.minorplanetcenter.net/api/get-orb
+
+
+Method: GET
+
+Parameters¶
+Parameter	Type	Required	Description	Default
+desig	String	Yes	Name, permanent or provisional designation	NA
+
+Note
+
+You may use any designation format supported by the Designation Identifier API. Currently, the Orbits API is limited to single object queries.
+
+Response Format¶
+
+At a high level, the Orbits API returns a list containing:
+
+List Item	Type	Description
+Orbit	Dictionary	Dictionary containing an mpc_orb object.
+Status Code	Integer	200
+Examples¶
+Python¶
+import requests
+
+
+
+response = requests.get(
+
+    "https://data.minorplanetcenter.net/api/get-orb",
+
+    json={"desig": "123456"}
+
+)
+
+response.raise_for_status()
+
+mpc_orb = response.json()[0]['mpc_orb'][0]
+
+
+Output mpc_orb Dictionary
+
+{
+
+    'CAR': {
+
+        'coefficient_names': ['x', 'y', 'z', 'vx', 'vy', 'vz'],
+
+        'coefficient_uncertainties': [4.1878e-08, 6.33631e-08, ...],
+
+        'coefficient_values': [2.22157355733413, -0.248953026079381, ...],
+
+        'covariance': {'cov00': 1.753769379695109e-15, ...},
+
+        'eigenvalues': [5.13405e-12, 1.08044e-10, ...],
+
+        ...
+
+    },
+
+    ...
+
+}
+
+cURL¶
+curl -X GET -H "Content-Type: application/json" \
+
+  -d '{"desig": "13270"}' \
+
+  https://data.minorplanetcenter.net/api/get-orb
+
+Working with the mpc_orb Format¶
+
+The MPC maintains a public GitHub repository with a pip-installable package for reading, validating, and writing MPC_ORB JSON files:
+
+mpc_orb on GitHub
+mpc-orb on PyPI
+MPC_ORB JSON Documentation
+pip install mpc-orb
+
+See Also¶
+Orbital Elements Documentation
+ Back to top
+Previous
+Observations API
+Next
+List API
+Made with Material for MkDocs

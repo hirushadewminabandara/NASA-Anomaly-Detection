@@ -1,0 +1,27 @@
+DSS2 color
+PanSTARRS irg
+SDSS9 color
+2MASS color
+AllWISE color
+Fermi color
+eROSITA DR1 RGB
+Chandra color
+XMM EPIC RGB
+GALEX GR6 AIS
+›
+Catalogs
+•
+SIMBAD
+Off
+↻
+Refresh view
++
+Add catalogue
+DSS colored loading...
+ICRS
+ICRSd
+GAL
+15.00'
+×
+26.71'
+SIN

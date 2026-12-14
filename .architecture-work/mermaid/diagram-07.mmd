@@ -1,0 +1,36 @@
+sequenceDiagram
+  autonumber
+  participant O as Operator or scheduler
+  participant M as MAST and public S3
+  participant A as MAST DataSource adapter
+  participant S as Immutable object store
+  participant L as Lightkurve worker
+  participant B as BLS and TLS workers
+  participant V as Transit vetting service
+  participant X as Exoplanet and EB cross-match
+  participant T as Triage and audit
+  O->>A: Search target, mission, cadence, author, sector or quarter
+  A->>M: Observations.query_criteria or Lightkurve search_lightcurve
+  M-->>A: CAOM observation and product table
+  A->>A: get_product_list, filter LC, TPF and DV products
+  alt AWS us-east-1 and public cloud product exists
+    A->>M: enable_cloud_dataset and get_cloud_uris or cloud download
+    M-->>S: Range-read or stream public S3 object with checksum
+  else Cloud unavailable or outside AWS
+    A->>M: download_products or download_file with bounded retries
+    M-->>S: MAST product bytes, native URI and checksum
+  end
+  A-->>L: Immutable product version IDs and metadata
+  L->>L: Read SAP_FLUX, PDCSAP_FLUX, TIMECORR and QUALITY
+  L->>L: Quality mask, normalize, flatten, remove outliers, stitch sectors
+  L->>B: Cleaned LightCurve plus preprocessing manifest
+  B->>B: BLS period/duration grid, top peaks and harmonics
+  B->>B: TLS physical transit shape on eligible residuals
+  B-->>V: Period, epoch, depth, duration, SNR and model references
+  V->>V: Odd/even, secondary, duration, V-shape and rolling-band tests
+  V->>M: Retrieve TPF and estimate in/out-of-transit centroids
+  M-->>V: Pixel series, aperture and moments/quadratic centroid series
+  V->>X: TIC/KIC/EPIC position, period, epoch and uncertainty
+  X->>X: Confirmed planets, TOI/KOI aliases and TESS-EB matches
+  X-->>T: Vetting disposition, registry evidence and candidate assertion
+  T-->>O: PENDING_REVIEW or auto-close, with visible audit link

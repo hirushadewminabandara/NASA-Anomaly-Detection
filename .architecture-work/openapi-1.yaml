@@ -1,0 +1,646 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: ASTRA Domain API
+  version: 1.0.0
+  description: Candidate, review, reporting, catalog, audit, and administration contracts.
+servers:
+  - url: https://api.astra.example.org
+security:
+  - oidc: []
+tags:
+  - name: candidates
+  - name: review
+  - name: reports
+  - name: admin
+  - name: evidence
+paths:
+  /api/v1/dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/candidates:
+    get:
+      operationId: listCandidates
+      tags: [candidates]
+      parameters:
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/After'}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: survey, in: query, schema: {type: string}}
+        - {name: match_tier, in: query, schema: {type: string, enum: [CONFIRMED, PROBABLE, AMBIGUOUS, NO_MATCH]}}
+        - {name: min_score, in: query, schema: {type: number, minimum: 0, maximum: 1}}
+        - {name: class, in: query, schema: {type: string}}
+        - {name: sky_region, in: query, schema: {type: string, description: Versioned MOC or bounded circle/polygon expression}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: sort, in: query, schema: {type: string, default: 'priority:desc,candidate_id:asc'}}
+      responses:
+        '200':
+          description: Stable candidate page
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CandidatePage'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/candidates/{candidateId}:
+    get:
+      operationId: getCandidate
+      tags: [candidates]
+      parameters: [{$ref: '#/components/parameters/CandidateId'}]
+      responses:
+        '200':
+          description: Current candidate and entity ETag
+          headers:
+            ETag: {schema: {type: string}, required: true}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Candidate'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/candidates/{candidateId}/matches:
+    get:
+      operationId: listCandidateMatches
+      tags: [evidence]
+      parameters: [{$ref: '#/components/parameters/CandidateId'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/After'}]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/candidates/{candidateId}/lease:
+    post:
+      operationId: acquireCandidateLease
+      tags: [review]
+      parameters: [{$ref: '#/components/parameters/CandidateId'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+    delete:
+      operationId: releaseCandidateLease
+      tags: [review]
+      parameters: [{$ref: '#/components/parameters/CandidateId'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}]
+      responses:
+        '204': {description: Lease released}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/candidates/{candidateId}/review-actions:
+    post:
+      operationId: createReviewAction
+      tags: [review]
+      parameters: [{$ref: '#/components/parameters/CandidateId'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReviewActionRequest'}
+      responses:
+        '201':
+          description: Committed review action
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReviewActionResult'}
+        '409':
+          description: Stale evidence, entity conflict, or idempotency conflict
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/candidates/{candidateId}/comments:
+    post:
+      operationId: addCandidateComment
+      tags: [review]
+      parameters: [{$ref: '#/components/parameters/CandidateId'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: {type: string, minLength: 1, maxLength: 10000}
+      responses:
+        '201': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/review-queue:
+    get:
+      operationId: getReviewQueue
+      tags: [review]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/After'}, {name: assigned_to, in: query, schema: {type: string}}]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/searches:
+    get:
+      operationId: listSavedSearches
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+    post:
+      operationId: createSavedSearch
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, filters, visibility]
+              properties:
+                name: {type: string, maxLength: 120}
+                filters: {type: object, additionalProperties: true}
+                visibility: {type: string, enum: [PRIVATE, TEAM]}
+      responses:
+        '201': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/searches/{savedSearchId}/run:
+    get:
+      operationId: runSavedSearch
+      parameters:
+        - {name: savedSearchId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/After'}
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/mast/search:
+    post:
+      operationId: searchMast
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target, missions]
+              properties:
+                target: {type: string, description: Target name, TIC/KIC/EPIC ID, or ICRS coordinate}
+                missions: {type: array, items: {type: string, enum: [TESS, KEPLER, K2]}, minItems: 1}
+                cadence: {type: string}
+                author: {type: string}
+                exptime_seconds: {type: number, exclusiveMinimum: 0}
+                sectors: {type: array, items: {type: integer, minimum: 1}}
+                quarters: {type: array, items: {type: integer, minimum: 0}}
+                campaigns: {type: array, items: {type: integer, minimum: 0}}
+                product_types: {type: array, items: {type: string, enum: [LC, TPF, DV]}}
+                limit: {type: integer, minimum: 1, maximum: 200, default: 50}
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/mast/light-curves/download:
+    post:
+      operationId: downloadMastLightCurve
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_ids]
+              properties:
+                product_ids: {type: array, items: {type: string}, minItems: 1, maxItems: 100}
+                cloud_preference: {type: string, enum: [AUTO, REQUIRED, MAST_ONLY], default: AUTO}
+      responses:
+        '202': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/transits/searches:
+    get:
+      operationId: listTransitSearches
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/After'}]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+    post:
+      operationId: runTransitSearch
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_manifest_uri, method, period_min_days, period_max_days, duration_grid_days]
+              properties:
+                product_manifest_uri: {type: string, maxLength: 2048}
+                method: {type: string, enum: [BLS, TLS, BOTH]}
+                period_min_days: {type: number, exclusiveMinimum: 0}
+                period_max_days: {type: number, exclusiveMinimum: 0}
+                duration_grid_days: {type: array, items: {type: number, exclusiveMinimum: 0}, minItems: 1, maxItems: 20}
+                flatten_window_cadences: {type: integer, minimum: 11, maximum: 10001}
+                quality_bitmask: {type: string, default: default}
+                photometry_source: {type: string, enum: [PDCSAP_FLUX, SAP_FLUX], default: PDCSAP_FLUX}
+      responses:
+        '202': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/transits/searches/{jobId}:
+    get:
+      operationId: getTransitSearchJob
+      parameters:
+        - {name: jobId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/transits/{candidateId}:
+    get:
+      operationId: getTransitCandidate
+      parameters: [{$ref: '#/components/parameters/CandidateId'}]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/transits/{candidateId}/vetting/centroid:
+    post:
+      operationId: runCentroidVetting
+      parameters: [{$ref: '#/components/parameters/CandidateId'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tpf_product_id, period_days, epoch_bjd_tdb, duration_hours, method]
+              properties:
+                tpf_product_id: {type: string}
+                period_days: {type: number, exclusiveMinimum: 0}
+                epoch_bjd_tdb: {type: number}
+                duration_hours: {type: number, exclusiveMinimum: 0}
+                method: {type: string, enum: [moments, quadratic]}
+                aperture_mask: {type: string, enum: [pipeline, threshold, all, default], default: pipeline}
+      responses:
+        '202': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/transits/{candidateId}/registry-crossmatch:
+    post:
+      operationId: crossmatchExoplanetRegistries
+      parameters: [{$ref: '#/components/parameters/CandidateId'}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period_days, epoch_bjd_tdb, tables]
+              properties:
+                period_days: {type: number, exclusiveMinimum: 0}
+                epoch_bjd_tdb: {type: number}
+                tables: {type: array, items: {type: string, enum: [CONFIRMED_PLANETS, TOI, KOI, TESS_EB]}, minItems: 1}
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/After'}, {name: status, in: query, schema: {type: string}}]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+    post:
+      operationId: createReport
+      tags: [reports]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [candidate_id, assertion_version, evidence_hash]
+              properties:
+                candidate_id: {type: string, format: uuid}
+                assertion_version: {type: integer, minimum: 1}
+                evidence_hash: {type: string, pattern: '^[0-9a-f]{64}$'}
+      responses:
+        '201': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/reports/{reportId}:
+    get:
+      operationId: getReport
+      tags: [reports]
+      parameters: [{$ref: '#/components/parameters/ReportId'}]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+    patch:
+      operationId: updateReport
+      tags: [reports]
+      parameters: [{$ref: '#/components/parameters/ReportId'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fields, change_reason]
+              properties:
+                fields: {type: object, additionalProperties: true}
+                change_reason: {type: string, minLength: 10, maxLength: 2000}
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/reports/{reportId}/sign-off:
+    post:
+      operationId: signOffReport
+      tags: [reports]
+      parameters: [{$ref: '#/components/parameters/ReportId'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [package_sha256, evidence_hash, statement]
+              properties:
+                package_sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+                evidence_hash: {type: string, pattern: '^[0-9a-f]{64}$'}
+                statement: {type: string, minLength: 10, maxLength: 2000}
+      responses:
+        '201': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/reports/{reportId}/export:
+    post:
+      operationId: exportReport
+      tags: [reports]
+      parameters: [{$ref: '#/components/parameters/ReportId'}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format]
+              properties:
+                format: {type: string, enum: [JSON, VOEVENT, PDF]}
+      responses:
+        '202': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/reports/{reportId}/submit:
+    post:
+      operationId: submitReport
+      tags: [reports]
+      parameters: [{$ref: '#/components/parameters/ReportId'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [package_sha256, approval_statement]
+              properties:
+                package_sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+                approval_statement: {type: string, minLength: 10}
+      responses:
+        '202': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/catalog/query:
+    post:
+      operationId: queryCatalogExplorer
+      tags: [evidence]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_id, ra_icrs_deg, dec_icrs_deg, radius_arcsec]
+              properties:
+                source_id: {type: string, enum: [gaia, twomass, allwise, sdss, desi_legacy, ps1, simbad, ned]}
+                ra_icrs_deg: {type: number, minimum: 0, exclusiveMaximum: 360}
+                dec_icrs_deg: {type: number, minimum: -90, maximum: 90}
+                radius_arcsec: {type: number, exclusiveMinimum: 0, maximum: 300}
+                release: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/naming/check:
+    post:
+      operationId: checkDesignation
+      tags: [reports]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [candidate_id, internal_designation]
+              properties:
+                candidate_id: {type: string, format: uuid}
+                internal_designation: {type: string, pattern: '^ASTRA-[0-9]{4}-[0-9]{6}$'}
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/audit-events:
+    get:
+      operationId: searchAuditEvents
+      tags: [evidence]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/After'}, {name: entity_id, in: query, schema: {type: string}}, {name: actor, in: query, schema: {type: string}}, {name: action, in: query, schema: {type: string}}, {name: evidence_hash, in: query, schema: {type: string}}]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/admin/config:
+    get:
+      operationId: getAdminConfig
+      tags: [admin]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+    put:
+      operationId: updateAdminConfig
+      tags: [admin]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConfigUpdate'}
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/admin/models:
+    get:
+      operationId: listModelPointers
+      tags: [admin]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+    post:
+      operationId: promoteModelPointer
+      tags: [admin]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ModelPromotion'}
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/admin/data-sources:
+    get:
+      operationId: listDataSources
+      tags: [admin]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+    patch:
+      operationId: updateDataSources
+      tags: [admin]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_id, changes, change_reason]
+              properties:
+                source_id: {type: string}
+                changes: {type: object, additionalProperties: true}
+                change_reason: {type: string, minLength: 10}
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/admin/users:
+    get:
+      operationId: listRoleGrants
+      tags: [admin]
+      responses:
+        '200': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+    post:
+      operationId: createRoleGrant
+      tags: [admin]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/CsrfToken'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject, role, change_reason]
+              properties:
+                subject: {type: string}
+                role: {type: string, enum: [operator, reviewer, pi_admin, reader]}
+                science_programs: {type: array, items: {type: string}}
+                change_reason: {type: string, minLength: 10}
+      responses:
+        '201': {$ref: '#/components/responses/JsonSuccess'}
+        default: {$ref: '#/components/responses/Problem'}
+  /api/v1/events:
+    get:
+      operationId: streamAuthorizedEvents
+      parameters:
+        - {name: Last-Event-ID, in: header, schema: {type: string}}
+        - {name: event_type, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Role-filtered SSE stream
+          content:
+            text/event-stream:
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Problem'}
+components:
+  securitySchemes:
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://identity.example.org/.well-known/openid-configuration
+  parameters:
+    CandidateId: {name: candidateId, in: path, required: true, schema: {type: string, format: uuid}}
+    ReportId: {name: reportId, in: path, required: true, schema: {type: string, format: uuid}}
+    Limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+    After: {name: after, in: query, schema: {type: string, maxLength: 2048}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 16, maxLength: 128}}
+    IfMatch: {name: If-Match, in: header, required: true, schema: {type: string}}
+    CsrfToken: {name: X-CSRF-Token, in: header, required: true, schema: {type: string}}
+  responses:
+    JsonSuccess:
+      description: Successful JSON response; operation-specific envelope contains data, meta, and optional page.next_cursor
+      content:
+        application/json:
+          schema: {type: object, additionalProperties: true}
+    Problem:
+      description: Error response including 400, 401, 403, 404, 409, 413, 422, 429, 500, or 503 as appropriate
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, instance, code, trace_id]
+      properties:
+        type: {type: string, format: uri}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        code: {type: string}
+        trace_id: {type: string}
+        current_version: {type: integer}
+        current_evidence_hash: {type: string}
+        current_state: {type: string}
+    Candidate:
+      type: object
+      required: [candidate_id, object_id, assertion_version, status, evidence_hash, evidence_complete, review]
+      properties:
+        candidate_id: {type: string, format: uuid}
+        object_id: {type: string, format: uuid}
+        assertion_version: {type: integer}
+        status: {type: string}
+        evidence_hash: {type: string, pattern: '^[0-9a-f]{64}$'}
+        evidence_complete: {type: boolean}
+        review: {type: object, additionalProperties: true}
+    CandidatePage:
+      type: object
+      required: [data, page]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Candidate'}}
+        page:
+          type: object
+          properties:
+            next_cursor: {type: [string, 'null']}
+            limit: {type: integer}
+            filter_hash: {type: string}
+    ReviewActionRequest:
+      type: object
+      required: [action, rationale, entity_version, evidence_hash]
+      properties:
+        action: {type: string, enum: [CONFIRM_UNIDENTIFIED, REJECT, RECLASSIFY, REQUEST_FOLLOWUP]}
+        rationale: {type: string, minLength: 10, maxLength: 10000}
+        entity_version: {type: integer, minimum: 1}
+        evidence_hash: {type: string, pattern: '^[0-9a-f]{64}$'}
+        provisional_class: {type: string}
+        followup_request: {type: object, additionalProperties: true}
+    ReviewActionResult:
+      type: object
+      required: [action_id, candidate_id, state, entity_version, evidence_hash, audit_event_id]
+      properties:
+        action_id: {type: string, format: uuid}
+        candidate_id: {type: string, format: uuid}
+        state: {type: string}
+        entity_version: {type: integer}
+        evidence_hash: {type: string}
+        audit_event_id: {type: string, format: uuid}
+    ConfigUpdate:
+      type: object
+      required: [expected_revision, change_reason, changes]
+      properties:
+        expected_revision: {type: integer, minimum: 1}
+        change_reason: {type: string, minLength: 10}
+        changes:
+          type: object
+          properties:
+            human_gate_enabled: {type: boolean}
+            known_auto_close_threshold: {type: number, minimum: 0.99, maximum: 1}
+            unidentified_known_probability_max: {type: number, minimum: 0, maximum: 0.2}
+            coverage_utility_min: {type: number, minimum: 0, maximum: 1}
+            required_catalogs: {type: array, items: {type: string}}
+    ModelPromotion:
+      type: object
+      required: [model_name, model_version, artifact_sha256, target_stage, change_reason]
+      properties:
+        model_name: {type: string}
+        model_version: {type: string}
+        artifact_sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        target_stage: {type: string, enum: [SHADOW, CANARY, APPROVED, RETIRED]}
+        change_reason: {type: string, minLength: 10}

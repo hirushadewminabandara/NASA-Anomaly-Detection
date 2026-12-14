@@ -1,0 +1,6344 @@
+ Caltech-IPAC-RAPID
+Installing RAPID Pipeline
+RAPID Operations Database
+RAPID Pipeline Design
+Ingesting Roman WFI L2 Files
+RAPID Computing Architecture
+RAPID Virtual Pipeline Operator
+RAPID Pipeline Execution
+RAPID Pipeline Products
+Overview
+Public Access
+Example Reference-Image FITS Header
+Analysis of Reference Images
+Alerts
+RAPID Pipeline Development
+RAPID Pipeline Testing
+RAPID Pipeline Analyses
+RAPID Archive Deliveries
+RAPID Forced-Photometry Backend
+Acronyms
+Caltech-IPAC-RAPID
+ RAPID Pipeline Products
+View page source
+
+Attention
+
+RAPID’s documentation is moving to https://roman-rapid.readthedocs.io/. These pages describe the original pipeline on the dev branch.
+
+RAPID Pipeline Products
+Overview
+
+The products processed on any given date (<yyyymmdd> Pacific Time) will be located in the RAPID-product S3 bucket with the processing date as a prefix:
+
+aws s3 ls --recursive s3://rapid-product-files/<yyyymmdd>
+
+
+For example, this command covers all processing requests under processing date 20260513:
+
+aws s3 ls --recursive s3://rapid-product-files/20260513
+
+
+Under the processing date is one subdirectory per processing request, named req<reqid>, where <reqid> is the primary key of the ProcReqs record that the virtual pipeline operator (VPO) creates when it starts the request. This keeps two processing requests for the same processing date from overwriting each other’s files:
+
+aws s3 ls --recursive s3://rapid-product-files/20260513/req412
+
+
+Each job records its processing request in the reqid column of the Jobs database table, so the products of a job can always be located from its database record. Jobs that ran before the processing date was subdivided have reqid set to NULL, and their products are directly under the processing date, without a req<reqid> level.
+
+Here are the available products for just one job (jid=90828) under that processing request:
+
+aws s3 ls --recursive s3://rapid-product-files/20260513/req412/jid90828
+
+
+Note that there is one science image differenced per job.
+
+The associated product config output file is:
+
+aws s3 ls  --recursive s3://rapid-product-files/20260513/req412/product_config_jid90828.ini
+
+
+This is parsed for metadata to load into the RAPID operations database after the processing.
+
+The input and intermediate files for debugging and final products are listed in the table below. The input filenames are unique. The product filenames are canonical and predictable: they are the same from one science-image case to the next in different directories.
+
+Warning
+
+Not all products listed below may be available for a given processing date. It depends on the particular test associated with that date. Also, some products were newly added later.
+
+There are difference-image products from three different methods: ZOGY, SFFT with cross-convolution, and naive (simple science image minus reference image).
+
+Only the SFFT difference image (sfftdiffimage_masked.fits, or sfftdiffimage_dconv_masked.fits with --crossconv) is registered in the DiffImages database table, from the product config file’s [SFFT] section. Older product config files, which have no [SFFT] section, are not registered. Post-processing, forced photometry, alert generation and the source loaders all use the SFFT products.
+
+[SFFT] run_sfft in cdf/awsBatchSubmitJobs_launchSingleSciencePipeline.ini must be True; a job that does not run SFFT, or whose SFFT fails, has no difference image to register and ends with exit code 65. The ZOGY and naive products are optional, set in the same file:
+
+[ZOGY] run_zogy = False skips the ZOGY products.
+
+[NAIVE_DIFFIMAGE] naive_diffimage_flag = False skips the naive products.
+
+Note
+
+Product filenames that do not include the suffix “_negative” are for positive difference images (“science image minus reference image”). Product filenames that include the suffix “_negative” are for negative difference images (“reference image minus science image”).
+
+Filename
+
+	
+
+Description
+
+
+
+
+Roman_TDS_simple_model_F184_1851_10_lite.fits.gz
+
+	
+
+Input science image (gzipped)
+
+
+
+
+Roman_TDS_simple_model_F184_1851_10_lite_reformatted.fits
+
+	
+
+Reformated: Image data are contained in the PRIMARY header and resize to 4089x4089
+
+
+
+
+Roman_TDS_simple_model_F184_1851_10_lite_reformatted_unc.fits
+
+	
+
+Associated uncertainty image computed via simple model (photon noise only)
+
+
+
+
+Roman_TDS_simple_model_F184_1851_10_lite_reformatted_pv.fits
+
+	
+
+Reformatted science image with PV distortion
+
+
+
+
+Roman_TDS_simple_model_Y106_124_5_lite_inject.txt
+
+	
+
+Fake-source-injection truth list, if enabled
+
+
+
+
+awaicgen_output_mosaic_image.fits
+
+	
+
+Reference image
+
+
+
+
+awaicgen_output_mosaic_cov_map.fits
+
+	
+
+Coverage map for reference image
+
+
+
+
+awaicgen_output_mosaic_uncert_image.fits
+
+	
+
+Uncertainty image for reference image
+
+
+
+
+awaicgen_output_mosaic_refimsexcat.txt
+
+	
+
+SourceExtractor catalog from reference image
+
+
+
+
+awaicgen_output_mosaic_image_resampled.fits
+
+	
+
+Reference image, resampled to distortion grid of science image and background subtracted
+
+
+
+
+awaicgen_output_mosaic_cov_map_resampled.fits
+
+	
+
+RefIm coverage map, resampled to distortion grid of science image
+
+
+
+
+awaicgen_output_mosaic_uncert_image_resampled.fits
+
+	
+
+RefIm uncertainty image, resampled to distortion grid of science image
+
+
+
+
+refimage_psfcat.txt
+
+	
+
+RefIm PhotUtils PSF-fit photometry catalog (noniterative) in space-delimited text file
+
+
+
+
+refimage_psfcat_finder.txt
+
+	
+
+RefIm PhotUtils PSF-fit star-finder catalog (noniterative) in space-delimited text file
+
+
+
+
+refimage_psfcat.parquet
+
+	
+
+Combined PhotoUtils PSF-fit photometry and star-finder catalogs (noniterative) in parquet format
+
+
+
+
+bkg_subbed_science_image.fits
+
+	
+
+Science image, background subtracted, direct input to ZOGY
+
+
+
+
+awaicgen_output_mosaic_image_resampled_gainmatched.fits
+
+	
+
+Gain-matched reference image, background subtracted, directory input to ZOGY
+
+
+
+
+awaicgen_output_mosaic_image_resampled_refgainmatchsexcat.txt
+
+	
+
+SourceExtractor catalog from reference image for gain-matching purposes
+
+
+
+
+bkg_subbed_science_image_scigainmatchsexcat.txt
+
+	
+
+SourceExtractor catalog from science image for gain-matching purposes
+
+
+
+
+zogy_diffimage_masked.fits
+
+	
+
+ZOGY positive difference image with NaNs in zero-coverage pixels
+
+
+
+
+zogy_diffimage_uncert_masked.fits
+
+	
+
+Uncertainty image for ZOGY positive difference image with NaNs in zero-coverage pixels
+
+
+
+
+diffpsf.fits
+
+	
+
+ZOGY difference-image PSF
+
+
+
+
+scorrimage_masked.fits
+
+	
+
+ZOGY SCORR image with NaNs in zero-coverage pixels
+
+
+
+
+zogy_diffimage_masked.txt
+
+	
+
+SourceExtractor catalog from ZOGY positive difference image
+
+
+
+
+zogy_diffimage_masked_psfcat.txt
+
+	
+
+PhotUtils PSF-fit photometry catalog from ZOGY positive difference image (noniterative)
+
+
+
+
+zogy_diffimage_masked_psfcat_finder.txt
+
+	
+
+PhotUtils PSF-fit star-finder catalog from ZOGY positive difference image (noniterative)
+
+
+
+
+zogy_diffimage_masked_psfcat_residual.fits
+
+	
+
+PhotUtils residual image from ZOGY positive difference image (noniterative)
+
+
+
+
+job_config_jid90828.done
+
+	
+
+Indicates metadata from science pipeline ingested into RAPID operations database
+
+
+
+
+postproc_job_config_jid90828.done
+
+	
+
+Indicates metadata from post-processing pipeline ingested into RAPID operations database
+
+
+
+
+sfftdiffimage_masked.fits
+
+	
+
+SFFT positive difference image (when SFFT is not run with the --crossconv flag), with NaNs in zero-coverage pixels
+
+
+
+
+sfftdiffimage_dconv_masked.fits
+
+	
+
+SFFT decorrelated positive difference image (SFFT via --crossconv flag). Akin to ZOGY positive difference image.
+
+
+
+
+sfftdiffimage_cconv_masked.fits
+
+	
+
+SFFT cross-convolved positive difference image (SFFT via --crossconv flag). Akin to ZOGY SCORR image.
+
+
+
+
+sfftdiffimage_masked.txt
+
+	
+
+SourceExtractor catalog from SFFT positive difference image, with extra columns (SUMRAT, PhotUtils-style PSF-fit and real/bogus columns; see RAPID Operations Database)
+
+
+
+
+sfftdiffimage_uncert_masked.fits
+
+	
+
+Uncertainty image for SFFT positive difference image with NaNs in zero-coverage pixels
+
+
+
+
+sfftsoln.fits
+
+	
+
+SFFT matching-kernel solution file
+
+
+
+
+sfftdiffimage_masked_psfcat.txt
+
+	
+
+PhotUtils PSF-fit photometry catalog from SFFT positive difference image (noniterative)
+
+
+
+
+sfftdiffimage_masked_psfcat_finder.txt
+
+	
+
+PhotUtils PSF-fit star-finder catalog from SFFT positive difference image (noniterative)
+
+
+
+
+sfftdiffimage_masked_psfcat_residual.fits
+
+	
+
+PhotUtils residual image from SFFT positive difference image (noniterative)
+
+
+
+
+naive_diffimage_masked.fits
+
+	
+
+Naive output positive difference image with NaNs in zero-coverage pixels
+
+
+
+
+naive_diffimage_masked.txt
+
+	
+
+SourceExtractor catalog from naive positive difference image
+
+
+
+
+naive_masked_psfcat.txt
+
+	
+
+PhotUtils PSF-fit photometry catalog from naive positive difference image (noniterative)
+
+
+
+
+naive_diffimage_uncert_masked.fits
+
+	
+
+Uncertainty image for naive positive difference image with NaNs in zero-coverage pixels
+
+
+
+
+naive_masked_psfcat_finder.txt
+
+	
+
+PhotUtils PSF-fit star-finder catalog from naive positive difference image (noniterative)
+
+
+
+
+naive_masked_psfcat_residual.fits
+
+	
+
+PhotUtils residual image from naive positive difference image (noniterative)
+
+
+
+
+“_negative.fits” and “_negative.txt”
+
+	
+
+Corresponding products for negative difference images
+
+Public Access
+
+To download a RAPID pipeline product, the user must construct a URL, knowing the filename in advance, like the following:
+
+https://rapid-product-files.s3.us-west-2.amazonaws.com/20260520/req412/jid90828/awaicgen_output_mosaic_cov_map.fits
+
+
+For a listing of the latest product files from the Open Universe sims, download the following text file:
+
+rapid-product-files_20260520.txt
+
+For a listing of the latest product files from the rimtimsims, download the following text file:
+
+rapid-product-files_20260813.txt
+
+For a listing of the latest product files from the SOC sims, download the following text file:
+
+rapid-product-files_20260821.txt
+
+A simple Python script can be written to parse the listing and generate wget or curl download commands.
+
+The pipeline log files are also publicly accessible. There is a log file for each science image processed. Here is a template for the log-file URL that corresponds to the above example:
+
+https://rapid-pipeline-logs.s3.us-west-2.amazonaws.com/20260513/req412/rapid_pipeline_job_20260513_jid90828_log.txt
+
+Example Reference-Image FITS Header
+
+This section lists an example reference-image FITS header to expose the user to the various useful metadata contained therein. The keywords near the end of the listing include operations database IDs written to the FITS header by the RAPID post-processing pipeline.
+
+Note that all reference images are scaled to have a fixed MAGZP of 17.0 mag.
+
+Image_file = awaicgen_output_mosaic_image.fits
+Date_time = Fri Feb 27 11:36:07 PST 2026
+
+HDU number = 1
+
+SIMPLE  =                    T / conforms to FITS standard
+BITPIX  =                  -32 / array data type
+NAXIS   =                    2 / number of array dimensions
+NAXIS1  =                 7000
+NAXIS2  =                 7000
+COMMENT   FITS (Flexible Image Transport System) format is defined in 'Astronomy
+COMMENT   and Astrophysics', volume 376, page 359; bibcode: 2001A&A...376..359H
+CRVAL1  =             8.887733 / RA at CRPIX1,CRPIX2, J2000.0 (deg)
+CRVAL2  =           -44.894962 / Dec at CRPIX1,CRPIX2, J2000.0 (deg)
+EQUINOX =               2000.0 / Equinox of WCS, (year)
+CTYPE1  = 'RA---TAN'           / Projection type for axis 1
+CTYPE2  = 'DEC--TAN'           / Projection type for axis 2
+CRPIX1  =          3500.500000 / Axis 1 reference pixel at CRVAL1,CRVAL2
+CRPIX2  =          3500.500000 / Axis 2 reference pixel at CRVAL1,CRVAL2
+CDELT1  =  -0.0000305555549858 / Axis 1 scale at CRPIX1,CRPIX2 (deg/pix)
+CDELT2  =   0.0000305555549858 / Axis 2 scale at CRPIX1,CRPIX2 (deg/pix)
+CROTA2  =             0.000000 / Image twist: +axis2 W of N, J2000.0 (deg)
+BITMASK =                    0 / Fatal bitstring mask template
+HISTORY A generic WISE Astronomical Image Coadder, v5.2
+HISTORY Frank J. Masci, fmasci@caltech.edu
+DATE    = '2026-02-27T17:41:34Z' / file creation date (YYYY-MM-DDThh:mm:ss UT)
+BUNIT   = 'DN/s    '
+FIELD   =              5364185 / Roman sky-tile number
+FID     =                    3 / RAPID-OPS-DB filter number
+FILTER  = 'J129    '
+COV5PERC=             66.54596
+NFRAMES =                   14 / Total number of images coadded
+JDSTART =        2463551.29014 / Obs. JD of earliest image used [days]
+JDEND   =         2463561.3418 / Obs. JD of latest image used [days]
+MAGZP   =                 17.0 / Zero point of reference image [mag]
+INFIL001= 'Roman_TDS_simple_model_J129_57166_16_lite.fits.gz'
+INFIL002= 'Roman_TDS_simple_model_J129_56386_7_lite.fits.gz'
+INFIL003= 'Roman_TDS_simple_model_J129_56396_13_lite.fits.gz'
+INFIL004= 'Roman_TDS_simple_model_J129_57156_3_lite.fits.gz'
+INFIL005= 'Roman_TDS_simple_model_J129_56771_5_lite.fits.gz'
+INFIL006= 'Roman_TDS_simple_model_J129_57161_14_lite.fits.gz'
+INFIL007= 'Roman_TDS_simple_model_J129_56776_10_lite.fits.gz'
+INFIL008= 'Roman_TDS_simple_model_J129_56781_13_lite.fits.gz'
+INFIL009= 'Roman_TDS_simple_model_J129_56781_16_lite.fits.gz'
+INFIL010= 'Roman_TDS_simple_model_J129_56776_11_lite.fits.gz'
+INFIL011= 'Roman_TDS_simple_model_J129_56776_1_lite.fits.gz'
+INFIL012= 'Roman_TDS_simple_model_J129_57161_11_lite.fits.gz'
+INFIL013= 'Roman_TDS_simple_model_J129_56776_2_lite.fits.gz'
+INFIL014= 'Roman_TDS_simple_model_J129_57161_10_lite.fits.gz'
+CHECKSUM= 'RFMKTEJHREJHREJH'   / HDU checksum updated 2026-02-27T17:41:36
+DATASUM = '3996369437'         / data unit checksum updated 2026-02-27T17:41:36
+RFID    =                72284
+S3BUCKN = 'rapid-product-files'
+S3OBJPRF= '20260227/jid90893/'
+RFFILEN = 'awaicgen_output_mosaic_image.fits'
+INFOBITS=                    0
+RFIMVER =                  205
+PPID    =                   15
+END
+
+
+FITS Keyword
+
+	
+
+Definition
+
+
+
+
+RFID
+
+	
+
+Unique RAPID-OPS-DB ID for RefImages table in RAPID operations database
+
+
+
+
+RFIMVER
+
+	
+
+Version number of reference image in record of RefImages table
+
+
+
+
+PPID
+
+	
+
+Unique RAPID-OPS-DB ID for Pipelines table in RAPID operations database
+
+
+
+
+S3BUCKN
+
+	
+
+S3 bucket where reference image is stored
+
+
+
+
+S3OBJPRF
+
+	
+
+S3 object prefix where reference image is stored
+
+
+
+
+RFFILEN
+
+	
+
+Filename of reference image in S3 bucket
+
+
+
+
+INFOBITS
+
+	
+
+Bit-wise flags for special conditions about the reference image (BITnn below); its comment lists the bits set, e.g. infoBits string; bit(s) = 4, 9 (bit(s) = none if no bit is set)
+
+
+
+
+STATUS
+
+	
+
+Overall quality: 1 = usable, 0 = bad (a fatal InfoBit is set)
+
+
+
+
+BITnn
+
+	
+
+Definition of InfoBit nn, with its threshold filled in (bits in use only; see Reference-image InfoBits and status)
+
+
+
+
+BUNIT
+
+	
+
+Reference-image data units [DN/s]
+
+
+
+
+FIELD
+
+	
+
+Roman sky-tile number
+
+
+
+
+FID
+
+	
+
+RAPID-OPS-DB filter number
+
+
+
+
+FILTER
+
+	
+
+Roman filer name
+
+
+
+
+COV5PERC
+
+	
+
+Percentage of reference-image area with coverage depth of at least 5 input images
+
+
+
+
+NFRAMES
+
+	
+
+Total number of input images coadded
+
+
+
+
+JDSTART
+
+	
+
+Observation JD of earliest input image used [days]
+
+
+
+
+JDEND
+
+	
+
+Observation JD of latest input image used [days]
+
+
+
+
+MAGZP
+
+	
+
+Zero point of reference image [mag]
+
+Here is an image-view of the above-mentioned reference image. Note the areas of uneven coverage, including two blue patches representing NaNs (pixels storing not a number).
+
+Analysis of Reference Images
+
+The number of input frames that went into computing a reference image is an important attribute of a reference image. This is listed in the reference-image FITS header, given by FITS keyword NFRAMES, along with the filenames of the particular input images used (INFIL###).
+
+Here is a histogram of the number of input frames for our current set of 1696 reference images:
+
+The quality-assurance metric cov5percent, given by FITS keyword COV5PERC, is an absolute quantifier for the aggregate areal-depth coverage of a reference image at a reference depth of 5, corresponding to a coadd depth of at least 5 input images. It is computed from the reference-image coverage map. It is defined as a percentage of the sum of the limited coverage of all pixels in an image, where the limited coverage is all coverage and any coverage greater than 5 that is reset to 5 for scoring purposes, relative to 5 times the total number of pixels in the image.
+
+Here is a histogram of cov5percent for our current set of 1696 reference images:
+
+Alerts
+
+Warning
+
+The RAPID alert schema are under initial development
+
+The records, parameter names, types, and semantics documented below are a work in progress and may change – including in backward-incompatible ways – without notice. Many parameters are currently stubs that are always serialized as null. Do not build production consumers against this schema yet.
+
+Summary
+
+RAPID produces alerts for source detections on difference images. Each alert is a single Apache Avro packet, assembled and serialized by the alerts package, and consists of the following records:
+
+alert – the top-level record: provenance, the triggering source detection, object history, and image cutouts.
+
+diaSource – the triggering source detection on a difference image, including astrometry, PSF-fit photometry, and fit-quality parameters.
+
+diaForcedSource – forced photometry at the object position
+
+diaObject – the associated astronomical object, aggregated from all of its constituent detections.
+
+ssMatch – a known solar system object predicted near the source: MPC designation, predicted position, separation, and predicted V-band magnitude.
+
+refMatch – a source from the reference-image SExtractor catalog near the detection, delivered as two arrays of 3 (star-classified and galaxy-classified) with its photometry and shape measurements.
+
+nedMatch – a NED (NASA/IPAC Extragalactic Database) object near the detection, with its type and redshift.
+
+lvsMatch – a NED-LVS (Local Volume Sample) galaxy near the detection, with distance, angular size, photometry, star-formation rate, and stellar mass.
+
+Current State of the Alert Schema
+
+The schema is currently produced end-to-end for sources detected on difference images. (see the tables in Alert Packet Contents for per-parameter implementation status)
+
+alert
+
+The alert schema currently contains schema version information, the triggering source detection, previous source detections, persistent object metadata, cross-matches to known solar system objects, the reference-image catalog, NED, and NED-LVS, and cutouts at the source position of the difference, science, and reference images.
+
+Cutouts are currently 129x129 pixels (~14”), but we may increase the size if memory constraints allow.
+
+Every cross-match is delivered as an array of match records containing an identifier, the matched object’s ra and dec, its separation sep [arcsec] and position angle pa [deg, East of North] from the triggering source, followed by catalog-specific fields with their native semantics. Each array is null when the match could not be run, empty when nothing lies within the search radius, or contains the nearest matches, nearest first, capped at 3 (a full array means the neighborhood may extend beyond what is reported). Search radii:
+
+ssMatches: ~7” (the cutout’s inscribed circle)
+
+refStarMatches / refGalaxyMatches: 5”
+
+nedMatches: 10”
+
+lvsMatches: 30”
+
+Before releasing version 1.0, we plan to include:
+
+Forced photometry history (see diaForcedSource)
+
+cross-matches to Gaia.
+
+diaSource
+
+The source schema currently contain:
+
+A source ID from our pipeline
+
+Exposure metadata (MJD, exposure ID, SCA, exposure time, band, …)
+
+The associated object ID
+
+Roman field and HEALPix (order 6 and 9) indices
+
+The processing ID of the difference image
+
+Source centroid position and uncertainties
+
+PSF Photometry on the difference image (at the difference image source centroid)
+
+PSF Fit quality parameters and the PhotUtils fit-flag bitmask
+
+isSSCandidate: whether a known solar system object is predicted within 0.5” of the source (see ssMatch); null when the solar-system association was not run
+
+We plan to include:
+
+Co-add information for the reference image
+
+Forced PSF photometry on the science and reference images at the object’s detected position
+
+Aperture photometry
+
+Shape measurements from SExtractor (currently migrating from photutils)
+
+diaForcedSource
+
+The Forced Photometry schema is currently a stub, but will be populated in version 1.0
+
+We are benchmarking Forced Photometry routines to determine the best algorithm. If we can successfully optimize this, we will be able to deliver FP at alert time, but if not, data will be stored using the first detected object position as the FP anchor.
+
+Each Forced Source object will contain:
+
+The forced photometry ID and object ID
+
+MJD, Exposure ID, SCA number, and band
+
+Measurement position
+
+PSF photometry on difference and science image
+
+diaObject
+
+The object schema is half-populated so far, and is awaiting the implementation of automatic photometry aggregation in the database.
+
+The object schema currently contains:
+
+Object ID
+
+First measured position, mean position
+
+Position uncertainty (std dev of detected positions)
+
+Detection history: number of associated sources, MJD of the first and last detection, and the validity start of the summary (the triggering epoch)
+
+We plan to include:
+
+Mean position
+
+Coverage history
+
+Aggregate photometric statistics on each band (mean, min, max, slopes, and number of measurements)
+
+ssMatch
+
+Known solar system objects predicted near the source by KONA (Known Object Name Association), which propagates the MPC orbit catalog to each exposure’s mid-time.
+
+Contains:
+
+MPC designation, separation, PA
+
+Predicted position at the triggering epoch (mid-exposure time)
+
+Predicted V-band magnitude from the IAU H/G model
+
+refMatch
+
+Sources from the reference image’s mosaic SExtractor catalog, split by CLASS_STAR into refStarMatches and refGalaxyMatches.
+
+Contains:
+
+SExtractor ID number, position, separation, PA
+
+CLASS_STAR
+
+Extraction flags
+
+MAG_AUTO (instrumental; nJy calibration pending)
+
+Elongation
+
+FWHM
+
+Half-light radius & Kron radius
+
+nedMatch
+
+Objects from a local copy of the NED object directory.
+
+Contains:
+
+NED preferred name, position, separation, PA
+
+NED object type
+
+Preferred redshift, uncertainty, flag, and NED redshift code
+
+lvsMatch
+
+Galaxies from NED Local Volume Sample (LVS; Cook et al. 2023), NED’s vetted sample within 1000 Mpc.
+
+Contains:
+
+NED preferred name (in catalog as objid), position, separation and position angle
+
+Redshift, redshift type, and quality flag
+
+Adopted distance and its method
+
+Angular diameter, axis ratio, and galaxy position angle
+
+Foreground reddening
+
+2MASS Ks, WISE W1, and GALEX NUV magnitudes + uncertainties
+
+Star-formation rate and stellar mass + uncertainties
+
+Other cross-matches:
+
+Cross-matches to Gaia are planned, following the same match-record strategy.
+
+Sample Alert Packet
+
+Warning
+
+This sample file is for exploratory purposes only.
+
+Production-level avro files will be schema-less and will require versioning with Confluent schema in order to use. This file’s schema may become out of date from the current alert code.
+
+sample_alert.avro (schema version 00.05).
+
+The sample is a source in a Galactic bulge field of the SOC simulations. ssMatches is empty, as the nearest known object is well outside the search radius. The NED and NED-LVS cross-matches are off, as these are planned to run on extragalactic fields only.
+
+This is a standard Avro object container file with the schema embedded, so it can be read without any RAPID code, e.g.:
+
+import fastavro
+with open("sample_alert.avro", "rb") as f:
+    alert = next(fastavro.reader(f))
+
+
+The cutoutDifference, cutoutScience, and cutoutReference values are FITS files as raw bytes (e.g. astropy.io.fits.open(io.BytesIO(...))).
+
+Alert Packet Contents
+
+The current alert schema version is 00.07. The tables below are generated directly from alerts/param_registry.py, the schema builder, and reflect its state at the time these docs were built. Statuses:
+
+Implemented: The value is populated from the pipeline in produced alerts.
+
+Stub: The field is present in the schema but always serialized as null; the Source column notes what upstream piece is still needed.
+
+Not used: Declared in the registry but currently excluded from the schema and from built alert packets entirely.
+
+alert
+Top-level alert record
+
+18 params: 14 implemented, 4 stub
+
+Parameter
+
+	
+
+Avro type
+
+	
+
+Status
+
+	
+
+Description
+
+	
+
+Source
+
+
+
+
+schemaVersion
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+Version of the alert schema used to serialize this packet
+
+	
+
+param_registry.VERSION (set in produce.py)
+
+
+
+
+pipelineVersion
+
+	
+
+null | string
+
+	
+
+STUB
+
+	
+
+Version of the RAPID pipeline that produced this alert (stub)
+
+	
+
+pipeline build/release identifier (not plumbed through)
+
+
+
+
+diaSourceId
+
+	
+
+long
+
+	
+
+Implemented
+
+	
+
+Identifier for the triggering diaSource
+
+	
+
+produce.assemble_alert()
+
+
+
+
+diaSource
+
+	
+
+diaSource
+
+	
+
+Implemented
+
+	
+
+Triggering source detection
+
+	
+
+produce.assemble_alert()
+
+
+
+
+prvDiaSources
+
+	
+
+null | array<diaSource>
+
+	
+
+Implemented
+
+	
+
+Previous detections of the same object
+
+	
+
+produce.assemble_alert()
+
+
+
+
+diaObject
+
+	
+
+null | diaObject
+
+	
+
+Implemented
+
+	
+
+Summary object record
+
+	
+
+produce.assemble_alert()
+
+
+
+
+prvDiaForcedSources
+
+	
+
+null | array<diaForcedSource>
+
+	
+
+STUB
+
+	
+
+Forced photometry history at the object position
+
+	
+
+forced photometry (products not integrated)
+
+
+
+
+ssMatches
+
+	
+
+null | array<ssMatch>
+
+	
+
+Implemented
+
+	
+
+Nearest known solar system objects (max 3) within the cutout radius (SS_MATCH_RADIUS_ARCSEC, ~7 arcsec) of the triggering source; null if association was not run, empty if none found
+
+	
+
+produce.assemble_alert() via provider.get_ss_matches()
+
+
+
+
+refStarMatches
+
+	
+
+null | array<refMatch>
+
+	
+
+Implemented
+
+	
+
+Nearest star-classified reference-catalog sources (max 3, nearest first) within REF_MATCH_RADIUS_ARCSEC of the triggering source; null if matching was not run (catalog unavailable), empty if none within the radius; a full array (3) means the neighborhood may extend beyond what is reported (crowding)
+
+	
+
+produce.assemble_alert() via provider.get_ref_matches()
+
+
+
+
+refGalaxyMatches
+
+	
+
+null | array<refMatch>
+
+	
+
+Implemented
+
+	
+
+Nearest galaxy-classified reference-catalog sources (max 3, nearest first) within REF_MATCH_RADIUS_ARCSEC of the triggering source; null/empty semantics as refStarMatches
+
+	
+
+produce.assemble_alert() via provider.get_ref_matches()
+
+
+
+
+nedMatches
+
+	
+
+null | array<nedMatch>
+
+	
+
+Implemented
+
+	
+
+Nearest NED candidate host galaxies (max 3, nearest first) within NED_MATCH_RADIUS_ARCSEC of the triggering source; null if matching was not run (disabled, or NED unavailable/unreachable), empty if none within the radius; a full array (3) means the neighborhood may extend beyond what is reported. Restricted to host candidates by providers.select_host_candidates – an unrestricted NED match is ~98% non-galaxy at this depth
+
+	
+
+produce.assemble_alert() via provider.get_ned_matches()
+
+
+
+
+lvsMatches
+
+	
+
+null | array<lvsMatch>
+
+	
+
+Implemented
+
+	
+
+Nearest NED-LVS galaxies (max 3, nearest first) within LVS_MATCH_RADIUS_ARCSEC (30 arcsec) of the triggering source – NED’s vetted local-volume sample (D < 1000 Mpc) with distances, angular diameters, photometry, SFR and stellar mass; null if matching was not run (disabled, or the table unavailable), empty if none within the radius; a full array (3) means the neighborhood may extend beyond what is reported. Joins to nedMatches by prefName
+
+	
+
+produce.assemble_alert() via provider.get_lvs_matches()
+
+
+
+
+gaiaMatches
+
+	
+
+null | array<gaiaMatch>
+
+	
+
+Implemented
+
+	
+
+Nearest Gaia DR3 sources (max 3, nearest first) within GAIA_MATCH_RADIUS_ARCSEC (1 arcsec) of the triggering source, with catalog positions propagated by proper motion to its epoch – a known-star veto and variable/non-single-star tag (Gaia reaches G ~ 21, so most detections match nothing); null if matching was not run (disabled, or the copy unavailable), empty if none within the radius. In the bulge the chance-coincidence rate at 1 arcsec is ~0.3 per detection: cut on sep
+
+	
+
+produce.assemble_alert() via provider.get_gaia_matches()
+
+
+
+
+cutoutDifference
+
+	
+
+null | bytes
+
+	
+
+Implemented
+
+	
+
+FITS cutout of difference image
+
+	
+
+provider get_cutouts()
+
+
+
+
+cutoutScience
+
+	
+
+null | bytes
+
+	
+
+Implemented
+
+	
+
+FITS cutout of science image
+
+	
+
+provider get_cutouts()
+
+
+
+
+cutoutReference
+
+	
+
+null | bytes
+
+	
+
+Implemented
+
+	
+
+FITS cutout of reference image
+
+	
+
+provider get_cutouts()
+
+
+
+
+observation_reason
+
+	
+
+null | string
+
+	
+
+STUB
+
+	
+
+Reason for observation (e.g. survey, ToO)
+
+	
+
+observation metadata (not propagated in pipeline)
+
+
+
+
+target_name
+
+	
+
+null | string
+
+	
+
+STUB
+
+	
+
+Target name if targeted observation
+
+	
+
+observation metadata (not propagated in pipeline)
+
+diaSource
+Individual source detection on a difference image
+
+80 params: 46 implemented, 24 stub, 10 not used
+
+Parameter
+
+	
+
+Avro type
+
+	
+
+Status
+
+	
+
+Description
+
+	
+
+Source
+
+
+
+
+diaSourceId
+
+	
+
+long
+
+	
+
+Implemented
+
+	
+
+Unique identifier for this source detection
+
+	
+
+sources.sid
+
+
+
+
+expId
+
+	
+
+long
+
+	
+
+Implemented
+
+	
+
+RAPID-assigned exposure identifier (pipeline database serial, not a Roman SOC identifier; see observation_id)
+
+	
+
+sources.expid
+
+
+
+
+detector
+
+	
+
+int
+
+	
+
+Implemented
+
+	
+
+Detector (SCA) number
+
+	
+
+sources.sca
+
+
+
+
+diaObjectId
+
+	
+
+long
+
+	
+
+Implemented
+
+	
+
+Associated diaObject identifier
+
+	
+
+merges_<field>.aid
+
+
+
+
+ssObjectId
+
+	
+
+null | long
+
+	
+
+not used
+
+	
+
+Associated solar system object identifier
+
+	
+
+superseded by top-level ssMatches array (MPC designations are strings)
+
+
+
+
+midpointMjd
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Effective mid-observation time (UTC scale) [MJD]
+
+	
+
+sources.mjdobs
+
+
+
+
+timeProcessedMjd
+
+	
+
+null | double
+
+	
+
+Implemented
+
+	
+
+Time alert was processed (UTC scale) [MJD]
+
+	
+
+set at assembly time
+
+
+
+
+exposureTime
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Exposure time [s]
+
+	
+
+exposures.exptime
+
+
+
+
+timeWithdrawnMjd
+
+	
+
+null | double
+
+	
+
+not used
+
+	
+
+Time alert was withdrawn (UTC scale) [MJD]
+
+	
+
+alert-withdrawal mechanism (not designed)
+
+
+
+
+ra
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Right ascension; ICRS [deg]
+
+	
+
+sources.ra
+
+
+
+
+dec
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Declination; ICRS [deg]
+
+	
+
+sources.dec
+
+
+
+
+x
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+x-pixel position on detector [pixels]
+
+	
+
+sources.xfit
+
+
+
+
+y
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+y-pixel position on detector [pixels]
+
+	
+
+sources.yfit
+
+
+
+
+xErr
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in x [pixels]
+
+	
+
+sources.xerr
+
+
+
+
+yErr
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in y [pixels]
+
+	
+
+sources.yerr
+
+
+
+
+raErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in ra [deg]
+
+	
+
+not produced by PSF fit yet
+
+
+
+
+decErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in dec [deg]
+
+	
+
+not produced by PSF fit yet
+
+
+
+
+band
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+Filter band name (F062, F087, F106, F129, F146, F158, F184, F213)
+
+	
+
+filters.filter
+
+
+
+
+psfFlux
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Flux from PSF-fit on difference image [nJy]
+
+	
+
+sources.fluxfit (instrumental; nJy calibration pending)
+
+
+
+
+psfFluxErr
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in psfFlux [nJy]
+
+	
+
+sources.fluxerr
+
+
+
+
+snr
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Signal-to-noise ratio (psfFlux / psfFluxErr)
+
+	
+
+computed: fluxfit / fluxerr
+
+
+
+
+isNegative
+
+	
+
+boolean
+
+	
+
+Implemented
+
+	
+
+true if source is from negative (ref minus sci) subtraction
+
+	
+
+sources.isdiffpos (inverted; renamed per schema spreadsheet)
+
+
+
+
+apFlux
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Aperture flux on difference image (stub) [nJy]
+
+	
+
+aperture photometry (not in DB flow; SExtractor MAG_AUTO in file flow)
+
+
+
+
+apFluxErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in apFlux (stub) [nJy]
+
+	
+
+aperture photometry
+
+
+
+
+scienceFlux
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Forced PSF flux on science image (stub) [nJy]
+
+	
+
+forced photometry (products not integrated)
+
+
+
+
+scienceFluxErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in scienceFlux (stub) [nJy]
+
+	
+
+forced photometry (products not integrated)
+
+
+
+
+refFlux
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Forced PSF flux on reference image (stub) [nJy]
+
+	
+
+forced photometry (products not integrated)
+
+
+
+
+refFluxErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in reference Flux (stub) [nJy]
+
+	
+
+forced photometry (products not integrated)
+
+
+
+
+diffimglimmag
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Expected 5-sigma limiting magnitude of difference image (stub) [mag]
+
+	
+
+difference-image depth estimate (not computed)
+
+
+
+
+psfQfit
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+PSF-fit quality parameter
+
+	
+
+sources.qfit
+
+
+
+
+psfCfit
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+PSF-fit chi parameter
+
+	
+
+sources.cfit
+
+
+
+
+psfRChi2
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Reduced chi-square of PSF fit
+
+	
+
+sources.redchi
+
+
+
+
+psfNdata
+
+	
+
+null | int
+
+	
+
+Implemented
+
+	
+
+Number of pixels used in PSF fit
+
+	
+
+sources.npixfit
+
+
+
+
+sharpness
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+PSF-fit sharpness parameter
+
+	
+
+sources.sharpness
+
+
+
+
+roundness1
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+PSF-fit roundness parameter 1
+
+	
+
+sources.roundness1
+
+
+
+
+roundness2
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+PSF-fit roundness parameter 2
+
+	
+
+sources.roundness2
+
+
+
+
+peak
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Peak pixel value in source stamp [DN]
+
+	
+
+sources.peak
+
+
+
+
+extendedness
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Probability of being extended (stub)
+
+	
+
+star/galaxy classification (not run)
+
+
+
+
+reliability
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Real/bogus score from the RuBR-AT classifier, 0 (bogus) to 1 (real); null when the detection was not scored
+
+	
+
+sources.rb (scored in the science pipeline, [EXTRA_CATALOG_COLS] rb_score)
+
+
+
+
+reliabilityThreshold
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Score at or above which the classifier calls a detection real
+
+	
+
+[ALERTS] rb_threshold (must match threshold.json of the [RUBRAT] model)
+
+
+
+
+reliabilityVersion
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+Identifier of the real/bogus model that produced the score
+
+	
+
+[RUBRAT] s3_prefix, last path component
+
+
+
+
+trailFlux
+
+	
+
+null | float
+
+	
+
+not used
+
+	
+
+Trail-fit flux (stub) [nJy]
+
+	
+
+trailed-source fitting (not run)
+
+
+
+
+trailFluxErr
+
+	
+
+null | float
+
+	
+
+not used
+
+	
+
+Uncertainty in trailFlux (stub) [nJy]
+
+	
+
+trailed-source fitting (not run)
+
+
+
+
+trailLength
+
+	
+
+null | float
+
+	
+
+not used
+
+	
+
+Trail length (stub) [arcsec]
+
+	
+
+trailed-source fitting (not run)
+
+
+
+
+trailAngle
+
+	
+
+null | float
+
+	
+
+not used
+
+	
+
+Trail angle (stub) [deg]
+
+	
+
+trailed-source fitting (not run)
+
+
+
+
+dipoleMeanFlux
+
+	
+
+null | float
+
+	
+
+not used
+
+	
+
+Dipole mean flux (stub) [nJy]
+
+	
+
+dipole analysis (not run)
+
+
+
+
+dipoleFluxErr
+
+	
+
+null | float
+
+	
+
+not used
+
+	
+
+Uncertainty in dipoleMeanFlux (stub) [nJy]
+
+	
+
+dipole analysis (not run)
+
+
+
+
+dipoleLength
+
+	
+
+null | float
+
+	
+
+not used
+
+	
+
+Dipole separation (stub) [arcsec]
+
+	
+
+dipole analysis (not run)
+
+
+
+
+dipoleAngle
+
+	
+
+null | float
+
+	
+
+not used
+
+	
+
+Dipole orientation (stub) [deg]
+
+	
+
+dipole analysis (not run)
+
+
+
+
+ixx
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Adaptive second moment Ixx (stub) [arcsec^2]
+
+	
+
+shape measurement (not in DB flow; SExtractor moments in file flow)
+
+
+
+
+iyy
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Adaptive second moment Iyy (stub) [arcsec^2]
+
+	
+
+shape measurement
+
+
+
+
+ixy
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Adaptive second moment Ixy (stub) [arcsec^2]
+
+	
+
+shape measurement
+
+
+
+
+ixxErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in ixx (stub) [arcsec^2]
+
+	
+
+shape measurement
+
+
+
+
+iyyErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in iyy (stub) [arcsec^2]
+
+	
+
+shape measurement
+
+
+
+
+ixyErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in ixy (stub) [arcsec^2]
+
+	
+
+shape measurement
+
+
+
+
+elong
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Elongation of source: ratio of major to minor axis (stub)
+
+	
+
+shape measurement (SExtractor ELONGATION in file flow)
+
+
+
+
+psfFitFlags
+
+	
+
+long
+
+	
+
+Implemented
+
+	
+
+Bitmask of PhotUtils PSFPhotometry fit-condition flags; bit definitions follow the photutils version used by the pipeline
+
+	
+
+sources.flags (PhotUtils PSFPhotometry bitmask)
+
+
+
+
+pixelFlags_saturated
+
+	
+
+null | boolean
+
+	
+
+STUB
+
+	
+
+Source has saturated pixels (stub)
+
+	
+
+pixel-mask analysis (not run)
+
+
+
+
+pixelFlags_bad
+
+	
+
+null | boolean
+
+	
+
+STUB
+
+	
+
+Source has bad pixels (stub)
+
+	
+
+pixel-mask analysis (not run)
+
+
+
+
+pixelFlags_edge
+
+	
+
+null | boolean
+
+	
+
+STUB
+
+	
+
+Source is near detector edge (stub)
+
+	
+
+pixel-mask analysis (not run)
+
+
+
+
+pixelFlags_cr
+
+	
+
+null | boolean
+
+	
+
+STUB
+
+	
+
+Source has cosmic ray pixels (stub)
+
+	
+
+pixel-mask analysis (not run)
+
+
+
+
+centroid_flag
+
+	
+
+null | boolean
+
+	
+
+Implemented
+
+	
+
+Centroid measurement failed (position outside image, at a fit bound, or non-finite)
+
+	
+
+derived from sources.flags (PhotUtils bits 2|32|512)
+
+
+
+
+apFlux_flag
+
+	
+
+null | boolean
+
+	
+
+STUB
+
+	
+
+Aperture flux measurement failed (stub)
+
+	
+
+may fold into flags bitmask (spreadsheet: 'flags dict?')
+
+
+
+
+psfFlux_flag
+
+	
+
+null | boolean
+
+	
+
+Implemented
+
+	
+
+PSF flux measurement failed (non-positive or non-finite flux, non-convergence, or missing covariance)
+
+	
+
+derived from sources.flags (PhotUtils bits 4|8|16|1024)
+
+
+
+
+scienceFlux_flag
+
+	
+
+null | boolean
+
+	
+
+STUB
+
+	
+
+Science flux measurement failed (stub)
+
+	
+
+may fold into flags bitmask (spreadsheet: 'flags dict?')
+
+
+
+
+refFlux_flag
+
+	
+
+null | boolean
+
+	
+
+STUB
+
+	
+
+Reference flux measurement failed (stub)
+
+	
+
+may fold into flags bitmask (spreadsheet: 'flags dict?')
+
+
+
+
+isSSCandidate
+
+	
+
+null | boolean
+
+	
+
+Implemented
+
+	
+
+Suspected solar system object: a known SS object is predicted within SS_CANDIDATE_SEP_ARCSEC of this source (see ssMatches); null if association was not run for this detection
+
+	
+
+computed: KONA predictions within providers.SS_CANDIDATE_SEP_ARCSEC
+
+
+
+
+field
+
+	
+
+int
+
+	
+
+Implemented
+
+	
+
+Roman field identifier
+
+	
+
+sources.field
+
+
+
+
+hp6
+
+	
+
+int
+
+	
+
+Implemented
+
+	
+
+HEALPix index at nside=64 (order 6)
+
+	
+
+sources.hp6
+
+
+
+
+hp9
+
+	
+
+int
+
+	
+
+Implemented
+
+	
+
+HEALPix index at nside=512 (order 9)
+
+	
+
+sources.hp9
+
+
+
+
+pid
+
+	
+
+long
+
+	
+
+Implemented
+
+	
+
+Processing ID for science image
+
+	
+
+sources.pid
+
+
+
+
+observation_id
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+Roman observation ID: concatenated observation hierarchy including the exposure counter; uniquely identifies the Roman exposure
+
+	
+
+exposures.observation_id
+
+
+
+
+program
+
+	
+
+null | int
+
+	
+
+Implemented
+
+	
+
+Roman program number (negative for simulations)
+
+	
+
+exposures.program_id
+
+
+
+
+plan
+
+	
+
+null | int
+
+	
+
+Implemented
+
+	
+
+Roman execution plan number
+
+	
+
+exposures.execution_plan
+
+
+
+
+pass
+
+	
+
+null | int
+
+	
+
+Implemented
+
+	
+
+Roman pass number
+
+	
+
+exposures.pass
+
+
+
+
+segment
+
+	
+
+null | int
+
+	
+
+Implemented
+
+	
+
+Roman segment number
+
+	
+
+exposures.segment
+
+
+
+
+observation
+
+	
+
+null | int
+
+	
+
+Implemented
+
+	
+
+Roman observation number within the segment
+
+	
+
+exposures.observation
+
+
+
+
+visit
+
+	
+
+null | int
+
+	
+
+Implemented
+
+	
+
+Roman visit number; a visit groups multiple exposures, so this is NOT a per-image identifier – use expId or observation_id for that
+
+	
+
+exposures.visit
+
+
+
+
+exposure
+
+	
+
+null | int
+
+	
+
+Implemented
+
+	
+
+Roman exposure counter within the visit
+
+	
+
+exposures.exposure
+
+
+
+
+survey
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+Survey title of the program (null when the program is not yet in the Surveys table)
+
+	
+
+surveys.program_title via exposures.program_id
+
+diaForcedSource
+Forced photometry measurement at a diaObject position
+
+14 params: 13 implemented, 0 stub, 1 not used
+
+Parameter
+
+	
+
+Avro type
+
+	
+
+Status
+
+	
+
+Description
+
+	
+
+Source
+
+
+
+
+diaForcedSourceId
+
+	
+
+long
+
+	
+
+Implemented
+
+	
+
+Unique identifier for this forced source measurement
+
+	
+
+forced_phot: 63-bit hash of (rid, aid, position used); a re-run at a new position is a new measurement
+
+
+
+
+diaObjectId
+
+	
+
+long
+
+	
+
+Implemented
+
+	
+
+Associated diaObject identifier
+
+	
+
+astroobjects.aid (the position the photometry was forced at)
+
+
+
+
+expId
+
+	
+
+long
+
+	
+
+Implemented
+
+	
+
+RAPID-assigned exposure identifier
+
+	
+
+diffimages.expid of the measured epoch
+
+
+
+
+detector
+
+	
+
+int
+
+	
+
+Implemented
+
+	
+
+Detector (SCA) number
+
+	
+
+diffimages.sca of the measured epoch
+
+
+
+
+ra
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Right ascension of forced measurement position; ICRS [deg]
+
+	
+
+astroobjects.ra0, the object's initial sky position (first detection)
+
+
+
+
+dec
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Declination of forced measurement position; ICRS [deg]
+
+	
+
+astroobjects.dec0, the object's initial sky position (first detection)
+
+
+
+
+band
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+Filter band name
+
+	
+
+filters.filter of the measured epoch
+
+
+
+
+psfFlux
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Forced PSF flux on difference image [nJy]
+
+	
+
+forced_phot.psfphot on the difference image (instrumental; nJy calibration pending)
+
+
+
+
+psfFluxErr
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in psfFlux [nJy]
+
+	
+
+forced_phot.psfphot (instrumental; nJy calibration pending)
+
+
+
+
+scienceFlux
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Forced PSF flux on science image (stub) [nJy]
+
+	
+
+forced_phot.psfphot on the background-subtracted science image (instrumental; nJy calibration pending)
+
+
+
+
+scienceFluxErr
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in scienceFlux (stub) [nJy]
+
+	
+
+forced_phot.psfphot (instrumental; nJy calibration pending)
+
+
+
+
+midpointMjd
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Effective mid-observation time (UTC scale) [MJD]
+
+	
+
+l2files.mjdobs of the measured epoch
+
+
+
+
+timeProcessedMjd
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Time measurement was processed (UTC scale) [MJD]
+
+	
+
+time the chip's forced-photometry run started
+
+
+
+
+timeWithdrawnMjd
+
+	
+
+null | double
+
+	
+
+not used
+
+	
+
+Time measurement was withdrawn (UTC scale) [MJD]
+
+	
+
+alert-withdrawal mechanism (not designed)
+
+diaObject
+Astronomical object derived from DIASources
+
+78 params: 9 implemented, 69 stub
+
+Parameter
+
+	
+
+Avro type
+
+	
+
+Status
+
+	
+
+Description
+
+	
+
+Source
+
+
+
+
+diaObjectId
+
+	
+
+long
+
+	
+
+Implemented
+
+	
+
+Unique identifier for this object
+
+	
+
+astroobjects_<field>.aid
+
+
+
+
+ra0
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+First measured right ascension of object centroid; ICRS [deg]
+
+	
+
+astroobjects_<field>.ra0
+
+
+
+
+dec0
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+First measured declination of object centroid; ICRS [deg]
+
+	
+
+astroobjects_<field>.dec0
+
+
+
+
+meanRa
+
+	
+
+null | double
+
+	
+
+STUB
+
+	
+
+Mean right ascension of object centroid; ICRS [deg]
+
+	
+
+in astroobjects_meta
+
+
+
+
+meanDec
+
+	
+
+null | double
+
+	
+
+STUB
+
+	
+
+Mean declination of object centroid; ICRS [deg]
+
+	
+
+in astroobjects_meta
+
+
+
+
+raSigma
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Standard deviation of associated right ascensions [deg]
+
+	
+
+astroobjectsmeta_<field>.stdevra (null until statistics run)
+
+
+
+
+decSigma
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Standard deviation of associated declinations [deg]
+
+	
+
+astroobjectsmeta_<field>.stdevdec (null until statistics run)
+
+
+
+
+nDiaSources
+
+	
+
+int
+
+	
+
+Implemented
+
+	
+
+Total number of associated DIASources
+
+	
+
+astroobjectsmeta_<field>.nsources, else merges_<field> count
+
+
+
+
+firstDiaSourceMjd
+
+	
+
+null | double
+
+	
+
+Implemented
+
+	
+
+MJD of earliest associated diaSource (UTC scale) [MJD]
+
+	
+
+computed from source history
+
+
+
+
+lastDiaSourceMjd
+
+	
+
+null | double
+
+	
+
+Implemented
+
+	
+
+MJD of latest associated diaSource (UTC scale) [MJD]
+
+	
+
+computed from source history
+
+
+
+
+validityStartMjd
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Start of validity interval for this object summary (UTC scale) [MJD]
+
+	
+
+triggering source mjdobs
+
+
+
+
+ncovhist
+
+	
+
+null | int
+
+	
+
+STUB
+
+	
+
+Number of times the object position fell on an observed image (stub)
+
+	
+
+coverage history (not computed)
+
+
+
+
+firstRefMjd
+
+	
+
+null | double
+
+	
+
+STUB
+
+	
+
+MJD of earliest exposure in the reference image (UTC scale) [MJD] (stub)
+
+	
+
+reference-image metadata (not tracked)
+
+
+
+
+lastRefMjd
+
+	
+
+null | double
+
+	
+
+STUB
+
+	
+
+MJD of latest exposure in the reference image (UTC scale) [MJD] (stub)
+
+	
+
+reference-image metadata (not tracked)
+
+
+
+
+F062PsfFluxMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean PSF flux in F062 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F062PsfFluxMeanErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in F062PsfFluxMean [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F062PsfFluxSigma
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Std dev of PSF flux in F062 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F062PsfFluxNdata
+
+	
+
+null | int
+
+	
+
+STUB
+
+	
+
+Number of F062 measurements
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F062PsfFluxMin
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Minimum PSF flux in F062 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F062PsfFluxMax
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum PSF flux in F062 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F062PsfFluxMaxSlope
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum slope of PSF flux between any two F062 epochs [nJy/day]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F062PsfFluxErrMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean of PSF flux errors in F062 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F087PsfFluxMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean PSF flux in F087 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F087PsfFluxMeanErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in F087PsfFluxMean [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F087PsfFluxSigma
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Std dev of PSF flux in F087 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F087PsfFluxNdata
+
+	
+
+null | int
+
+	
+
+STUB
+
+	
+
+Number of F087 measurements
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F087PsfFluxMin
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Minimum PSF flux in F087 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F087PsfFluxMax
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum PSF flux in F087 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F087PsfFluxMaxSlope
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum slope of PSF flux between any two F087 epochs [nJy/day]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F087PsfFluxErrMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean of PSF flux errors in F087 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F106PsfFluxMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean PSF flux in F106 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F106PsfFluxMeanErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in F106PsfFluxMean [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F106PsfFluxSigma
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Std dev of PSF flux in F106 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F106PsfFluxNdata
+
+	
+
+null | int
+
+	
+
+STUB
+
+	
+
+Number of F106 measurements
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F106PsfFluxMin
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Minimum PSF flux in F106 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F106PsfFluxMax
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum PSF flux in F106 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F106PsfFluxMaxSlope
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum slope of PSF flux between any two F106 epochs [nJy/day]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F106PsfFluxErrMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean of PSF flux errors in F106 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F129PsfFluxMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean PSF flux in F129 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F129PsfFluxMeanErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in F129PsfFluxMean [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F129PsfFluxSigma
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Std dev of PSF flux in F129 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F129PsfFluxNdata
+
+	
+
+null | int
+
+	
+
+STUB
+
+	
+
+Number of F129 measurements
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F129PsfFluxMin
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Minimum PSF flux in F129 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F129PsfFluxMax
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum PSF flux in F129 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F129PsfFluxMaxSlope
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum slope of PSF flux between any two F129 epochs [nJy/day]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F129PsfFluxErrMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean of PSF flux errors in F129 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F146PsfFluxMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean PSF flux in F146 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F146PsfFluxMeanErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in F146PsfFluxMean [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F146PsfFluxSigma
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Std dev of PSF flux in F146 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F146PsfFluxNdata
+
+	
+
+null | int
+
+	
+
+STUB
+
+	
+
+Number of F146 measurements
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F146PsfFluxMin
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Minimum PSF flux in F146 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F146PsfFluxMax
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum PSF flux in F146 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F146PsfFluxMaxSlope
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum slope of PSF flux between any two F146 epochs [nJy/day]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F146PsfFluxErrMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean of PSF flux errors in F146 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F158PsfFluxMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean PSF flux in F158 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F158PsfFluxMeanErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in F158PsfFluxMean [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F158PsfFluxSigma
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Std dev of PSF flux in F158 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F158PsfFluxNdata
+
+	
+
+null | int
+
+	
+
+STUB
+
+	
+
+Number of F158 measurements
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F158PsfFluxMin
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Minimum PSF flux in F158 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F158PsfFluxMax
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum PSF flux in F158 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F158PsfFluxMaxSlope
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum slope of PSF flux between any two F158 epochs [nJy/day]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F158PsfFluxErrMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean of PSF flux errors in F158 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F184PsfFluxMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean PSF flux in F184 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F184PsfFluxMeanErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in F184PsfFluxMean [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F184PsfFluxSigma
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Std dev of PSF flux in F184 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F184PsfFluxNdata
+
+	
+
+null | int
+
+	
+
+STUB
+
+	
+
+Number of F184 measurements
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F184PsfFluxMin
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Minimum PSF flux in F184 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F184PsfFluxMax
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum PSF flux in F184 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F184PsfFluxMaxSlope
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum slope of PSF flux between any two F184 epochs [nJy/day]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F184PsfFluxErrMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean of PSF flux errors in F184 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F213PsfFluxMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean PSF flux in F213 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F213PsfFluxMeanErr
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Uncertainty in F213PsfFluxMean [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F213PsfFluxSigma
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Std dev of PSF flux in F213 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F213PsfFluxNdata
+
+	
+
+null | int
+
+	
+
+STUB
+
+	
+
+Number of F213 measurements
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F213PsfFluxMin
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Minimum PSF flux in F213 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F213PsfFluxMax
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum PSF flux in F213 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F213PsfFluxMaxSlope
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Maximum slope of PSF flux between any two F213 epochs [nJy/day]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+
+
+
+F213PsfFluxErrMean
+
+	
+
+null | float
+
+	
+
+STUB
+
+	
+
+Mean of PSF flux errors in F213 [nJy]
+
+	
+
+per-filter statistics over associated sources; needs nJy flux calibration (see roman_rapid_alerts FILTER_ZP_EFF)
+
+ssMatch
+Known solar system object predicted near the triggering source (stub)
+
+6 params: 6 implemented, 0 stub
+
+Parameter
+
+	
+
+Avro type
+
+	
+
+Status
+
+	
+
+Description
+
+	
+
+Source
+
+
+
+
+designation
+
+	
+
+string
+
+	
+
+Implemented
+
+	
+
+MPC designation of the solar system object
+
+	
+
+computed at assembly from KONA predictions (modules/solarsystem/rapid_kona.py)
+
+
+
+
+ra
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Predicted right ascension of the object at midpointMjd; ICRS [deg]
+
+	
+
+computed at assembly from KONA predictions (modules/solarsystem/rapid_kona.py)
+
+
+
+
+dec
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Predicted declination of the object at midpointMjd; ICRS [deg]
+
+	
+
+computed at assembly from KONA predictions (modules/solarsystem/rapid_kona.py)
+
+
+
+
+sep
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+Angular separation from the triggering source position [arcsec]
+
+	
+
+computed at assembly from KONA predictions (modules/solarsystem/rapid_kona.py)
+
+
+
+
+pa
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+Position angle from the triggering source to the object, East of North [deg]
+
+	
+
+computed at assembly from KONA predictions (modules/solarsystem/rapid_kona.py)
+
+
+
+
+predVMag
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Predicted V-band magnitude from MPC H/G photometric parameters; null when the object has no catalogued H [mag]
+
+	
+
+computed at assembly from KONA predictions (modules/solarsystem/rapid_kona.py)
+
+refMatch
+Reference-image catalog source near the triggering source
+
+13 params: 13 implemented, 0 stub
+
+Parameter
+
+	
+
+Avro type
+
+	
+
+Status
+
+	
+
+Description
+
+	
+
+Source
+
+
+
+
+sourceId
+
+	
+
+string
+
+	
+
+Implemented
+
+	
+
+SExtractor NUMBER of the reference source, unique within this field’s mosaic catalog
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+ra
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Right ascension of the reference source; ICRS [deg]
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+dec
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Declination of the reference source; ICRS [deg]
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+sep
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+Angular separation from the triggering source position [arcsec]
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+pa
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+Position angle from the triggering source to the reference source, East of North [deg]
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+classStar
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+SExtractor CLASS_STAR star/galaxy score (1 = point-like); the star/galaxy array split uses providers.REFCAT_STAR_MIN_CLASS, recorded here so consumers can re-cut
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+flags
+
+	
+
+int
+
+	
+
+Implemented
+
+	
+
+SExtractor extraction FLAGS bitmask of the reference source (2 = blended, 4 = saturated, …)
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+magAuto
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Kron-like automatic-aperture magnitude MAG_AUTO (instrumental; nJy calibration pending); null when the measurement failed [mag]
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+magErrAuto
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in magAuto; null with magAuto [mag]
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+elong
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+SExtractor ELONGATION (major/minor axis ratio)
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+fwhm
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+FWHM assuming a Gaussian core (FWHM_IMAGE) [arcsec]
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+halfLightRadius
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Radius enclosing half of the source flux (FLUX_RADIUS at fraction 0.5); with magAuto, supports size-normalized host separations [arcsec]
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+
+
+
+kronRadius
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Kron aperture scale factor (KRON_RADIUS, dimensionless; multiplies the profile’s A_IMAGE per SExtractor convention)
+
+	
+
+computed at assembly from the reference-image mosaic SExtractor catalog (refimcatalogs cattype=1, located via diffimages.rfid)
+
+nedMatch
+NED candidate host galaxy near the triggering source
+
+9 params: 9 implemented, 0 stub
+
+Parameter
+
+	
+
+Avro type
+
+	
+
+Status
+
+	
+
+Description
+
+	
+
+Source
+
+
+
+
+prefName
+
+	
+
+string
+
+	
+
+Implemented
+
+	
+
+NED preferred object name; the key for any NED lookup (NED has no stable numeric object id in this product)
+
+	
+
+computed at assembly from NED, restricted to candidate host galaxies (providers.select_host_candidates)
+
+
+
+
+ra
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Right ascension of the NED object; ICRS [deg]
+
+	
+
+computed at assembly from NED, restricted to candidate host galaxies (providers.select_host_candidates)
+
+
+
+
+dec
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Declination of the NED object; ICRS [deg]
+
+	
+
+computed at assembly from NED, restricted to candidate host galaxies (providers.select_host_candidates)
+
+
+
+
+sep
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+Angular separation from the triggering source position [arcsec]
+
+	
+
+computed at assembly from NED, restricted to candidate host galaxies (providers.select_host_candidates)
+
+
+
+
+pa
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+Position angle from the triggering source to the NED object, East of North [deg]
+
+	
+
+computed at assembly from NED, restricted to candidate host galaxies (providers.select_host_candidates)
+
+
+
+
+type
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+NED preferred object type (G, GPair, QSO, …); null when NED has not classified the entry.
+
+	
+
+computed at assembly from NED, restricted to candidate host galaxies (providers.select_host_candidates)
+
+
+
+
+z
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+NED preferred redshift; null when NED has none. Frame is as published (assumed heliocentric, not CMB-corrected – NED does not document this); check zFlag before using
+
+	
+
+computed at assembly from NED, restricted to candidate host galaxies (providers.select_host_candidates)
+
+
+
+
+zUnc
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in z; null when NED gives none
+
+	
+
+computed at assembly from NED, restricted to candidate host galaxies (providers.select_host_candidates)
+
+
+
+
+zFlag
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+NED redshift code: technique (S = spectroscopic, P = photometric, M = modelled) + 2-char method + optional ‘?’ (uncertain), e.g. ‘SLS’. Require zFlag[0] == ‘S’ for a secure host redshift; without this z is not interpretable
+
+	
+
+computed at assembly from NED, restricted to candidate host galaxies (providers.select_host_candidates)
+
+lvsMatch
+NED-LVS local-volume galaxy near the triggering source
+
+28 params: 28 implemented, 0 stub
+
+Parameter
+
+	
+
+Avro type
+
+	
+
+Status
+
+	
+
+Description
+
+	
+
+Source
+
+
+
+
+prefName
+
+	
+
+string
+
+	
+
+Implemented
+
+	
+
+NED preferred object name (NED-LVS objname); the same name as nedMatch.prefName, so the two arrays join by it
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+ra
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Right ascension of the galaxy; ICRS [deg]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+dec
+
+	
+
+double
+
+	
+
+Implemented
+
+	
+
+Declination of the galaxy; ICRS [deg]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+sep
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+Angular separation from the triggering source position [arcsec]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+pa
+
+	
+
+float
+
+	
+
+Implemented
+
+	
+
+Position angle from the triggering source to the galaxy, East of North [deg]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+objType
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+NED preferred object type (G, GPair, …)
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+z
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+NED-LVS fiducial redshift, heliocentric; null when none
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+zUnc
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in z; null when unpublished
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+zTech
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+How z was measured: SPEC, PHOT, UNKN, INFD (inferred) or MOD (modelled); the redshift-quality handle
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+zQual
+
+	
+
+boolean
+
+	
+
+Implemented
+
+	
+
+NED-LVS redshift quality flag: True = flagged UNRELIABLE (NED-LVS polarity, kept as published)
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+distMpc
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+The distance NED-LVS adopts for this galaxy [Mpc]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+distMpcUnc
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in distMpc [Mpc]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+distMethod
+
+	
+
+null | string
+
+	
+
+Implemented
+
+	
+
+Which measurement distMpc came from: ‘Redshift’ (from z; 99% of galaxies) or ‘zIndependent’ (a NED-D measurement – Cepheids, TRGB, SNe Ia, …; distMpc is then that value)
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+diam
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Angular major-axis diameter 2a; null when NED-LVS has no fiducial diameter (~19% of galaxies) [arcsec]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+diamBA
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Minor-to-major axis ratio of the diameter ellipse
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+diamPA
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Position angle of the diameter ellipse, East of North [deg]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+diamQual
+
+	
+
+boolean
+
+	
+
+Implemented
+
+	
+
+NED-LVS diameter quality flag: True = flagged HIGHLY UNCERTAIN (NED-LVS polarity, kept as published)
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+ebv
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Foreground Milky Way reddening E(B-V), Schlafly & Finkbeiner 2011 [mag]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+magKs
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+2MASS Ks apparent magnitude, Vega system [mag]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+magKsUnc
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in magKs [mag]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+magW1
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+WISE W1 apparent magnitude, Vega system [mag]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+magW1Unc
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in magW1 [mag]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+magNUV
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+GALEX NUV apparent magnitude, AB system [mag]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+magNUVUnc
+
+	
+
+null | float
+
+	
+
+Implemented
+
+	
+
+Uncertainty in magNUV [mag]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+sfr
+
+	
+
+null | double
+
+	
+
+Implemented
+
+	
+
+Star-formation rate from the FUV+W4 hybrid scaling relation [Msun/yr]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+sfrUnc
+
+	
+
+null | double
+
+	
+
+Implemented
+
+	
+
+Uncertainty in sfr [Msun/yr]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+mStar
+
+	
+
+null | double
+
+	
+
+Implemented
+
+	
+
+Stellar mass from the W1 luminosity scaling relation [Msun]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+
+
+
+mStarUnc
+
+	
+
+null | double
+
+	
+
+Implemented
+
+	
+
+Uncertainty in mStar [Msun]
+
+	
+
+computed at assembly from the local NED-LVS table (providers.match_lvscat)
+
+ Previous
+Next 
+
+© Copyright 2026, Ben Rusholme, Schuyler Van Dyk, Mansi Kasliwal, Lin Yan, Ashish Mahabal, Roberta Paladini, Joe Masiero, Jacob Jencson, Amalia Rivera, Ryan Lau, Emily Everetts, Azalee Bostroem, and Russ Laher. Last updated on Oct 26, 2026.
+
+Built with Sphinx using a theme provided by Read the Docs.

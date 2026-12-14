@@ -1,0 +1,305 @@
+{
+  "passed": true,
+  "document": "E:\\AI PROJECT\\NASA\\ASTRA_Implementation_Architecture.md",
+  "checks": [
+    {
+      "check": "code_fences_balanced",
+      "passed": true,
+      "detail": 50
+    },
+    {
+      "check": "no_drafting_markers",
+      "passed": true,
+      "detail": "SECTION markers absent"
+    },
+    {
+      "check": "sources_block",
+      "passed": true,
+      "detail": "Sources block present"
+    },
+    {
+      "check": "section_1",
+      "passed": true,
+      "detail": "Section 1 required"
+    },
+    {
+      "check": "section_2",
+      "passed": true,
+      "detail": "Section 2 required"
+    },
+    {
+      "check": "section_3",
+      "passed": true,
+      "detail": "Section 3 required"
+    },
+    {
+      "check": "section_4",
+      "passed": true,
+      "detail": "Section 4 required"
+    },
+    {
+      "check": "section_5",
+      "passed": true,
+      "detail": "Section 5 required"
+    },
+    {
+      "check": "section_6",
+      "passed": true,
+      "detail": "Section 6 required"
+    },
+    {
+      "check": "section_7",
+      "passed": true,
+      "detail": "Section 7 required"
+    },
+    {
+      "check": "section_8",
+      "passed": true,
+      "detail": "Section 8 required"
+    },
+    {
+      "check": "section_9",
+      "passed": true,
+      "detail": "Section 9 required"
+    },
+    {
+      "check": "section_10",
+      "passed": true,
+      "detail": "Section 10 required"
+    },
+    {
+      "check": "section_11",
+      "passed": true,
+      "detail": "Section 11 required"
+    },
+    {
+      "check": "section_12",
+      "passed": true,
+      "detail": "Section 12 required"
+    },
+    {
+      "check": "section_13",
+      "passed": true,
+      "detail": "Section 13 required"
+    },
+    {
+      "check": "required_RAPID",
+      "passed": true,
+      "detail": "RAPID"
+    },
+    {
+      "check": "required_Lightkurve",
+      "passed": true,
+      "detail": "Lightkurve"
+    },
+    {
+      "check": "required_PDCSAP_FLUX",
+      "passed": true,
+      "detail": "PDCSAP_FLUX"
+    },
+    {
+      "check": "required_SAP_FLUX",
+      "passed": true,
+      "detail": "SAP_FLUX"
+    },
+    {
+      "check": "required_TIMECORR",
+      "passed": true,
+      "detail": "TIMECORR"
+    },
+    {
+      "check": "required_QUALITY",
+      "passed": true,
+      "detail": "QUALITY"
+    },
+    {
+      "check": "required_BLS",
+      "passed": true,
+      "detail": "BLS"
+    },
+    {
+      "check": "required_TLS",
+      "passed": true,
+      "detail": "TLS"
+    },
+    {
+      "check": "required_TESS-EB",
+      "passed": true,
+      "detail": "TESS-EB"
+    },
+    {
+      "check": "required_NASA Exoplanet Archive",
+      "passed": true,
+      "detail": "NASA Exoplanet Archive"
+    },
+    {
+      "check": "required_ExoFOP",
+      "passed": true,
+      "detail": "ExoFOP"
+    },
+    {
+      "check": "required_MPC",
+      "passed": true,
+      "detail": "MPC"
+    },
+    {
+      "check": "required_oidc: []",
+      "passed": true,
+      "detail": "oidc: []"
+    },
+    {
+      "check": "required_Idempotency-Key",
+      "passed": true,
+      "detail": "Idempotency-Key"
+    },
+    {
+      "check": "required_If-Match",
+      "passed": true,
+      "detail": "If-Match"
+    },
+    {
+      "check": "required_VOEvent",
+      "passed": true,
+      "detail": "VOEvent"
+    },
+    {
+      "check": "required_WCAG 2.1 AA",
+      "passed": true,
+      "detail": "WCAG 2.1 AA"
+    },
+    {
+      "check": "required_/api/v1/mast/search",
+      "passed": true,
+      "detail": "/api/v1/mast/search"
+    },
+    {
+      "check": "required_/api/v1/transits/searches",
+      "passed": true,
+      "detail": "/api/v1/transits/searches"
+    },
+    {
+      "check": "required_/api/v1/review-queue",
+      "passed": true,
+      "detail": "/api/v1/review-queue"
+    },
+    {
+      "check": "required_TransitFormer",
+      "passed": true,
+      "detail": "TransitFormer"
+    },
+    {
+      "check": "required_ConvNeXt-Tiny",
+      "passed": true,
+      "detail": "ConvNeXt-Tiny"
+    },
+    {
+      "check": "required_RealNVP",
+      "passed": true,
+      "detail": "RealNVP"
+    },
+    {
+      "check": "required_Isolation Forest",
+      "passed": true,
+      "detail": "Isolation Forest"
+    },
+    {
+      "check": "mermaid_diagram_count",
+      "passed": true,
+      "detail": 9
+    },
+    {
+      "check": "yaml_block_10",
+      "passed": true,
+      "detail": "valid YAML"
+    },
+    {
+      "check": "json_block_12",
+      "passed": true,
+      "detail": "valid JSON"
+    },
+    {
+      "check": "avro_block_12",
+      "passed": true,
+      "detail": "NormalizedAlert"
+    },
+    {
+      "check": "json_block_13",
+      "passed": true,
+      "detail": "valid JSON"
+    },
+    {
+      "check": "avro_block_13",
+      "passed": true,
+      "detail": "Detection"
+    },
+    {
+      "check": "json_block_15",
+      "passed": true,
+      "detail": "valid JSON"
+    },
+    {
+      "check": "yaml_block_16",
+      "passed": true,
+      "detail": "valid YAML"
+    },
+    {
+      "check": "json_block_19",
+      "passed": true,
+      "detail": "valid JSON"
+    },
+    {
+      "check": "avro_block_19",
+      "passed": true,
+      "detail": "TransitCandidate"
+    },
+    {
+      "check": "json_block_20",
+      "passed": true,
+      "detail": "valid JSON"
+    },
+    {
+      "check": "yaml_block_23",
+      "passed": true,
+      "detail": "valid YAML"
+    },
+    {
+      "check": "openapi_block_23",
+      "passed": true,
+      "detail": "OpenAPI 3.1.0"
+    },
+    {
+      "check": "json_block_24",
+      "passed": true,
+      "detail": "valid JSON"
+    },
+    {
+      "check": "json_blocks_expected",
+      "passed": true,
+      "detail": 6
+    },
+    {
+      "check": "avro_schemas_expected",
+      "passed": true,
+      "detail": 3
+    },
+    {
+      "check": "yaml_blocks_expected",
+      "passed": true,
+      "detail": 3
+    },
+    {
+      "check": "openapi_documents_expected",
+      "passed": true,
+      "detail": 1
+    }
+  ],
+  "summary": {
+    "total": 58,
+    "failed": 0,
+    "json_blocks": 6,
+    "avro_schemas": 3,
+    "yaml_blocks": 3,
+    "openapi_documents": 1,
+    "mermaid_diagrams": 9
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://roman-docs.stsci.edu/roman-instruments/the-wide-field-instrument/observing-with-the-wfi/wfi-quick-reference",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 2,
+      "url": "https://caltech-ipac-rapid.readthedocs.io/en/latest/prod/products.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 3,
+      "url": "https://caltech-ipac-rapid.readthedocs.io/en/latest/archive/archive.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 4,
+      "url": "https://roman-docs.ipac.caltech.edu/rdoxtest/data-handbook/roman-community-data-products-and-software/project-infrastructure-teams-pit-data-products/roman-alerts-promptly-from-image-differencing-rapid-pit",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 5,
+      "url": "https://rubinobservatory.org/for-scientists/data-products/alerts-and-brokers",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 6,
+      "url": "https://rsp.lsst.io/guides/auth/index.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 7,
+      "url": "https://rsp.lsst.io/guides/api/tap.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 8,
+      "url": "https://mast.stsci.edu/api/v0",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 9,
+      "url": "https://auth.mast.stsci.edu/info",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 10,
+      "url": "https://www.ztf.caltech.edu/ztf-alert-stream.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 11,
+      "url": "https://irsa.ipac.caltech.edu/Missions/ztf.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 12,
+      "url": "https://outerspace.stsci.edu/spaces/PANSTARRS/pages/298812239/How+to+retrieve+and+use+PS1+data",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 13,
+      "url": "https://www.cosmos.esa.int/web/gaia-users/archive/writing-queries",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 14,
+      "url": "https://datalab.noirlab.edu/data/legacy-surveys",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 15,
+      "url": "https://datalab.noirlab.edu/docs/manual/UsingAstroDataLab/DataAccessInterfaces/SimpleImageAccessSIA/SimpleImageAccessSIA.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 16,
+      "url": "https://simbad.cds.unistra.fr/simbad/sim-tap",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 17,
+      "url": "https://ned.ipac.caltech.edu/Documents/Guides/Interface/TAP",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 18,
+      "url": "https://docs.minorplanetcenter.net/mpc-ops-docs/apis/get-orb",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 19,
+      "url": "https://www.wis-tns.org/content/tns-getting-started",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 20,
+      "url": "https://ivoa.net/documents/VOEvent",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 21,
+      "url": "https://irsa.ipac.caltech.edu/Missions/2mass.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 22,
+      "url": "https://irsa.ipac.caltech.edu/Missions/wise.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 23,
+      "url": "https://skyserver.sdss.org/dr19/Support/Api",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 24,
+      "url": "https://adsabs.harvard.edu/pdf/1992MNRAS.259..413S",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 25,
+      "url": "https://roman-docs.stsci.edu/roman-community-defined-surveys/high-latitude-time-domain-survey",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 26,
+      "url": "https://mast.stsci.edu/docs",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 27,
+      "url": "https://simbad.cds.unistra.fr",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 28,
+      "url": "https://academic.oup.com/mnras/article/259/3/413/1280684",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 29,
+      "url": "https://gea.esac.esa.int/archive/documentation/GDR4",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 30,
+      "url": "https://gea.esac.esa.int/archive/documentation/GDR4/Gaia_archive/chap_datamodel/sec_dm_main_source_catalogue/ssec_dm_gaia_source.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 31,
+      "url": "https://irsa.ipac.caltech.edu/docs/program_interface/TAP.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 32,
+      "url": "https://datalab.noirlab.edu/docs/manual/UsingAstroDataLab/DataAccessInterfaces/CatalogDataAccessTAPSCS/CatalogDataAccessTAPSCS.html?highlight=tap",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 33,
+      "url": "https://ned.ipac.caltech.edu/Documents/Guides/Interface/QueryAuto",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 34,
+      "url": "https://www.w3.org/TR/WCAG21",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 35,
+      "url": "https://aladin.u-strasbg.fr/AladinLite",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 36,
+      "url": "https://docs.lightkurve.org/tutorials/3-science-examples/exoplanets-identifying-transiting-planet-signals.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 37,
+      "url": "https://docs.lightkurve.org/reference/api/lightkurve.LightCurve.to_periodogram.html?highlight=to_periodogram",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 38,
+      "url": "https://lightkurve.github.io/lightkurve/reference/api/lightkurve.TessTargetPixelFile.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 39,
+      "url": "https://docs.astropy.org/projects/astroquery/en/stable/mast/mast_obsquery.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 40,
+      "url": "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 41,
+      "url": "https://archive.stsci.edu/hlsp/tess-ebs",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 42,
+      "url": "https://exofop.ipac.caltech.edu/tess/bulk_upload_files_inst.php",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 43,
+      "url": "https://exofop.ipac.caltech.edu/tess/help.php",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 44,
+      "url": "https://exofop.ipac.caltech.edu/tess/script_upload_help.php",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 45,
+      "url": "https://transitleastsquares.readthedocs.io/_/downloads/en/latest/pdf",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 46,
+      "url": "https://lightkurve.github.io/lightkurve/reference/api/lightkurve.search_lightcurve.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 47,
+      "url": "https://lightkurve.github.io/lightkurve/tutorials/3-science-examples/exoplanets-identifying-transiting-planet-signals.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    },
+    {
+      "id": 48,
+      "url": "https://lightkurve.github.io/lightkurve/reference/api/lightkurve.LightCurve.to_periodogram.html",
+      "title": "",
+      "accessed": "2026-12-14"
+    }
+  ]
+}

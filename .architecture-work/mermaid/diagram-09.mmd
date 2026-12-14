@@ -1,0 +1,27 @@
+flowchart TD
+  LOGIN[OIDC SSO and MFA] --> ROLE{Role and science scope}
+  ROLE --> DASH[Dashboard and health]
+  ROLE --> MAST[MAST search]
+  DASH --> LIST[Candidate list and saved search]
+  MAST --> PRODUCTS[Select LC TPF DV products]
+  PRODUCTS --> DOWNLOAD[Cloud-first download or MAST fallback]
+  DOWNLOAD --> GRID[Configure BLS TLS and preprocessing]
+  GRID --> JOB[Transit job progress and result]
+  JOB --> TRANSIT[Transit candidate detail]
+  LIST --> DETAIL{Candidate kind}
+  DETAIL --> EXTRA[Extragalactic detail]
+  DETAIL --> TRANSIT
+  EXTRA --> REVIEW[Review queue]
+  TRANSIT --> REVIEW
+  REVIEW --> DECIDE{Current evidence and role?}
+  DECIDE -->|Reject or follow-up| STATE[Committed state and toast]
+  DECIDE -->|Confirm| REPORT[Discovery report draft]
+  DECIDE -->|Stale| REREVIEW[Show new evidence and re-review]
+  REREVIEW --> REVIEW
+  REPORT --> PREVIEW[JSON VOEvent PDF preview]
+  PREVIEW --> SIGN[PI signs exact package hash]
+  SIGN --> SUBMIT[Registry verify submit and reconcile]
+  SUBMIT --> AUDIT[Immutable receipt and audit entry]
+  STATE --> AUDIT
+  DASH --> ADMIN[Admin config models sources users]
+  ADMIN --> AUDIT

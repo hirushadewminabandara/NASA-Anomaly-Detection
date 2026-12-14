@@ -1,0 +1,26 @@
+stateDiagram-v2
+  [*] --> INGESTED
+  INGESTED --> ENRICHING
+  ENRICHING --> AUTO_CLOSED_KNOWN: known posterior at least 0.995
+  ENRICHING --> ARTIFACT_CLOSED: artifact policy passed
+  ENRICHING --> INCOMPLETE_EVIDENCE: query, coverage, or screening incomplete
+  ENRICHING --> PENDING_REVIEW: eligible and human gate ON
+  ENRICHING --> CONFIRMED_UNIDENTIFIED: eligible and approved autonomous policy
+  INCOMPLETE_EVIDENCE --> ENRICHING: dependency recovered or new evidence
+  PENDING_REVIEW --> IN_REVIEW: active lease
+  IN_REVIEW --> PENDING_REVIEW: lease expired
+  IN_REVIEW --> NEEDS_REREVIEW: evidence hash changed or stale offline action
+  NEEDS_REREVIEW --> IN_REVIEW: current evidence accepted
+  IN_REVIEW --> REJECTED: reviewer rejects
+  IN_REVIEW --> NEEDS_FOLLOWUP: reviewer requests data
+  IN_REVIEW --> CONFIRMED_UNIDENTIFIED: reviewer confirms
+  NEEDS_FOLLOWUP --> ENRICHING: follow-up evidence arrives
+  CONFIRMED_UNIDENTIFIED --> REPORT_DRAFT
+  REPORT_DRAFT --> APPROVED: PI signs package hash
+  APPROVED --> SUBMITTING
+  SUBMITTING --> ACKNOWLEDGED: authoritative receipt
+  SUBMITTING --> FAILED: definitive failure
+  SUBMITTING --> UNKNOWN: ambiguous response; reconcile first
+  FAILED --> APPROVED: corrected package and renewed approval
+  UNKNOWN --> ACKNOWLEDGED: receipt found
+  UNKNOWN --> APPROVED: proven not submitted; retry approved

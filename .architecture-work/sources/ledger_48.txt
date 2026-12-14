@@ -1,0 +1,50 @@
+Skip to main content
+
+Lightkurve
+
+API
+LightCurve
+lightkurve.LightCurve.to_periodogram
+lightkurve.LightCurve.to_periodogram
+LightCurve.to_periodogram(method='lombscargle', **kwargs)
+[source]
+
+Converts the light curve to a Periodogram power spectrum object.
+
+This method will call either LombScarglePeriodogram.from_lightcurve() or BoxLeastSquaresPeriodogram.from_lightcurve(), which in turn wrap astropy’s LombScargle and BoxLeastSquares.
+
+Optional keywords accepted if method='lombscargle' are: minimum_frequency, maximum_frequency, minimum_period, maximum_period, frequency, period, nterms, nyquist_factor, oversample_factor, freq_unit, normalization, ls_method.
+
+Optional keywords accepted if method='bls' are minimum_period, maximum_period, period, frequency_factor, duration.
+
+Parameters:
+method
+{‘lombscargle’, ‘boxleastsquares’, ‘ls’, ‘bls’}
+
+Use the Lomb Scargle or Box Least Squares (BLS) method to extract the power spectrum. Defaults to 'lombscargle'. 'ls' and 'bls' are shorthands for 'lombscargle' and 'boxleastsquares'.
+
+kwargs
+dict
+
+Keyword arguments passed to either LombScarglePeriodogram or BoxLeastSquaresPeriodogram.
+
+Returns:
+PeriodogramPeriodogram object
+
+The power spectrum object extracted from the light curve.
+
+Previous
+
+lightkurve.LightCurve.to_pandas
+
+Next
+
+lightkurve.LightCurve.to_seismology
+
+© Copyright Lightkurve developers.
+
+
+Created using Sphinx 8.2.3.
+
+
+Built with the PyData Sphinx Theme 0.17.1.

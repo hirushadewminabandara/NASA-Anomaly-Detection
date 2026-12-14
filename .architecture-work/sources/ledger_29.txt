@@ -1,0 +1,1328 @@
+skip to main content
+→ EUROPEAN SPACE AGENCY
+ABOUT ESAC
+gaia data release 4 documentation
+
+Show Contents
+
+I Introduction to Gaia Data Release 4
+Gaia Data Release 4
+Documentation release 1.0
+European Space Agency (ESA)
+and
+Gaia Data Processing and Analysis Consortium (DPAC)
+(November 30, 2026)
+EXECUTIVE SUMMARY
+
+The fourth Gaia data release, Gaia DR4, represents a major milestone for the Gaia mission. It is the release corresponding to the nominal five year mission and the first release to contain all data products that were originally foreseen to be published. This is in contrast to previous releases which were intended to be partial releases, based on shorter observation time spans and featuring an incomplete set of data products. With the release of all the time series data (astrometry, photometry, BP/RP and RVS spectra) as well as image data, Gaia DR4 is a significant qualitative expansion in the richness of the Gaia data products and their range of applicability.
+
+In the following a summary of Gaia DR4 is provided as well as an overview of how the data release documentation is structured, including pointers to auxiliary data, software tools, and known issues.
+
+Data release overview 
+
+Gaia DR4 is based on the data collected during the nominal phase of the Gaia mission, which lasted from July 25 2014 to July 16 2019, and data collected during the first six months of the extended mission phase, up to January 20 2020. Gaia DR4 is substantially different from previous releases in a number of ways:
+
+• 
+
+Data products are provided for all sources that were processed for Gaia DR4, amounting to some 
+2.8
+ billion sources, where in previous releases only the most reliably identified sources were retained for publication.
+
+• 
+
+As a consequence the main source tables have been reorganized as follows:
+
+– 
+
+The gaia_source table in Gaia DR4 contains a high-quality subset of about 2 billion sources that are considered to have both high-quality astrometry and photometry, with a subset of 85 million sources also having a valid radial velocity. Basic astrophysical parameters are listed for about one billion sources and classifications (star, galaxy, quasar) are provided for 1.6 billion sources. With respect to previous data releases, the parameters in this table are now consolidated from several different processing modules such that the best-suited model has been applied for a given source (e.g., a binary-star model instead of the default single-star model). This requires matching sources treated in different pipelines and deciding on the ‘best’ parameter value to include in gaia_source. This process, called source and parameter consolidation, is summarized in Gaia Collaboration et al. (2026b) and further details can be found in Section 18.3.
+
+– 
+
+Source-level summaries of the basic observational data collected by Gaia (astrometry, integrated photometry, and radial velocity) for all 
+2.8
+ billion sources can be found in the following tables: all_source_astrometry contains astrometric results mostly from the core astrometry pipeline; all_source_photometry contains results for all sources exclusively from the core photometry pipeline; all_source_rvs contains results for all sources exclusively from the core spectroscopy pipeline; and all_source_flags compiles a selection of flags for each source published in the Gaia DR4 catalogue.
+
+• 
+
+Results on the astrophysical characterization of sources (such as non-single star or variable star characterization), derived from the outputs of the astrometric, photometric, and spectroscopic processing pipelines, can be found in the many additional tables listed in Table 18.19.
+
+• 
+
+Gaia DR4 provides for all sources the lower level data such as the individual observations underlying the source-level catalogue parameters. Concretely this means time series data in the form of epoch astrometry, epoch photometry (light curves), epoch radial velocities, epoch BP/RP spectra, and epoch RVS spectra, as well as epoch images which provide the CCD sample level data from which the astrometry and 
+𝐺
+-band photometry are derived.
+
+• 
+
+At some 426 TB, the volume of data in Gaia DR4 is much larger than for previous releases.
+
+A listing of all the tables in the archive together with row counts can be found in Table 18.19.
+
+The data collected between 25 July 2014 and 20 January 2020 – during the first 66 months of the extended Gaia mission – have been processed by the Gaia Data Processing and Analysis Consortium (DPAC), resulting in Gaia DR4. A summary of the release properties is provided in Gaia Collaboration et al. (2026b). The overall scientific validation of the data is described in Fabricius (2026). Background information on the Gaia mission and the spacecraft can be found in Gaia Collaboration et al. (2016b), with a more detailed presentation of the Radial Velocity Spectrometer (RVS) in Cropper et al. (2018). Over its operational lifetime the Gaia spacecraft and payload were subject to particle radiation from the sun and cosmic rays as well as impacts from micrometeoroids. The radiation environment at L2 over the full lifetime of Gaia spacecraft operations and the consequences for the focal plane CCDs are described in Crowley et al. (2026). A more specific investigation into the CCD serial register charge transfer inefficient effects is provided in Pagani et al. (2026). In addition, Gaia DR4 is accompanied by dedicated papers, all part of a Special Issue of A&A, that describe the processing and validation of the various data products.
+
+The core astrometric processing is described in Hernandez et al. (2026), including a detailed description of the epoch astrometry and epoch image data. The determination of source locations on the sky ultimately relies on a precise location of source images in the CCD pixel space for which a precise PSF/LSF model is required. The updates to this model for Gaia DR4 are described in Rowell et al. (2026). The reference epoch for Gaia DR4 is J2017.5= JD 2457 936.875 (TCB) = 2017 July 2, 09:00:00 (TCB). The main astrometric pipeline is complemented by specialized astrometric processing of crowded fields described in Gaia collaboration et al. (2026); astrometry derived from faint sources detected in the surroundings of main catalogue sources through stacking the individual images as described in Harrison et al. (2026b); and astrometry for very brightest stars in the sky (Delgado et al. 2026). The Gaia DR4 celestial reference frame is presented in Gaia Collaboration et al. (2026h). Parallaxes in Gaia DR4 are not free from systematic errors and a recipe to correct the parallax zero-point variations is presented by Lindegren et al. (2026). The variation of the basic angle between the lines of sight of the Gaia telescopes can lead to parallax zero-point variations. The processing of data from the basic angle monitoring device is described (Mora et al. 2026), while an independent processing of these data is described in (Riva 2026). Three papers described advanced applications of the Gaia DR4 astrometry and are also intended to provide guidance to users who wish to pursue similar investigations in the area of the detection of very low frequency gravitational waves (Gaia Collaboration et al. 2026e) and light bending by the Sun (Gaia Collaboration and Klioner 2026) and planets in the solar system (Gaia Collaboration et al. 2026i).
+
+The integrated light photometric processing (
+𝐺
+, 
+𝐺
+BP
+, 
+𝐺
+RP
+) is described in Evans et al. (2026) and the processing of the low resolution spectrophotometry is described in De Angeli et al. (2026). More details on the BP/RP spectrophotometric processing are provided in Busso et al. (2026) (pre-processing), Montegriffo et al. (2026) (external photometric calibration, including the 
+𝐺
+/
+𝐺
+BP
+/
+𝐺
+RP
+ passbands), and Bellazzini et al. (2026) (calculation of synthetic photometry from the BP/RP spectra).
+
+The processing of the RVS spectra and the resulting data products are described in Sartoretti et al. (2026) and the validation of the radial velocities is presented in Katz (2026). More specific papers on the spectroscopic processing describe the handling of emission line spectra (Frémat et al. 2026) and double lined spectra (Damerdji 2026a), the validation the line broadening parameters (Royer 2026), the handling of spectroscopic binaries (Damerdji 2026a), and the handling of blended spectra (Seabroke et al. 2026). The production of the time series RVS spectra and radial velocities is presented in Blomme et al. (2026) and informative statistics for these time series (as well as the line broadening parameter and 
+𝐺
+RVS
+ time series) are described in Lobel et al. (2026). The paper by Snaith et al. (2026) describes the automated detection of radial velocity outliers and how this can be used to create samples of sources with reliable radial velocities.
+
+The astrometric, (spectro-)photometric, and spectroscopic data products above form the input from which the sources in the Gaia DR4 catalogue can be characterized astrophysically. An extensive effort was done to identify non-single stars (NSS), ranging from stars with substellar or exoplanet companions, to stars orbiting massive dark companions such as neutron stars or black holes. The generic astrometric processing of unresolved NSS is described in Arenou (2026), while the treatment of resolved binaries is given in Dsilva et al. (2026). The astrometric NSS processing focused on substellar companions and exoplanets is described in Sahlmann et al. (2026). The processing of exoplanet astrometric orbits with radial velocity constraints is described in Pinamonti and Sozzetti (2026). Exoplanets are also found through transits detected in the Gaia light curves and this is described in Binnenfeld et al. (2026). The processing of spectroscopic binaries is summarized in Damerdji (2026b), while Bashi et al. (2026) describe the spectroscopic characterization of astrometric binaries through an analysis of RVS spectra. The identification of eclipsing binaries is described in Holl et al. (2026) and the astrophysical modelling of these systems is summarized in Siopis (2026). A search for compact companions through ellipsoidal modulations is described in Pawlak et al. (2026).
+
+The Gaia DR4 catalogue of solar system objects (SSO) features several improvements with respect to the Focused Product Release (Gaia Collaboration et al. 2023d), including a doubling of the number of asteroids with detected satellites. The improvements are described in Gaia Collaboration et al. (2026q). New in Gaia DR4 are the unsupervised classification of small solar system bodies based on the expanded set of reflectance spectra (Galluccio and Delbo 2026), and the determination of physical properties of SSOs from the 
+𝐺
+, 
+𝐺
+BP
+, and 
+𝐺
+RP
+ light curves (Cellino et al. 2026).
+
+The variable star content of Gaia DR4 represents the largest all-sky set of classified variable stars to date, with 27 million stars grouped into 36 variability types (Eyer et al. 2026). In total some 281 million stars are identified as variable in the general variability detection processing step described in Gavras et al. (2026). The variability aspects of Gaia DR4 are described in further detail in Chornay et al. (2026) (supervised classification of variable stars), Huijse et al. (2026) (unsupervised classification of 100 million stars), Carnerero et al. (2026) (variability of active galactic nuclei), Clementini et al. (2026) (RR Lyrae variables), Ripepi et al. (2026) (Cepheid variables), Monti et al. (2026) (machine learning applied to RR Lyrae to improve the completeness of the Gaia DR4 sample), Pawlak et al. (2026) (compact companions from ellipsoidal modulations), Holl et al. (2026) and Siopis (2026) (eclipsing binaries), Binnenfeld et al. (2026) (exoplanet transits), Mowlavi et al. (2026) (long period variables), Wyrzykowski et al. (2026) (micro-lensing from photometry and astrometry, including lens masses), Leccia et al. (2026) (pre-main sequence oscillators), Distefano et al. (2026b) (variability in solar like stars from rotational modulation, magnetic activity cycles, and flares), Audard et al. (2026) (young stellar objects), and Merc et al. (2026) (symbiotic stars). Chaudet (2026) provides a comparison of different period-search algorithms.
+
+The astrophysical parameter contents of Gaia DR4 cover a much larger sample of order one billion sources and feature expanded chemical abundance data, now listing stellar atmospheric abundances for 20 chemical species. An overview of the astrophysical parameter pipeline is given in Creevey et al. (2026a) and the validation of the results is described in Heiter (2026). The discrete source classification is described in Jamal et al. (2026), while the astrophysical parameter pipeline for RVS spectra is described in Palicio et al. (2026a) (stellar parameters and abundances) and Frémat et al. (2026) (emission line stars). The derivation of luminosities, masses, and ages for stars is described in Creevey et al. (2026b). The derivation of astrophysical parameters of pre-main stars and the validation of the results are summarized in Lanzafame et al. (2026) and Lanzafame (2026). The astrophysical parameterization of sources is largely based on the modelling of Gaia data from synthetic spectra. The synthetic spectral libraries used in the astrophysical parameter pipeline are described in Korn et al. (2026).
+
+The extragalactic content of Gaia DR4 is summarized in the tables qso_candidates and galaxy_candidates which integrate the results from various extragalactic processing modules, including source classification and characterization. The QSO table flags which sources are part of Gaia-CRF4 (Gaia Collaboration et al. 2026h). More detailed information on the surface brightness profiles of galaxies is provided in additional tables Ducourant et al. (2026a). In addition Gaia DR4 contains an expanded catalogue of lensed QSOs as described in Galluccio et al. (2026).
+
+Several specialized data products appear in Gaia DR4, including the astrometry and photometry for sources in crowded fields (Gaia collaboration et al. 2026) and the astrometry of very bright stars (Delgado et al. 2026). The immediate environment of main catalogue sources was examined for the presence of faint neighbouring sources, which can lead to improved astrometry for the main source and astrometric and photometric characterization of the neighbouring sources. This source environment analysis process is described in Harrison et al. (2023) and Harrison et al. (2026b). The stacking of the epoch images for the source environment analysis led to the detection of diffuse light around 7 million sources at 
+𝐺
+<
+13
+ which may indicate the presence of extended structures around stars, such as disks or circumstellar envelopes. The corresponding processing and data product is described in Harrison et al. (2026a).
+
+The overall validation of Gaia DR4 is summarized in Fabricius (2026) together with important guidance on some of the limitations of the released data products.
+
+As with previous releases Gaia DR4 is accompanied by a set of performance verification papers that are intended to demonstrate the scientific quality of the release as well as provide extra guidance for users. These papers will also appear in the A&A special issue mentioned above and are summarized in Section 24.
+
+Data from Gaia DR4, as well as from Gaia DR1, Gaia DR2, Gaia EDR3, and Gaia DR3, can be retrieved from the Gaia ESA Archive (GEA), which is accessible here. The archive also provides various tutorials on data access and data queries plus an integrated data model (i.e., description of the various fields in the data tables). In addition, Luri et al. (2018) provide concrete advice on how to deal with Gaia astrometry, with recommendations on how best to estimate distances from parallaxes. The Gaia archive features a visualisation service which can be used for quick initial explorations of the entire Gaia DR4 data set. Finally, Gaia DR4 contains the (intended) pointing of the Gaia telescopes as a function of time (commanded_scan_law table) and simulated Gaia catalogues (gum_qso, gum_mw, gum_galaxy, and gaia_source_simulation tables).
+
+Gaia DR4 consists mostly of data which are not easily stored in standard tabular form. Instead, these products are hosted by a dedicated service designed to handle massive data requests that is accessible via the IVOA DataLink protocol. How to discover and access these products in Gaia DR4 is described in de Bruijne et al. (2026), while the details of the data model corresponding to the DataLink data products are given in Chapter 25. Table 1 provides an overview of available DataLink data products, many of which appear for the first time Gaia DR4.
+
+Gaia Data Release documentation 
+
+The Gaia DR4 documentation describes the processing and validation performed by the Gaia Data Processing and Analysis Consortium (DPAC) to transform the raw observations taken by the Gaia spacecraft into scientific data products, published as the Gaia DR4 catalogue in the Gaia Archive. It is a combination of the data release documentation, the data release data model, the data release papers, the public DPAC documents, and the Gaia Cosmos data release webpages on auxiliary data, software tools and known issues. These resources are complementary to one another and together make up the Gaia DR4 documentation.
+
+The main entry point for the documentation can be found here, with a dedicated page summarizing the Gaia DR4 documentation. For each data release, information on how to cite and acknowledge the work performed by Gaia DPAC is provided. There is information available on the data licence and on the DOI for the Gaia catalogues.
+
+Data release documentation
+
+The core of the documentation is contained in the extensive 2500+ pages ‘data release documentation (HTML/PDF)’. It is important to realize that essential information on the specific processing of the various data products is contained in the 
+∼
+60
+ processing papers, and that these processing papers are complementary to the data release documentation.
+
+Data release data model
+
+The data release data model describes in detail the various data sets contained in the data release catalogue. It gives an overview of all tables with details on what is contained in each column of each table. The data model is described in a Chapter 25 of the data release documentation.
+
+Data release papers
+
+All papers discussing specifically Gaia Data Release 4 and the preparatory work that took place in the Gaia Data Processing and Analysis Consortium to prepare the data products are published on this page..
+
+The summary of the Gaia DR4 catalogue is contained in the paper ‘Gaia Data Release 4: Content and properties’. It gives an extensive overview of the contents and quality of the data release, and points to the various other resources and papers.
+
+The data release processing papers focus on a specific type of processing and complement the information in the respective chapter of the data release documentation (HTML/PDF).
+
+Next to the summary paper and the processing papers, a third category of papers is published which demonstrate the scientific quality of the data through examples and give an overview of the potential of the data release. These papers are referred to as performance verification papers. The data sets linked to these papers are published as a separate group in the Gaia DR4 catalogue.
+
+Public DPAC documents
+
+While Gaia DPAC is preparing the data release, internal DPAC documents are written to share knowledge across the various teams in the consortium. Some of these documents contain valuable information for the Gaia scientific user community, and when approved by DPAC, can be made public so that they can be referenced from the Gaia data release documentation or Gaia data release papers. A set of such published DPAC documents can be found here. It is good to remember that these documents were written with a DPAC audience in mind and that they can contain some jargon, as well as references to documents that are not publicly accessible.
+
+Gaia Cosmos data release webpages
+
+Finally, the documentation is complemented with the Gaia Cosmos data release webpages. From the data release overview page, one can find the links to the pages with additional information: Gaia DR4 auxiliary data, Gaia DR4 software tools and Gaia DR4 known issues.
+
+The Gaia DR4 auxiliary data pages contain small data sets that were used for processing/ training models/ computations/ etc. The data sets are data release specific. Examples of such auxiliary data are the Gaia spacecraft ephemeris file, the Gaia event log, the solar analogue spectrum from solar system object processing, training set for predicting ultra-cool dwarf effective temperatures, passbands, etc.
+
+Auxiliary data not specific to Gaia DR4 but applicable to the full mission and all data releases are published on this page. This page contains data such as Gaia’s scanning law for the full operational mission period, data on cosmic rays, etc. as well as links to the auxiliary data pages for the specific data releases.
+
+The Gaia DR4 software tools pages contain links to code and software prepared by the Gaia DPAC teams to more easily access certain data and/or make corrections as discussed in the respective papers/ data release documentation. Examples are the bolometric correction tool, Gaia event log explorer, the GravLens XP spectra tool, BINARYS, PyGaia, non-single star tools, Gaia Magic Duck data analysis tool, etc.
+
+The software tools not specific to Gaia DR4 but applicable to the full mission and all data releases are published on this page.. This page contains tools such as Gaia Sky, ESAsky, Gaia community tools, as well as links to the software tools pages for the specific data releases.
+
+Finally, the Gaia DR4 known issues page contains a list of issues found with the data release (either data or documentation) which could not be fixed in time in the data processing/ could not be tracked on time in the data release paper or documentation/ or are very important to make the community aware of. At the publication of the Gaia DR4 catalogue, this page will contain a set of known issues, but over the years while the community uses the data, new issues might be found and will also be published on this page. This page is thus evolving also after the data release date.
+
+For interested readers, also a series of in-depth data release stories is published describing the contents and the quality of the Gaia DR4 catalogue.
+
+For convenience the Gaia DR4 web pages with supplementary sets of information are listed here:
+
+• 
+
+Auxiliary data
+
+• 
+
+Software tools to facilitate the use of Gaia DR4.
+
+• 
+
+Any issues with the Gaia DR4 contents known at the time of the release or arising after the publication of the release will be listed on the ‘known issues’ pages.
+
+Summary of miscellaneous links:
+
+• 
+
+Gaia archive (data access);
+
+• 
+
+Gaia DR4 Datamodel description (table and field descriptions);
+
+• 
+
+Gaia mission home page (news, images, publications, outreach material, etc.);
+
+• 
+
+Gaia tools (various tools related to Gaia or Gaia data products);
+
+• 
+
+Gaia DR4 data processing and science verification papers;
+
+• 
+
+Gaia help desk;
+
+• 
+
+Gaia Frequently asked questions;
+
+• 
+
+Gaia DR4 credit and citation instructions;
+
+• 
+
+Online version of Gaia DR4 documentation;
+
+• 
+
+Pdf version of Gaia DR4 documentation;
+
+• 
+
+Gaia acronym list;
+
+Table 1: Summary of all the DataLink products available in the Gaia DR4 archive. For an extensive description of these data products and their contents see Chapter 25.
+Data product name	Short description
+Time series astrometry
+epoch_astrometry	
+
+Individual astrometric measurements
+
+
+bright_source_epoch_astrometry	
+
+Individual astrometric measurements for the brightest stars
+
+
+crowded_field_epoch_astrometry	
+
+Individual astrometric measurements for crowded field sources
+
+
+Time series images
+epoch_image	
+
+Electronically de-biased and astrometrically calibrated image data from the SM and AF CCDs
+
+
+crowded_field_image	
+
+Electronically de-biased and astrometrically calibrated crowded-field images
+
+
+Time series photometry
+epoch_photometry	
+
+Photometric time series at FoV level in 
+𝐺
+, 
+𝐺
+BP
+, and 
+𝐺
+RP
+
+
+epoch_photometry_ccd	
+
+Photometric time series at CCD level in 
+𝐺
+ for SM and AF
+
+
+crowded_field_epoch_photometry	
+
+𝐺
+-band light curves for crowded field sources
+
+
+Time series radial velocity, spectral line broadening, 
+𝐺
+RVS
+
+rvs_epoch_parameters_double	
+
+Epoch radial velocity, spectral line broadening, 
+𝐺
+RVS
+, and data quality indicators for double-lined RVS spectra
+
+
+rvs_epoch_parameters_single	
+
+Epoch radial velocity, spectral line broadening, 
+𝐺
+RVS
+, and data quality indicators for single-lined RVS spectra
+
+
+Time series spectra
+xp_epoch_spectrum	
+
+Epoch BP and RP spectra for non-SSO sources
+
+
+sso_xp_epoch_spectrum	
+
+Epoch BP and RP spectra for SSO sources
+
+
+rvs_epoch_spectrum	
+
+RVS spectra combined at the transit level
+
+
+Mean spectra
+rvs_mean_spectrum	
+
+Mean RVS spectrum
+
+
+xp_continuous_mean_spectrum	
+
+Mean BP and RP spectra in continuous representation
+
+
+grav_lens_xp_mean_spectrum	
+
+Internally-calibrated mean BP and RP spectra of lensed QSO components
+
+
+Processing flags
+xp_epoch_crowding	
+
+Transit level crowding information for BP and RP
+
+
+nss_epoch_flags	
+
+Flags indicating which observations were used for the non-single stars processing
+
+
+vari_epoch_flags	
+
+Flags indicating which observations were used for the variable source processing
+
+
+Other
+mcmc_samples_gsp_phot	
+
+MCMC samples for the posterior probability distribution of all parameters derived with GSP-Phot
+
+
+residual_image	
+
+Reconstructed 2-dimensional image with central point source removed for sources at 
+𝐺
+<
+13
+
+Contents
+I Introduction to Gaia Data Release 4
+1 Introduction
+1.1 The Gaia mission
+1.1.1 Introduction and overview
+1.1.2 Mission history and science case
+1.1.3 The spacecraft
+1.1.4 Concepts of the scanning law
+1.1.5 ESA ground segment
+1.2 The Gaia data processing and analysis consortium
+1.2.1 Introduction
+1.2.2 Organigramme and funding
+1.2.3 Overview of the data processing and tools
+1.3 Spacecraft and ground-segment status applicable to Gaia Data Release 4
+1.3.1 Time coverage
+1.3.2 Operational scanning law
+1.3.3 Operational ground segment status
+1.3.4 Spacecraft status
+1.3.5 Focal-plane status
+1.3.6 Science ground segment status
+II Gaia data processing
+2 Simulated data
+2.1 Introduction
+2.2 Universe Model
+2.2.1 Generalities
+2.2.2 Stars in the Galaxy
+2.2.3 Simulation of binary and multiple objects
+2.2.4 Variability
+2.2.5 Spectral libraries
+2.2.6 Extinction model
+2.2.7 Extragalactic content
+2.3 The Gaia Object Generator
+2.3.1 GOG Error models
+2.4 Simulation known issues
+3 Pre-processing
+3.1 Introduction
+3.1.1 Overview
+3.2 Properties of the input data
+3.2.1 Overview
+3.2.2 The raw science telemetry data
+3.2.3 The Attitude Star Catalogue (ASC)
+3.2.4 The working source catalogue
+3.3 Calibration models
+3.3.1 Overview
+3.3.2 CCD bias and non-uniformity
+3.3.3 CCD health, charge injection and release
+3.3.4 Low-resolution background
+3.3.5 Point and Line Spread Function models
+3.3.6 Extended Point Spread Function model
+3.3.7 Astrometric Detection and Image Parameter determination
+3.4 Processing steps
+3.4.1 Overview
+3.4.2 Daily and cyclic processing
+3.4.3 Raw data reconstruction
+3.4.4 Basic angle variation determination
+3.4.5 On-ground attitude reconstruction and geometric calibration
+3.4.6 Barycentric radial velocity correction (BVC)
+3.4.7 CCD bias and non-uniformity
+3.4.8 CCD health, charge injections and release
+3.4.9 CCD sample masking and flagging
+3.4.10 Low-resolution background
+3.4.11 Point and Line Spread Functions
+3.4.12 Extended Point Spread Function
+3.4.13 Astrometric Detection and Image Parameters determination
+3.4.14 Spectro-Photometric Image Parameters determination
+3.4.15 Cross-match processing
+3.4.16 Spurious source identification
+3.5 Quality assessment and validation
+3.5.1 Overview
+3.5.2 Monitoring of daily pre-processing
+3.5.3 Known issues in daily pre-processing
+3.5.4 Monitoring of cyclic pre-processing
+3.5.5 Verification and known issues in cyclic pre-processing
+4 Astrometric data
+4.1 Introduction
+4.1.1 Overview of the public astrometric data products
+4.1.2 Overview of the astrometric core processing
+4.1.3 Conventions, notations, nomenclature, and definitions
+4.1.4 Reference systems and physical time scales
+4.1.5 Standard model of stellar motion
+4.1.6 Acceleration model of stellar motion
+4.1.7 Error model: GoF statistics, weighting and outlier elimination
+4.1.8 Relativistic model
+4.1.9 Physical and technical time scale
+4.1.10 Transformations of astrometric data and error propagation
+4.1.11 Fundamental constants
+4.2 Properties of the external input data
+4.2.1 Solar-system data and planetary ephemerides
+4.2.2 Ground Based Optical Tracking (GBOT)
+4.2.3 The Gaia orbit
+4.2.4 BAM data
+4.3 Calibration models
+4.3.1 Overview
+4.3.2 Geometric instrument model
+4.3.3 Global parameters; spin-related distortion models
+4.3.4 Attitude model
+4.3.5 Pseudo-colours in source update
+4.4 Processing steps and astrometric solutions
+4.4.1 AGIS pre-processing
+4.4.2 Primary-source processing (AGIS)
+4.4.3 Secondary-source processing
+4.4.4 AGIS post-processing
+4.4.5 AGIS-internal iteration strategy and convergence
+4.4.6 AGIS-PhotPipe-IDU loop processing
+4.4.7 Aligning the Gaia reference frame
+4.4.8 Constructing the official Gaia Celestial Reference Frame 4 (Gaia CRF4)
+4.4.9 Acceleration solutions
+4.5 Astrometric epoch data
+4.5.1 Epoch astrometry
+4.5.2 Epoch images
+4.5.3 All onboard detections
+4.6 Results: Astrometric properties of Gaia DR4
+4.6.1 Overview of the data
+4.6.2 Formal uncertainties
+4.6.3 Systematic errors
+4.6.4 Angular resolution
+4.6.5 Possible filtering for higher-quality subsets
+5 Photometric data
+5.1 Introduction
+5.1.1 Photometric and Spectroscopic Reference System
+5.1.2 Properties of the input data
+5.2 Pre-processing
+5.3 BP/RP spectroscopic processing
+5.3.1 Crowding treatment
+5.3.2 Background calibration
+5.3.3 Geometric calibration
+5.3.4 Epoch spectra
+5.3.5 Internal calibration
+5.3.6 BP/RP spectra external calibration
+5.4 Photometric processing
+5.4.1 Calibration
+5.4.2 Photometric external calibration
+5.5 Photometric systems
+5.5.1 Photometric relationships with other photometric systems
+5.6 SpectroPhotometric Standard Stars
+5.6.1 Passband Validation Library
+5.7 Gaia synthetic photometry
+5.8 Gaia Photometric Science Alerts
+5.8.1 Introduction
+5.8.2 Data flow: from transits to alerts
+5.8.3 Computing arrangements
+6 Spectroscopic data
+6.1 Introduction
+6.1.1 Mean data products in Gaia DR4
+6.1.2 Epoch data products in Gaia DR4
+6.1.3 Overview of the spectroscopic processing
+6.2 Properties of the input data
+6.2.1 Input data from the upstream processing
+6.2.2 Initial calibration models
+6.2.3 Auxiliary data
+6.3 Calibration models
+6.3.1 Bias and bias non-uniformity
+6.3.2 CCD cosmetics
+6.3.3 Wavelength calibration
+6.3.4 Line Spread Function (LSF)
+6.3.5 
+𝐺
+RVS
+ Zero Point
+6.4 Processing steps
+6.4.1 SourceInit
+6.4.2 EpochInit
+6.4.3 Scatter Calibration
+6.4.4 Calibration
+6.4.5 FullExtraction
+6.4.6 STAMTA
+6.4.7 Combine template
+6.4.8 Single-transit analysis: the epoch data
+6.4.9 Multi-transit analysis: the mean data
+6.5 Quality assessment and validation
+6.5.1 Verification
+6.5.2 Validation and Post-processing
+7 SEAPipe
+7.1 Summary
+8 Diffuse light imaging
+8.1 Summary
+9 Crowded-field image analysis
+9.1 Introduction
+9.2 Summary of crowded-field data products
+9.3 Properties of the input data
+9.3.1 Source detection
+9.3.2 Cross-match
+9.3.3 Bounding polygons
+9.3.4 Source filter
+9.3.5 Astrometric pipeline
+9.3.6 Photometric pipeline
+9.3.7 Source consolidation
+9.3.8 Coverage
+9.3.9 Image calibration
+9.4 Processing steps
+9.4.1 Source detection
+9.4.2 Cross-match
+9.4.3 Bounding polygons
+9.4.4 Source filter
+9.4.5 Astrometric pipeline
+9.4.6 Photometric pipeline
+9.4.7 Source consolidation
+9.4.8 Image calibration
+9.4.9 Coverage
+9.5 Data products and quality assessment
+9.5.1 Overview
+9.5.2 Astrometric and photometric data
+9.5.3 Epoch astrometry
+9.5.4 Epoch photometry
+9.5.5 Coverage maps
+9.5.6 Calibrated images and metadata
+9.5.7 Comparison with external data
+9.6 Conclusions
+10 Very bright sources
+10.1 Introduction
+10.2 VO sync data
+10.2.1 Description
+10.2.2 Observations
+10.2.3 Dataset
+10.2.4 Known issues
+10.3 VO sync pipeline
+10.3.1 Overview
+10.3.2 Dataflow
+10.3.3 Quality assessment
+10.4 Astrometric processing
+10.4.1 Overview
+10.4.2 Pre-processing
+10.4.3 Astrometry
+10.4.4 Post-processing
+10.5 Data products
+10.5.1 Overview
+10.5.2 AGIS solution
+10.5.3 Cross-match
+10.5.4 Epoch astrometry data
+10.6 Quality assessment and validation
+10.7 VO sync lookup table
+III Gaia data analysis
+11 Non-single stars
+11.1 Introduction
+11.1.1 Overview
+11.1.2 Break-down of source numbers per model type
+11.1.3 Pre-processing
+11.2 Astrometric binaries
+11.2.1 Overview
+11.2.2 Properties of the input list
+11.2.3 Processing steps
+11.2.4 Astrometric models
+11.2.5 Quality assessment and validation
+11.3 Alternative astrometric orbit processing
+11.3.1 Overview
+11.3.2 Properties of the input data
+11.3.3 Models
+11.3.4 Processing steps
+11.3.5 Solution filtering procedure
+11.3.6 Quality assessment and validation
+11.4 Resolved binaries
+11.4.1 Introduction
+11.4.2 Astrometric models
+11.4.3 Processing steps
+11.4.4 Quality assessment
+11.4.5 Verification
+11.4.6 Validation
+11.4.7 A summary of all published resolved-pair auxiliary quantities
+11.4.8 Known issues and shortcomings
+11.5 Orbital solutions from spectroscopy: Single-lined channel
+11.5.1 Introduction
+11.5.2 Properties of the input data
+11.5.3 Time series cleaning
+11.5.4 Linear algebra tools
+11.5.5 The periodogram
+11.5.6 Underlying orbital models
+11.5.7 Processing steps
+11.5.8 Quality assessment and verification
+11.6 Orbital solutions from spectroscopy: Double-lined channel
+11.6.1 Introduction
+11.6.2 Properties of the input data
+11.6.3 Time series cleaning
+11.6.4 Linear algebra tools
+11.6.5 The periodogram
+11.6.6 Underlying orbital models
+11.6.7 Processing steps
+11.6.8 Quality assessment and validation
+11.6.9 External validation of the SB2 class
+11.7 Eclipsing binaries
+11.7.1 Overview
+11.7.2 Properties of the input data
+11.7.3 Physical model
+11.7.4 Solver
+11.7.5 Processing steps
+11.7.6 Solutions with combined photometric and radial-velocity data
+11.7.7 Known issues
+11.7.8 Validation
+11.8 Combined solutions and post-treatment
+11.8.1 Introduction
+11.8.2 Properties of the input data
+11.8.3 Processing steps
+11.8.4 Quality assessment and validation
+11.8.5 Uncombined solutions
+11.8.6 General caveats
+11.9 NSS masses
+11.9.1 Introduction
+11.9.2 Primary mass computation
+11.9.3 Processing steps
+11.9.4 Quality assessment and verification
+12 Solar System Objects
+12.1 SSO data in Gaia DR4
+12.1.1 Introduction
+12.1.2 Main changes to previous data releases
+12.2 Catalogue content
+12.2.1 Object selection
+12.2.2 Known asteroids
+12.2.3 Natural satellites
+12.2.4 Comets
+12.2.5 Unmatched objects
+12.3 Processing steps
+12.3.1 Identification of objects
+12.3.2 Signal processing at CCD level
+12.3.3 Astrometric processing
+12.3.4 Error model for astrometry
+12.3.5 Photometry processing
+12.3.6 Error model for photometry
+12.3.7 Shapes and rotation states
+12.3.8 Spectrophotometry processing
+12.3.9 Error model for spectrophotometry
+12.3.10 Taxonomic classification
+12.3.11 Heliocentric orbits
+12.4 Quality assessment and validation
+12.4.1 Quality control of centroid fitting
+12.4.2 Quality control of astrometry
+12.4.3 Validation of photometry
+12.4.4 Validation of spectrophotometry
+12.4.5 Validation of taxonomy
+12.4.6 Validation of orbits
+13 Surface brightness profiles of extragalactic sources
+13.1 Introduction
+13.2 Lists of sources
+13.2.1 Galaxies:
+13.2.2 Quasars:
+13.3 Input data treatment
+13.3.1 Flux correction and filtering
+13.3.2 Filtering on angular coverage
+13.3.3 Treatment of AF windows
+13.3.4 Treatment of SM windows
+13.4 Surface brightness profile fitting
+13.4.1 Light profile models
+13.4.2 Pre-selections of quasars to be analysed
+13.4.3 Profile fitting
+13.5 Post-processing and flagging
+13.5.1 Galaxies
+13.5.2 Quasars
+13.6 Data products
+13.6.1 Galaxies
+13.6.2 Quasars
+14 The environment of quasars and search for gravitational lenses
+14.1 Introduction
+14.2 Lists of sources
+14.3 Search of surrounding of quasars
+14.3.1 Clustering
+14.3.2 Flags
+14.4 Spectral analysis
+14.4.1 Mean spectra
+14.4.2 Comparison of spectra
+14.4.3 Flags
+14.5 Data products
+15 Variability
+15.1 Introduction
+15.1.1 Overview
+15.1.2 Data products in Gaia DR4
+15.2 Global processing
+15.2.1 Introduction
+15.2.2 Properties of the input data
+15.2.3 Processing steps
+15.2.4 Quality assessment and validation
+15.3 General variability detection
+15.3.1 Introduction
+15.3.2 Properties of the input data
+15.3.3 Calibration models
+15.3.4 Processing steps
+15.3.5 Quality assessment and validation
+15.4 General classification
+15.4.1 Introduction
+15.4.2 Properties of the input data
+15.4.3 Calibration models
+15.4.4 Processing steps
+15.4.5 Quality assessment and validation
+15.5 Unsupervised representation learning
+15.5.1 Introduction
+15.5.2 Properties of the input data
+15.5.3 Calibration models
+15.5.4 Processing steps
+15.5.5 Quality assessment and validation
+15.6 Active galactic nuclei
+15.6.1 Introduction
+15.6.2 Properties of the input data
+15.6.3 Processing steps
+15.6.4 Quality assessment and validation
+15.7 Cepheids
+15.7.1 Introduction
+15.7.2 Properties of the input data
+15.7.3 Calibration models
+15.7.4 Processing steps
+15.7.5 Quality assessment and validation
+15.8 Compact companions
+15.8.1 Introduction
+15.8.2 Properties of the input data
+15.8.3 Processing steps
+15.8.4 Quality assessment and validation
+15.9 Eclipsing binaries
+15.9.1 Introduction
+15.9.2 Properties of the input data
+15.9.3 Calibration models
+15.9.4 Processing steps
+15.9.5 Quality assessment and validation
+15.10 Long period variables
+15.10.1 Introduction
+15.10.2 Properties of the input data
+15.10.3 Calibration models
+15.10.4 Processing steps
+15.10.5 Quality assessment and validation
+15.11 Microlensing
+15.11.1 Introduction
+15.11.2 Properties of the input data
+15.11.3 Calibration models
+15.11.4 Processing steps
+15.11.5 Quality assessment and validation
+15.12 Planetary transits
+15.12.1 Introduction
+15.12.2 Properties of the input data
+15.12.3 Calibration models
+15.12.4 Processing steps
+15.12.5 Quality assessment and validation
+15.13 Pre-main sequence oscillation stars
+15.13.1 Introduction
+15.13.2 Properties of the input data
+15.13.3 Processing steps
+15.13.4 Final selection and validation
+15.14 RR Lyrae stars
+15.14.1 Introduction
+15.14.2 Properties of the input data
+15.14.3 Calibration models
+15.14.4 Processing steps
+15.14.5 Quality assessment and validation
+15.15 Short-timescale variables
+15.15.1 Introduction
+15.15.2 Properties of the input data
+15.15.3 Calibration models
+15.15.4 Processing steps
+15.15.5 Quality assessment and validation
+15.16 Solar-like rotational modulation
+15.16.1 Introduction
+15.16.2 Properties of the input data
+15.16.3 Calibration models
+15.16.4 Processing steps
+15.16.5 Validation
+15.17 Solar-like flares
+15.17.1 Introduction
+15.17.2 Properties of the input data
+15.17.3 Calibration models
+15.17.4 Processing steps
+15.17.5 Validation
+15.18 Young Stellar Objects
+15.18.1 Introduction
+15.18.2 Properties of the input data
+15.18.3 Calibration models
+15.18.4 Processing steps
+15.18.5 Quality assessment and validation
+15.19 Spurious Signal
+15.19.1 Introduction
+15.19.2 Properties of the input data
+15.19.3 Calibration models
+15.19.4 Processing steps
+15.19.5 Quality assessment and validation
+16 Astrophysical parameters
+16.1 Introduction
+16.1.1 What are astrophysical parameters
+16.1.2 How are astrophysical parameters produced
+16.1.3 Where do I find astrophysical parameters in the Gaia archive
+16.1.4 How do I use them
+16.1.5 Completeness and selection function for astrophysical parameters
+16.2 Properties of the input data and models
+16.2.1 Use of astrometric data in Apsis
+16.2.2 Use of photometric data in Apsis
+16.2.3 Use of BP and RP spectra in Apsis
+16.2.4 Use of RVS spectra in Apsis
+16.2.5 Auxiliary Models
+16.3 Apsis modules
+16.3.1 SMSgen
+16.3.2 DSC
+16.3.3 GSP-Phot
+16.3.4 GSP-Spec
+16.3.5 FLAME
+16.3.6 ESP-ELS
+16.3.7 ESP-HS
+16.3.8 ESP-CS
+16.3.9 ESP-UCD
+16.3.10 UGC
+16.3.11 QSOC
+16.3.12 TGE
+16.3.13 UCA
+16.3.14 OA
+16.3.15 DIB-Spec
+16.4 Results and Quality Assessment
+16.4.1 Quality assessment and validation
+16.4.2 Astrophysical parameters in gaia_source
+16.4.3 Products in the ap_xp and ap_xp_supp tables
+16.4.4 Products in the ap_rvs table
+16.4.5 Products in the ap_hot table
+16.4.6 Products in the ap_emission table
+16.4.7 Products in the ap_class and ap_class_ir tables
+16.4.8 Products in the ap_xp_epoch and ap_rvs_epoch tables
+16.4.9 Products in the ap_chem table
+16.4.10 Products concerning the interstellar medium
+16.4.11 Products in the UCA and OA tables
+16.4.12 Products in the extragalactic tables
+16.4.13 Validation of Apsis products across modules
+17 Integrated extragalactic tables
+17.1 Introduction
+17.2 Content of the qso_candidates table
+17.2.1 Processing modules contributing to the table
+17.2.2 Source selection
+17.2.3 Accountability
+17.3 Content of the galaxy_candidates table
+17.3.1 Processing modules contributing to the table
+17.3.2 Source selection
+17.3.3 Accountability
+17.4 Characteristics of the extragalactic tables
+17.4.1 Source overlap statistics
+17.4.2 Sky distribution of source counts
+17.4.3 Source attribute distribution
+17.4.4 Class overlap statistics
+17.4.5 Redshifts
+17.4.6 Sources with stellar parameters
+17.4.7 Sources in common between the two extragalactic tables
+17.5 Recommendations for the exploitation of the extragalactic tables
+17.5.1 Quasar candidates table
+17.5.2 Galaxy candidates table
+17.6 ADQL queries to select sources eligible from a specific module
+IV Gaia catalogue
+18 Consolidation
+18.1 Introduction
+18.1.1 Overview
+18.2 Data integration
+18.2.1 Data accountability
+18.3 Source consolidation in the Gaia DR4 catalogue
+18.3.1 Motivation and approach
+18.3.2 Data accountability
+18.3.3 Global cross-match table
+18.4 Parameter consolidation for gaia_source
+18.4.1 Motivation and approach
+18.4.2 Known issues and limitations in gaia_source
+18.5 Filtering and ingestion in the Gaia Archive
+18.5.1 Data preparation architecture
+18.5.2 Data filtering
+18.5.3 Data partitioning
+18.5.4 Dataset file format
+18.5.5 Counts per table
+19 Validation
+19.1 Introduction
+19.2 General validation methods
+19.2.1 Catalogue statistics
+19.2.2 Internal consistency
+19.2.3 Comparing with models
+19.2.4 Comparing with external data
+19.2.5 Statistical tools
+19.2.6 Variability
+19.2.7 Clusters as validation tools
+19.2.8 Solar system objects
+19.3 GaiaSource and AllSourceFlags
+19.3.1 gaia_source
+19.3.2 all_source_flags
+19.4 AGIS astrometry
+19.4.1 all_source_astrometry
+19.4.2 frame_rotator_source
+19.4.3 gaia_crf4
+19.4.4 epoch_astrometry
+19.4.5 epoch_image
+19.5 Very bright sources
+19.5.1 bright_source_astrometry
+19.5.2 bright_source_epoch_astrometry
+19.6 Crowded fields
+19.6.1 crowded_field_source
+19.6.2 crowded_field_epoch_astrometry
+19.6.3 crowded_field_epoch_photometry
+19.6.4 crowded_field_coverage_map
+19.6.5 crowded_field_image
+19.6.6 crowded_field_image_summary
+19.7 Double and multiple stars
+19.7.1 nss_multiple_orbits
+19.7.2 nss_two_body_orbit
+19.8 Source environment
+19.8.1 gaia_source_environment
+19.8.2 residual_image
+19.9 Photometry
+19.9.1 all_source_photometry
+19.9.2 synthetic_photometry_gspc
+19.9.3 epoch_photometry
+19.9.4 epoch_photometry_ccd
+19.9.5 science_alerts
+19.10 XP spectra
+19.10.1 xp_continuous_mean_spectrum
+19.10.2 xp_epoch_crowding
+19.10.3 xp_epoch_spectrum
+19.10.4 xp_summary
+19.11 Radial velocity
+19.11.1 all_source_rvs
+19.11.2 rvs_epoch_parameters_single
+19.11.3 rvs_epoch_parameters_double
+19.11.4 rvs_transit_description
+19.12 Radial velocity spectra
+19.12.1 rvs_mean_spectrum
+19.12.2 rvs_epoch_spectrum
+19.13 Solar system objects
+19.13.1 sso_source
+19.13.2 sso_alerts
+19.13.3 sso_observation
+19.13.4 sso_xp_epoch_spectrum
+19.13.5 sso_reflectance_spectrum
+19.14 Extended objects
+19.14.1 galaxy_candidates
+19.14.2 galaxy_morphology_input_list
+19.14.3 qso_candidates
+19.14.4 qso_morphology_input_list
+19.15 Gravitational lenses
+19.15.1 grav_lens_input_list
+19.15.2 grav_lens_component
+19.15.3 grav_lens_combination
+19.15.4 grav_lens_observation
+19.15.5 grav_lens_outlier
+19.15.6 grav_lens_xp_mean_spectrum
+19.15.7 grav_lens_redshift
+19.16 Variable sources
+19.16.1 vari_agn
+19.16.2 vari_cepheid
+19.16.3 vari_classifier_feature
+19.16.4 vari_classifier_result
+19.16.5 vari_compact_companion
+19.16.6 vari_eclipsing_binary
+19.16.7 vari_epoch_flags
+19.16.8 vari_flaring_star
+19.16.9 vari_gvd_classifier_feature
+19.16.10 vari_long_period_variable
+19.16.11 vari_microlensing
+19.16.12 vari_planetary_transit
+19.16.13 vari_pms_oscillator
+19.16.14 vari_rad_vel_statistics
+19.16.15 vari_rotation_modulation
+19.16.16 vari_rrlyrae
+19.16.17 vari_short_timescale
+19.16.18 vari_summary
+19.16.19 vari_unsupervised
+19.16.20 vari_yso
+19.16.21 spurious_signal
+19.17 Astrophysical parameters
+19.17.1 ap_xp
+19.17.2 ap_xp_supp
+19.17.3 ap_xp_epoch
+19.17.4 ap_chem
+19.17.5 ap_emission
+19.17.6 ap_hot
+19.17.7 ap_rvs
+19.17.8 ap_rvs_epoch
+19.17.9 mcmc_samples_gsp_phot
+19.18 Source classification
+19.18.1 ap_class
+19.18.2 ap_class_ir
+19.18.3 uca_neuron_information
+19.18.4 uca_neuron_xp_spectra
+19.18.5 oa_neuron_information
+19.18.6 oa_neuron_xp_spectra
+19.18.7 training_sources_dsc
+19.18.8 training_sources_uca_oa
+19.19 Interstellar medium
+19.19.1 interstellar_medium_params
+19.19.2 interstellar_medium_spectra
+19.19.3 total_galactic_extinction_map
+19.19.4 total_galactic_extinction_map_opt
+19.20 Gaia selection function
+19.20.1 commanded_scan_law table
+19.20.2 onboard_detection_af_xp table
+19.20.3 onboard_detection_rvs table
+19.20.4 gaia_gap table
+19.21 Gaia simulations
+19.22 Auxiliary tables
+19.22.1 bam_observation
+19.22.2 gbot_observation
+19.22.3 all_source_match
+19.22.4 crowded_field_source_environment_match
+19.22.5 dr3_neighbourhood
+20 Cross-match with external catalogues
+21 Cross-match with Gaia DR3
+21.1 Motivation
+21.2 Table generation
+21.3 Quick inspection
+21.4 ADQL query: Gaia DR3 neighbourhood table generation
+22 Catalogue statistics and plots
+22.1 Catalogue statistics
+22.1.1 gaia_source and all_source_flags
+22.1.2 AGIS astrometry
+22.1.3 Very bright stars
+22.1.4 Crowded fields
+22.1.5 Double and multiple stars
+22.1.6 Source environment analysis
+22.1.7 Photometry
+22.1.8 XP spectra
+22.1.9 Radial velocity
+22.1.10 Radial velocity spectra
+22.1.11 Solar System objects
+22.1.12 Extended objects
+22.1.13 Gravitational lenses
+22.1.14 Variable sources
+22.1.15 Astrophysical parameters
+22.1.16 Source classification
+22.1.17 Interstellar medium
+22.1.18 Gaia selection function
+22.1.19 Gaia simulations
+22.1.20 Auxiliary tables
+22.2 Catalogue plots
+22.2.1 gaia_source and all_source_flags
+22.2.2 AGIS astrometry
+22.2.3 Crowded fields
+22.2.4 Double and multiple stars
+22.2.5 Source environment analysis
+22.2.6 XP spectra
+22.2.7 Radial velocity
+22.2.8 Radial velocity spectra
+22.2.9 Solar System objects
+22.2.10 Extended objects
+22.2.11 Gravitational lenses
+22.2.12 Variable sources
+22.2.13 Astrophysical parameters
+22.2.14 Interstellar medium
+22.2.15 Gaia selection function
+V Gaia archive
+23 Gaia ESA Archive
+23.1 Introduction
+23.1.1 Tabular data (TAP)
+23.1.2 Non-tabular data (DataLink)
+23.2 Changes for Gaia DR4
+23.2.1 Selected new features
+23.2.2 Archive external data contents
+23.2.3 Bulk-download repository
+23.3 Tutorials for Gaia DR4
+24 Performance verification
+24.1 Introduction
+24.2 The Bottom of the Main Sequence
+24.3 Multiplicity of massive stars using Gaia DR4
+24.4 Mass–luminosity relation
+24.5 Exploring the brown dwarf desert
+24.6 Star clusters in Gaia DR4
+24.7 Catalogue of dormant black holes
+24.8 High accuracy dynamics of the nearest stars
+24.9 Small bodies of the Solar System
+24.10 Asteroid families as seen by Gaia
+24.11 The first Gaia exoplanet catalogue
+24.12 Classical pulsating stars
+24.13 The parallax and 3D geometry of the Large Magellanic Cloud
+24.14 From the Magellanic Clouds to M31 and M33
+24.15 Time delays in lensed quasars
+25 Datamodel description
+25.1 Main source catalogue
+25.1.1 gaia_source
+25.1.2 spurious_signal
+25.2 All–source catalogues
+25.2.1 all_source_astrometry
+25.2.2 all_source_flags
+25.2.3 all_source_match
+25.2.4 all_source_photometry
+25.2.5 all_source_rvs
+25.2.6 crowded_field_source_environment_match
+25.3 Astrometry
+25.3.1 epoch_astrometry
+25.3.2 epoch_image
+25.4 Astrophysical parameters
+25.4.1 ap_chem
+25.4.2 ap_class
+25.4.3 ap_class_ir
+25.4.4 ap_emission
+25.4.5 ap_hot
+25.4.6 ap_rvs
+25.4.7 ap_rvs_epoch
+25.4.8 ap_xp
+25.4.9 ap_xp_epoch
+25.4.10 ap_xp_supp
+25.4.11 interstellar_medium_params
+25.4.12 interstellar_medium_spectra
+25.4.13 mcmc_samples_gsp_phot
+25.4.14 oa_neuron_information
+25.4.15 oa_neuron_xp_spectra
+25.4.16 total_galactic_extinction_map
+25.4.17 total_galactic_extinction_map_opt
+25.4.18 training_sources_dsc
+25.4.19 training_sources_uca_oa
+25.4.20 uca_neuron_information
+25.4.21 uca_neuron_xp_spectra
+25.5 Auxiliary
+25.5.1 bam_observation
+25.5.2 commanded_scan_law
+25.5.3 gaia_gap
+25.5.4 gbot_observation
+25.5.5 onboard_detection_af_xp
+25.5.6 onboard_detection_rvs
+25.6 Bright stars
+25.6.1 bright_source_astrometry
+25.6.2 bright_source_epoch_astrometry
+25.7 Cross match
+25.7.1 dr3_neighbourhood
+25.8 Crowded fields
+25.8.1 crowded_field_coverage_map
+25.8.2 crowded_field_epoch_astrometry
+25.8.3 crowded_field_epoch_photometry
+25.8.4 crowded_field_image
+25.8.5 crowded_field_image_summary
+25.8.6 crowded_field_source
+25.9 Extra–galactic
+25.9.1 galaxy_candidates
+25.9.2 galaxy_morphology_input_list
+25.9.3 grav_lens_combination
+25.9.4 grav_lens_component
+25.9.5 grav_lens_input_list
+25.9.6 grav_lens_observation
+25.9.7 grav_lens_outlier
+25.9.8 grav_lens_redshift
+25.9.9 grav_lens_xp_mean_spectrum
+25.9.10 qso_candidates
+25.9.11 qso_morphology_input_list
+25.10 Non–single stars
+25.10.1 nss_acceleration_astro
+25.10.2 nss_acceleration_astro_supp
+25.10.3 nss_epoch_flags
+25.10.4 nss_masses
+25.10.5 nss_masses_supp
+25.10.6 nss_multiple_orbits
+25.10.7 nss_multiple_orbits_supp
+25.10.8 nss_multiplicity
+25.10.9 nss_non_linear_spectro
+25.10.10 nss_resolved_pair
+25.10.11 nss_resolved_pair_supp
+25.10.12 nss_two_body_orbit
+25.10.13 nss_two_body_orbit_supp
+25.10.14 nss_vim_fl
+25.10.15 optical_pair
+25.11 Performance verification
+25.11.1 asteroid_family_proper_elements
+25.11.2 astrometric_satellite_detections
+25.11.3 astrometric_satellite_phys_model
+25.11.4 bh_two_body_orbit
+25.11.5 gaia_exoplanet_candidates
+25.11.6 gbms
+25.11.7 gbms_multiples
+25.11.8 gbms_selection_function
+25.11.9 lmc_smc_members
+25.11.10 m31_m33_members
+25.11.11 nearest_stars_dynamics
+25.11.12 nss_orbital_alternative_validation_criteria_k1_a0
+25.11.13 nss_orbital_alternative_validation_criteria_k1_a23
+25.11.14 nss_orbital_alternative_validation_criteria_k2_a0
+25.11.15 onboard_sso_af_detection
+25.11.16 resolved_pair_orbit
+25.11.17 rv_combined_orbital_solutions
+25.11.18 rv_constrained_multiple_systems
+25.11.19 rv_constrained_single_systems
+25.12 Photometry
+25.12.1 epoch_photometry
+25.12.2 epoch_photometry_ccd
+25.12.3 synthetic_photometry_gspc
+25.13 Reference frame
+25.13.1 frame_rotator_source
+25.13.2 gaia_crf4
+25.13.3 gaia_crf4_external_names
+25.14 Science alerts
+25.14.1 alerts_mixedin_sourceids
+25.14.2 science_alerts
+25.14.3 sso_alerts
+25.15 Simulation
+25.15.1 gaia_source_simulation
+25.15.2 gum_galaxy
+25.15.3 gum_mw
+25.15.4 gum_qso
+25.15.5 gum_sn
+25.16 Solar System
+25.16.1 sso_observation
+25.16.2 sso_reflectance_spectrum
+25.16.3 sso_source
+25.16.4 sso_xp_epoch_spectrum
+25.17 Source environment
+25.17.1 gaia_source_environment
+25.17.2 residual_image
+25.18 Spectroscopy
+25.18.1 rvs_epoch_parameters_double
+25.18.2 rvs_epoch_parameters_single
+25.18.3 rvs_epoch_spectrum
+25.18.4 rvs_mean_spectrum
+25.18.5 rvs_transit_description
+25.18.6 rvs_two_body_orbit
+25.18.7 xp_continuous_mean_spectrum
+25.18.8 xp_epoch_crowding
+25.18.9 xp_epoch_spectrum
+25.18.10 xp_summary
+25.19 Variability
+25.19.1 vari_agn
+25.19.2 vari_cepheid
+25.19.3 vari_classifier_feature
+25.19.4 vari_classifier_result
+25.19.5 vari_compact_companion
+25.19.6 vari_eclipsing_binary
+25.19.7 vari_epoch_flags
+25.19.8 vari_flaring_star
+25.19.9 vari_gvd_classifier_feature
+25.19.10 vari_long_period_variable
+25.19.11 vari_microlensing
+25.19.12 vari_planetary_transit
+25.19.13 vari_pms_oscillator
+25.19.14 vari_rad_vel_statistics
+25.19.15 vari_rotation_modulation
+25.19.16 vari_rrlyrae
+25.19.17 vari_short_timescale
+25.19.18 vari_summary
+25.19.19 vari_unsupervised
+25.19.20 vari_yso
+25.20 Differences between the Gaia DR4 and previous data models
+Miscellaneous
+Acknowledgements
+Credit and citation instructions
+Colophon
+Acronyms
+Documentation change log
+Bibliography
+List of Figures
+1.1 Payload overview
+1.2 Focal-plane layout
+1.3 Sampling classes
+1.4 CCD detector layout
+1.5 Science data rate
+1.6 Basic-angle-monitor overview
+1.7 Service-module overview
+1.8 Scanning-law overview
+1.9 Non-accessible regions for Solar-system-object detections
+1.10 DPAC organigramme
+1.11 Focus evolution as function of time
+1.12 Focus differences inside the field-of-views
+1.13 Evolution of the telescope transmission
+1.14 Single-star detection efficiency
+1.15 Focal-plane temperature
+1.16 Examples of prompt-particle events
+1.17 Prompt-particle-event telemetry data
+1.18 Comparison of prompt-particle-event fluxes measured in space
+1.19 Solar activity
+1.20 Fractional-charge-loss results
+1.21 Predicted first-pixel response for May 2020
+1.22 Example across-scan charge-injection profiles
+1.23 Example evolution of a serial CTI curve
+2.1 GUMS White dwarfs mass CMD sequences
+2.2 GUMS White dwarfs ages CMD sequences
+2.3 GUMS 
+𝛿
+ Scuti amplitude-period relation
+3.1 Video chain offset versus measured total detection noise
+3.2 Video chain total detection noise as measured from prescan sample fluctuations
+3.3 Electronic offset level in AF2 on row 4 of the Gaia FPA
+3.4 Detail of variation in electronic bias in device AF2 on row 4
+3.5 Example of hot column evolution
+3.6 Example across-scan charge injection profiles
+3.7 Example charge release curves
+3.8 Average background levels over the focal plane
+3.9 Examples of background calibration methods
+3.10 Source-flux corrected background estimation
+3.11 Source-flux corrected background estimation
+3.12 The PLSF 1D functions
+3.13 The PLSF 1D functions
+3.14 The LSF basis components
+3.15 The FOV1 PSF basis components

@@ -1,0 +1,33 @@
+sequenceDiagram
+  autonumber
+  participant R as Reviewer
+  participant W as Web and BFF
+  participant H as Review service
+  participant D as PostgreSQL
+  participant P as PI or admin
+  participant N as Reporting and naming service
+  participant X as External registry sandbox or production
+  participant A as WORM audit store
+  R->>W: Confirm unidentified with If-Match and idempotency key
+  W->>H: Authenticated action and CSRF proof
+  H->>D: Compare entity version, evidence hash, role, lease
+  D-->>H: Commit CONFIRMED_UNIDENTIFIED or 409 conflict
+  H->>A: Append reviewer, rationale, evidence and model versions
+  H-->>W: New ETag and committed state
+  W-->>R: Visible success toast, pending state on conflict
+  R->>W: Edit report and request export preview
+  W->>N: Generate JSON, VOEvent, PDF preview without submission
+  N->>A: Store package manifest and content hashes
+  P->>W: Sign off current package hash
+  W->>N: PI approval with If-Match and idempotency key
+  N->>D: Re-read confirmation, approval, evidence hash in one transaction
+  N->>X: Submit exact approved payload with correlation ID
+  alt Authoritative acknowledgement
+    X-->>N: Registry report ID and designation if assigned
+    N->>A: Store request, response, receipt and designation
+    N-->>W: ACKNOWLEDGED
+  else Timeout or ambiguous response
+    X-->>N: No reliable acknowledgement
+    N->>X: Reconcile by correlation or internal name before retry
+    N-->>W: UNKNOWN, never blind duplicate submission
+  end

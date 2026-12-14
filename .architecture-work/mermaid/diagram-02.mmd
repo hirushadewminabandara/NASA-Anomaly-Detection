@@ -1,0 +1,36 @@
+flowchart TD
+  A[Alert packet or exposure manifest] --> B[Persist payload and SHA-256 before acknowledgement]
+  ML[MAST TESS Kepler K2 LC TPF DV] --> MP[Cloud-first retrieval in us-east-1 or cached MAST download]
+  MP --> MT[Lightkurve normalization quality masks flattening and sector stitching]
+  MT --> MB[BLS then TLS search and harmonic checks]
+  MB --> MV[Odd even centroid pixel contamination and model vetting]
+  MV --> MX[NASA Exoplanet Archive and TESS-EB rejection]
+  MX --> N
+  B --> C{Schema and completeness valid?}
+  C -->|No| Q[Quarantine with reason and replay instructions]
+  C -->|Yes| D[Canonical ICRS UTC TDB and photometric normalization]
+  D --> E{Existing calibrated difference product?}
+  E -->|Yes| F[Validate upstream provenance and use product]
+  E -->|No| G[Select reference and perform registration PSF matching subtraction]
+  G --> H[Propagate variance masks WCS and quality flags]
+  F --> H
+  H --> I[Point extended streak and negative-residual extraction]
+  I --> J[Forced photometry and event-time object association]
+  J --> K[Coverage-aware catalog and MPC queries]
+  K --> L[Many-way Bayesian identity host and moving-object hypotheses]
+  L --> M[Real or artifact anomaly morphology and light-curve models]
+  M --> N[Calibrated policy decision and priority]
+  N --> O{Known identity posterior at least 0.995?}
+  O -->|Yes| P[AUTO_CLOSED_KNOWN with evidence retained]
+  O -->|No| R{Evidence complete and reality gates pass?}
+  R -->|No| S[INCOMPLETE_EVIDENCE or ARTIFACT_CLOSED]
+  R -->|Yes| T{Human gate enabled?}
+  T -->|Yes| U[PENDING_REVIEW]
+  T -->|No| V[Policy-limited autonomous label and full audit]
+  U --> W{Reviewer decision on current evidence hash}
+  W -->|Reject| X[REJECTED with reason]
+  W -->|Follow-up| Y[NEEDS_FOLLOWUP]
+  W -->|Confirm| Z[CONFIRMED_UNIDENTIFIED]
+  V --> Z
+  Z --> AA[PI approval and report package]
+  AA --> AB[Registry submission reconciliation and immutable export]
