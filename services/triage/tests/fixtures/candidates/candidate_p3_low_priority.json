@@ -1,0 +1,31 @@
+{
+  "candidate_id": "cand-p3-low-001",
+  "assertion_version": 1,
+  "status": "ACTIVE",
+  "evidence_hash": "52eaea7208227a85b80398756bd0589d7d2175ef49a3f649836876a2ea83a17b",
+  "evidence_complete": true,
+  "evidence_retry_count": 0,
+  "evidence_last_attempt_at": "2026-12-14T10:15:00Z",
+  "detection_summary": {
+    "independent_exposures": 2,
+    "snr_by_exposure": [
+      5.5,
+      6.2
+    ],
+    "combined_snr": 11.0,
+    "quality_flags": []
+  },
+  "scores": {
+    "real_probability": 0.96,
+    "anomaly_score": 0.15
+  },
+  "priority_inputs": {
+    "class_utility": 0.3,
+    "rarity": 0.2,
+    "urgency": 0.25,
+    "feasibility": 0.3,
+    "evidence_quality": 0.4
+  },
+  "known_but_anomalous": false,
+  "crowded_field_ambiguity": false
+}

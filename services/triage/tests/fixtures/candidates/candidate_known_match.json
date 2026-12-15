@@ -1,0 +1,31 @@
+{
+  "candidate_id": "cand-known-match-001",
+  "assertion_version": 1,
+  "status": "ACTIVE",
+  "evidence_hash": "38e33d6524abbb58f25168720a77433be55924bb50a6e8601a29a6886bf625a3",
+  "evidence_complete": true,
+  "evidence_retry_count": 0,
+  "evidence_last_attempt_at": "2026-12-14T10:00:00Z",
+  "detection_summary": {
+    "independent_exposures": 2,
+    "snr_by_exposure": [
+      8.1,
+      9.4
+    ],
+    "combined_snr": 18.2,
+    "quality_flags": []
+  },
+  "scores": {
+    "real_probability": 0.97,
+    "anomaly_score": 0.62
+  },
+  "priority_inputs": {
+    "class_utility": 0.6,
+    "rarity": 0.5,
+    "urgency": 0.4,
+    "feasibility": 0.5,
+    "evidence_quality": 0.8
+  },
+  "known_but_anomalous": false,
+  "crowded_field_ambiguity": false
+}

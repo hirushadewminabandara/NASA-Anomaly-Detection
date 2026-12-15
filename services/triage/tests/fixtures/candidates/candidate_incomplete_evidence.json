@@ -1,0 +1,31 @@
+{
+  "candidate_id": "cand-incomplete-001",
+  "assertion_version": 1,
+  "status": "ACTIVE",
+  "evidence_hash": "ca405e838dddad379c1c894d021dac9169502543d5a883b3eb40262773b11975",
+  "evidence_complete": false,
+  "evidence_retry_count": 1,
+  "evidence_last_attempt_at": "2026-12-14T20:00:00Z",
+  "detection_summary": {
+    "independent_exposures": 2,
+    "snr_by_exposure": [
+      6.3,
+      7.0
+    ],
+    "combined_snr": 12.8,
+    "quality_flags": []
+  },
+  "scores": {
+    "real_probability": 0.96,
+    "anomaly_score": 0.5
+  },
+  "priority_inputs": {
+    "class_utility": 0.5,
+    "rarity": 0.4,
+    "urgency": 0.4,
+    "feasibility": 0.4,
+    "evidence_quality": 0.3
+  },
+  "known_but_anomalous": false,
+  "crowded_field_ambiguity": false
+}

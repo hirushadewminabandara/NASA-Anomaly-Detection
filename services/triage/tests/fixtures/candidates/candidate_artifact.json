@@ -1,0 +1,31 @@
+{
+  "candidate_id": "cand-artifact-001",
+  "assertion_version": 1,
+  "status": "ACTIVE",
+  "evidence_hash": "1927c640d30eb0a470d93639a2ff91643fe2044da19e8a9404190ed9477cd90d",
+  "evidence_complete": true,
+  "evidence_retry_count": 0,
+  "evidence_last_attempt_at": "2026-12-14T10:30:00Z",
+  "detection_summary": {
+    "independent_exposures": 2,
+    "snr_by_exposure": [
+      6.0,
+      6.4
+    ],
+    "combined_snr": 12.0,
+    "quality_flags": []
+  },
+  "scores": {
+    "real_probability": 0.3,
+    "anomaly_score": 0.2
+  },
+  "priority_inputs": {
+    "class_utility": 0.3,
+    "rarity": 0.2,
+    "urgency": 0.2,
+    "feasibility": 0.2,
+    "evidence_quality": 0.3
+  },
+  "known_but_anomalous": false,
+  "crowded_field_ambiguity": false
+}

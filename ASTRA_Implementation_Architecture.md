@@ -422,6 +422,8 @@ stateDiagram-v2
 
 **State invariants.** `CONFIRMED_UNIDENTIFIED` shall require `evidence_complete=true`, current human approval when the gate is ON, `known_object_probability<0.10`, no Probable identity match, and artifact/Solar-system gates passed. `ACKNOWLEDGED` shall require an authoritative external receipt. Every transition shall be a database transaction with an outbox row and audit event; notification delivery may lag but cannot change the committed decision.
 
+Note: the gate-OFF autonomous transition from ENRICHING is spelled AUTO_CONFIRMED_UNIDENTIFIED in Phase 1 §2.2 and Appendix B.2. This diagram uses CONFIRMED_UNIDENTIFIED for both the gate-OFF autonomous path and the reviewer-confirmed path; the two are distinguished by whether human approval is present in the audit record.
+
 # 3. Module-by-module specification
 
 ## 3.1 Pluggable DataSource contract

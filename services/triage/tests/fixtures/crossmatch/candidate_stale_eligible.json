@@ -1,0 +1,10 @@
+{
+  "maximum_identity_tier": "NO_MATCH",
+  "known_object_probability": 0.04,
+  "coverage_utility": 0.55,
+  "required_queries_terminal": false,
+  "solar_system_screen": "SCREENING_UNAVAILABLE",
+  "evidence_state": "INCOMPLETE_EVIDENCE",
+  "catalog_results": [],
+  "algorithm_version": "crossmatch-v0.1.0"
+}

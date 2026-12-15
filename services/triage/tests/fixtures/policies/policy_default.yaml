@@ -1,0 +1,86 @@
+# ASTRA triage policy config (Phase 1 scaffold).
+#
+# Every value here is provisional per PHASE1_SPECIFICATION.md Appendix B.6:
+# all 3.6 weights and P0-P3 boundaries are config-driven and must be
+# approved by the recorded calibration owner before production use. The
+# parent architecture fixes some numbers (auto-close 0.995, eligibility
+# floors, stale caps) and names others (penalty magnitudes, the artifact
+# closure threshold) without fixing them; every unfixed number below is a
+# config-chosen placeholder documented in services/triage/TODO.md.
+#
+# load_config validates the whole file and raises ConfigValidationError
+# listing ALL problems at once (no silent threshold default).
+
+policy_version: "triage-policy-v0.1.0"
+calibration_owner: "H. Dewmina (provisional; astronomer approval required before production)"
+
+# Parent 3.6 priority formula weights. Must sum to 1.0 within 1e-9 (B.6).
+weights:
+  anomaly: 0.30            # A: calibrated anomaly score
+  class_utility: 0.20      # C: scientific class utility
+  rarity: 0.15             # R: rarity / novel context
+  urgency: 0.15            # U: time urgency
+  feasibility: 0.10        # F: follow-up feasibility
+  evidence_quality: 0.10   # E: evidence quality
+
+# P_known >= this auto-closes the unidentified-identity search as
+# AUTO_CLOSED_KNOWN (3.6, Appendix B.5). The parent fixes 0.995.
+auto_close_threshold: 0.995
+
+# P0-P3 queue boundaries (3.6): P0 >= p0, P1 >= p1, P2 >= p2, else P3.
+# Provisional queue-service objectives, not science truths (B.6).
+queue_boundaries:
+  p0: 0.85
+  p1: 0.70
+  p2: 0.50
+
+# Identity tier boundaries (Appendix B.5, authoritative). Triage does not
+# recompute tiers; cross-match assigns them. Recorded here for the policy
+# version pin and for boundary-test parity.
+identity_tier_boundaries:
+  confirmed: 0.995
+  probable: 0.90
+  ambiguous: 0.10
+
+# Exploration reserve (3.6): 5% of review capacity stratified random,
+# 1% sampled auto-rejects. Seed makes selection reproducible.
+exploration:
+  review_rate: 0.05
+  auto_reject_rate: 0.01
+  seed: 20261215
+
+# Stale caps (Appendix B.1, provisional): 3 attempts / 24 hours.
+stale_caps:
+  max_attempts: 3
+  max_age_hours: 24
+
+# Penalties (3.6 names them; magnitudes are config-chosen provisional).
+penalties:
+  low_real_probability: 0.10      # P(real) below real_probability_floor
+  real_probability_floor: 0.95    # 3.6 names 0.95 for the penalty
+  artifact_threshold: 0.50        # ARTIFACT_CLOSED cutoff; parent fixes no number
+  incomplete_coverage: 0.10       # coverage below coverage_utility_floor
+  coverage_utility_floor: 0.80    # 3.7 condition 3
+  stale_evidence: 0.20            # B.1 stale caps fired
+  crowded_field: 0.05             # crowded-field ambiguity flag
+  sso_screen_unavailable: 0.15    # Solar-system screen unavailable
+
+# Unidentified-eligibility thresholds (3.7 conditions 1, 3, 4).
+eligibility:
+  known_posterior_max: 0.10       # condition 1: global P(K|D) < 0.10
+  real_probability_min: 0.95      # condition 4: P(real) >= 0.95
+  coverage_utility_min: 0.80      # condition 3
+  min_independent_exposures: 2    # condition 4: two independent exposures
+  min_snr_per_exposure: 5.0       # condition 4: each exposure S/N >= 5
+  min_combined_snr: 10.0          # condition 4: combined S/N >= 10
+
+# Autonomous-confirmation gate (Appendix B.2). Gate ON routes eligible
+# candidates to PENDING_REVIEW. Gate OFF requires at least two distinct
+# pi_admin approvals plus a written reason, is recorded in every audit
+# event, and never permits external reporting in Phase 1.
+gate:
+  # Quoted deliberately: YAML 1.1 parses bare ON/OFF as booleans, and the
+  # loader requires the explicit strings 'ON' or 'OFF' (Appendix B.2).
+  state: "ON"
+  approvals: []
+  reason: null

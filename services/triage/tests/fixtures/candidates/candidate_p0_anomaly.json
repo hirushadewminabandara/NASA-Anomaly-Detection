@@ -1,0 +1,32 @@
+{
+  "candidate_id": "cand-p0-anomaly-001",
+  "assertion_version": 1,
+  "status": "ACTIVE",
+  "evidence_hash": "8d7f9a1861ea2b9cc99bd00fc8f1f3ad9509c255a2fe691053cf8420072c1d54",
+  "evidence_complete": true,
+  "evidence_retry_count": 0,
+  "evidence_last_attempt_at": "2026-12-14T09:30:00Z",
+  "detection_summary": {
+    "independent_exposures": 3,
+    "snr_by_exposure": [
+      7.2,
+      8.8,
+      6.5
+    ],
+    "combined_snr": 21.0,
+    "quality_flags": []
+  },
+  "scores": {
+    "real_probability": 0.98,
+    "anomaly_score": 0.95
+  },
+  "priority_inputs": {
+    "class_utility": 0.9,
+    "rarity": 0.85,
+    "urgency": 0.9,
+    "feasibility": 0.8,
+    "evidence_quality": 0.9
+  },
+  "known_but_anomalous": false,
+  "crowded_field_ambiguity": false
+}

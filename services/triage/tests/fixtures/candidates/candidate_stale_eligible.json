@@ -1,0 +1,31 @@
+{
+  "candidate_id": "cand-stale-001",
+  "assertion_version": 1,
+  "status": "ACTIVE",
+  "evidence_hash": "052517cb4af64e5f68d1e2e32bd7fee649c876673cd5bd6dfa231bb5f090f331",
+  "evidence_complete": false,
+  "evidence_retry_count": 3,
+  "evidence_last_attempt_at": "2026-12-14T22:00:00Z",
+  "detection_summary": {
+    "independent_exposures": 2,
+    "snr_by_exposure": [
+      5.8,
+      6.1
+    ],
+    "combined_snr": 11.5,
+    "quality_flags": []
+  },
+  "scores": {
+    "real_probability": 0.91,
+    "anomaly_score": 0.35
+  },
+  "priority_inputs": {
+    "class_utility": 0.4,
+    "rarity": 0.3,
+    "urgency": 0.5,
+    "feasibility": 0.3,
+    "evidence_quality": 0.2
+  },
+  "known_but_anomalous": false,
+  "crowded_field_ambiguity": false
+}
