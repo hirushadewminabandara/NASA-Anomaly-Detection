@@ -817,6 +817,7 @@ For registry likelihoods, multiply the sky likelihood by a **joint** period/epoc
         {"name": "difference_sign", "type": "string", "default": "science_minus_reference"}
       ]
     }},
+    {"name": "native_detection_id", "type": "string"},
     {"name": "triggering_detection_id", "type": {"type": "string", "logicalType": "uuid"}},
     {"name": "products", "type": {"type": "array", "items": {
       "type": "record",

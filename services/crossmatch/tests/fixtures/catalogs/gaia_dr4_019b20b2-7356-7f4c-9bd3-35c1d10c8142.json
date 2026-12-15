@@ -1,0 +1,31 @@
+{
+  "catalog": "gaia_dr4",
+  "release": "DR4",
+  "retrieved_at": "2026-12-13T00:00:00Z",
+  "coverage_state": "MATCHED",
+  "local_depth_mag": 20.7,
+  "footprint": {},
+  "error": null,
+  "matches": [
+    {
+      "catalog_object_id": "2651423189753214592",
+      "ra_deg": 309.312076002,
+      "dec_deg": 22.198793333,
+      "covariance_arcsec2": [
+        0.0009,
+        0.0001,
+        0.0008
+      ],
+      "morphology": "POINT",
+      "mag": 19.8,
+      "mag_band": "G",
+      "ref_epoch": 2017.5,
+      "pmra_mas_yr": 0.0,
+      "pmdec_mas_yr": 0.0,
+      "pmra_err_mas_yr": 0.03,
+      "pmdec_err_mas_yr": 0.04,
+      "parallax_mas": null,
+      "parallax_err_mas": null
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "catalog": "mpc",
+  "release": "MPC-2026-12",
+  "retrieved_at": "2026-12-13T00:00:00Z",
+  "coverage_state": "MATCHED",
+  "local_depth_mag": null,
+  "footprint": {},
+  "error": null,
+  "matches": [
+    {
+      "catalog_object_id": "2026 XY53",
+      "ra_deg": 187.234644351,
+      "dec_deg": 8.910165556,
+      "covariance_arcsec2": [
+        0.0004,
+        0.0,
+        0.0004
+      ],
+      "morphology": "POINT",
+      "ref_epoch": null,
+      "extra": {
+        "ephemeris": {
+          "sky_sigma_arcsec": 0.02,
+          "rate_total_mas_yr": 120.0
+        }
+      }
+    }
+  ]
+}

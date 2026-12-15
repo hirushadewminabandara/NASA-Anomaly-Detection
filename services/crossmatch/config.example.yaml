@@ -1,0 +1,143 @@
+# ASTRA Phase 1 cross-match service - example configuration.
+#
+# All relative paths resolve against the directory containing this file.
+# Tier boundaries (0.10 / 0.90 / 0.995) are fixed by parent section 3.7 and
+# Phase 1 Appendix B.5 and are deliberately NOT configurable.
+# Hypothesis priors and q/n ratios are PROVISIONAL scaffold values; parent
+# section 3.7 requires them to be learned and calibrated on held-out truth
+# data by sky/depth/class, never set to a universal 0.5.
+
+schema_version: astra.crossmatch.config.v1
+
+# Catalog fixture directory (R2: <catalog>_<candidate_id>.json lives here).
+fixture_dir: tests/fixtures/catalogs
+
+# Required Phase 1 catalogs (PHASE1_SPECIFICATION section 3: Gaia DR4, 2MASS,
+# AllWISE, NED, SIMBAD, MPC only).
+required_catalogs:
+  - gaia_dr4
+  - twomass
+  - allwise
+  - ned
+  - simbad
+  - mpc
+
+catalogs:
+  gaia_dr4:
+    display_name: Gaia
+    required: true
+    # Parent section 3.7 search aperture table (retrieval-only defaults).
+    point_source_radius_arcsec: 1.5
+    extended_radius_arcsec_max: 5.0
+    # Provisional constant q/n (true-counterpart feature density over local
+    # background density). Scaffold simplification allowed by requirement R4.
+    # Bumped from 100 so a peak Gaia LR clears the CONFIRMED boundary (0.995)
+    # at the global known prior 0.03; pending calibration (TODO.md).
+    q_over_n: 200.0
+    # Pre-registered catalog information weight for coverage utility.
+    coverage_weight: 1.0
+    dependency_group: null
+  twomass:
+    display_name: 2MASS
+    required: true
+    point_source_radius_arcsec: 2.5
+    extended_radius_arcsec_max: 30.0
+    q_over_n: 20.0
+    coverage_weight: 1.0
+    dependency_group: ir_pair
+  allwise:
+    display_name: AllWISE
+    required: true
+    point_source_radius_arcsec: 4.0
+    extended_radius_arcsec_max: 45.0
+    q_over_n: 10.0
+    coverage_weight: 1.0
+    dependency_group: ir_pair
+  ned:
+    display_name: NED
+    required: true
+    point_source_radius_arcsec: 10.0
+    extended_radius_arcsec_max: 180.0
+    q_over_n: 2.0
+    coverage_weight: 1.0
+    # Parent section 3.7: NED/SIMBAD are aggregators; they contribute no
+    # additional independent likelihood when their underlying source catalog
+    # is already present (see dependency_groups.py and TODO.md).
+    aggregator: true
+  simbad:
+    display_name: SIMBAD
+    required: true
+    point_source_radius_arcsec: 5.0
+    extended_radius_arcsec_max: 120.0
+    q_over_n: 2.0
+    coverage_weight: 1.0
+    aggregator: true
+  mpc:
+    display_name: MPC
+    required: true
+    # Parent section 3.7 MPC aperture:
+    #   r = clip(5*sqrt(sig_ast^2 + sig_eph_sky^2) + sig_rate*dt, 5, 300)
+    aperture_min_arcsec: 5.0
+    aperture_max_arcsec: 300.0
+    # Provisional default ephemeris sky sigma when a fixture omits it.
+    ephemeris_sky_sigma_arcsec: 1.0
+    q_over_n: 5.0
+    coverage_weight: 1.0
+
+# Parent section 3.7 hypothesis priors. PROVISIONAL: must be calibrated.
+# NO_COUNTERPART is hypothesis zero.
+hypothesis_priors:
+  NO_COUNTERPART: 0.90
+  # Scaffold correction: the original 0.05 made the distribution sum to
+  # 1.005 (validator rejects). Parent 3.7 fixes no values (priors are to be
+  # learned); the 0.005 excess is taken from CHANCE_ALIGNMENT, which is
+  # outside known_hypotheses (pi_K = 0.03 unchanged). See TODO.md.
+  CHANCE_ALIGNMENT: 0.045
+  SAME_ASTROPHYSICAL_OBJECT: 0.02
+  KNOWN_TRANSIENT: 0.005
+  HOST_OR_RELATED_OBJECT: 0.02
+  FOREGROUND_BACKGROUND: 0.005
+  KNOWN_SOLAR_SYSTEM_OBJECT: 0.005
+
+# Hypotheses under which the candidate itself is a known object.
+# HOST_OR_RELATED_OBJECT is deliberately absent: parent section 3.7 keeps
+# host and transient identities separate ("matching a galaxy does not prove
+# that a new transient at that position is known").
+known_hypotheses:
+  - SAME_ASTROPHYSICAL_OBJECT
+  - KNOWN_TRANSIENT
+  - KNOWN_SOLAR_SYSTEM_OBJECT
+
+# Dependency groups (parent section 3.7): within a group, a conservative
+# group likelihood ratio with fitted weight w_g in [0, 1] enters the
+# logit-space combination. PROVISIONAL weights pending held-out fitting.
+dependency_groups:
+  ir_pair:
+    members: [twomass, allwise]
+    weight: 0.6
+    # Conservative scaffold choice: LR_g = max(member LRs). The fitted
+    # product alternative is deferred (see TODO.md).
+    combine: max
+
+# Systematic astrometric floor added to every combined covariance (arcsec).
+systematic_floor_arcsec: 0.001
+
+# Gaia epoch propagation (parent section 3.7): tangent plane within these
+# bounds; 3D space-motion fallback outside them. Thresholds are provisional
+# scaffold design choices, documented in README.md.
+epoch_propagation:
+  j2000_mjd: 51544.5
+  tangent_plane_max_baseline_years: 10.0
+  near_pole_abs_dec_deg: 80.0
+  tangent_plane_max_shift_arcsec: 3600.0   # 1 degree of great-circle shift
+  parallax_significant_mas: 1.0
+  parallax_significant_sigma: 10.0
+  # Missing proper motion stays null (never zero); position is held at the
+  # catalog epoch and this uncertainty is added instead (class-specific
+  # motion model stand-in for the scaffold).
+  missing_pm_uncertainty_arcsec: 0.1
+
+# Unidentified-eligibility coverage floor (parent section 3.7 condition 3:
+# "coverage utility is at least 0.80 using pre-registered catalog
+# information weights").
+coverage_utility_floor: 0.80

@@ -1,0 +1,68 @@
+{
+  "schema_version": "astra.candidate.v1",
+  "candidate_id": "019b20b2-7356-7f4c-9bd3-35c1d10c8142",
+  "object_id": "019b20b2-70c4-7ac2-a91c-b8981d7f194e",
+  "assertion_version": 3,
+  "internal_designation": "ASTRA-2026-000003",
+  "status": "PENDING_REVIEW",
+  "position": {
+    "ra_icrs_deg": 309.31204,
+    "dec_icrs_deg": 22.19876,
+    "covariance_arcsec2": [
+      0.0016,
+      0.0001,
+      0.0016
+    ],
+    "epoch_mjd_tdb": 61035.5,
+    "healpix_nside64": 913457812
+  },
+  "detection_summary": {
+    "survey": "ROMAN_SIMULATED",
+    "filters": [
+      "F158",
+      "F184"
+    ],
+    "independent_exposures": 2,
+    "snr_by_exposure": [
+      7.2,
+      6.1
+    ],
+    "combined_snr": 9.5,
+    "negative_residual": false,
+    "quality_flags": []
+  },
+  "scores": {
+    "real_probability": 0.96
+  },
+  "provisional_classification": {
+    "label": "UNKNOWN",
+    "conformal_set": [
+      "SN_LIKE",
+      "TDE_LIKE",
+      "UNKNOWN"
+    ],
+    "confidence": 0.61,
+    "abstained": true,
+    "model_uri": "models:/provisional-classifier/17"
+  },
+  "evidence": {
+    "evidence_hash": "a7b98a8590a6f80f38a20f7c5321f4237c4d2a472d0a05ec98b87b826e95e183",
+    "evidence_complete": true
+  },
+  "provenance": {
+    "code_commit": "phase1-scaffold-pending",
+    "container_digest": "phase1-scaffold-pending",
+    "model_versions": {
+      "real_bogus": "rb-convnext-12",
+      "anomaly": "anomaly-stack-8",
+      "classifier": "lc-transformer-17"
+    },
+    "policy_version": "triage-policy-2026.12.1"
+  },
+  "review": {
+    "entity_version": 3,
+    "lease_expires_at": null,
+    "last_action": null,
+    "audit_cursor": "audit:0000000000048129"
+  }
+}

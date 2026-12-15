@@ -1,0 +1,10 @@
+{
+  "catalog": "gaia_dr4",
+  "release": "DR4",
+  "retrieved_at": "2026-12-13T00:00:00Z",
+  "coverage_state": "NO_MATCH_WITHIN_COVERAGE",
+  "local_depth_mag": 20.7,
+  "footprint": {},
+  "error": null,
+  "matches": []
+}
