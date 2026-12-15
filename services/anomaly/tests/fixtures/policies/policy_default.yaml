@@ -1,0 +1,74 @@
+# ASTRA artifact + anomaly scoring - example configuration (Phase 2 scaffold).
+#
+# Every threshold, version and fixture path lives here; nothing is
+# hardcoded in the modules (task R14). All numeric values are
+# PROVISIONAL per Appendix B.6: calibration owner is
+# "H. Dewmina (provisional; astronomer approval required before
+# production)". An invalid config raises ConfigValidationError and the
+# CLI exits 2 - there is no silent default after config failure.
+
+models:
+  # One versioned model per task (Phase 1 spec section 3). The
+  # anomaly model is specified as "one isolation forest, 500 trees,
+  # 128 engineered features"; the version string pins the artifact.
+  real_bogus: "realbogus-v0.1.0-fixture"
+  anomaly: "anomaly-isoforest-500x128-v0.1.0-fixture"
+  ood: "ood-v0.1.0-fixture"
+
+calibration:
+  # Split-conformal miscoverage level for the real_probability
+  # conformal set (task R3). Smaller alpha -> larger quantile ->
+  # larger (or equal) conformal set; direction is tested.
+  alpha: 0.05
+
+features:
+  # Bounds for distribution-shift abstention (task R6). A checked
+  # numeric feature outside [min, max] abstains with
+  # DISTRIBUTION_SHIFT. Features not declared here are not checked.
+  feature_bounds:
+    combined_snr: {min: 0.0, max: 1000.0}
+    sharpness: {min: 0.0, max: 1.0}
+    fwhm_arcsec: {min: 0.0, max: 30.0}
+    amplitude: {min: 0.0, max: 10.0}
+  # Feature groups whose absence abstains with INSUFFICIENT_INPUT.
+  required_feature_groups:
+    - cutout
+    - photometry
+    - lightcurve
+
+flags:
+  # crowded_field_ambiguity tri-state threshold (task R8): True when
+  # local_density exceeds this, False otherwise, None when unavailable.
+  density_threshold: 0.60
+  # known_but_anomalous (task R7): known_object_probability must be at
+  # or above this (provisional; mirrors the parent section 3.6
+  # AUTO_CLOSED_KNOWN bound) AND the ranking-only anomaly_score at or
+  # above anomaly_min.
+  known_probability_min: 0.995
+  anomaly_min: 0.50
+
+priority_inputs:
+  # Documented scaffold defaults for C/R/U/F/E (task R9), used only
+  # when neither the detection fixture nor the feature vector carries
+  # a priority_inputs block. Parent section 4.5 carries no fields for
+  # these; the upstream producer is unresolved (triage TODO item 1).
+  class_utility: 0.5
+  rarity: 0.5
+  urgency: 0.5
+  feasibility: 0.5
+  evidence_quality: 0.5
+
+engine:
+  seed: 20261215
+  score_semantics_version: "astra-score-semantics-v0.1.0"
+  numeric_rule_version: "astra-numeric-rules-v0.1.0"  # Appendix B.3 rules
+  schema_version: "astra-schema-v0.1.0"
+  top_k: 3  # nearest neighbors returned per detection (task R5)
+
+fixtures:
+  # All paths are relative to this config file's directory unless
+  # absolute. Missing fixtures are deployment errors (CLI exit 1),
+  # never silent defaults.
+  models_dir: "../models"
+  calibration_path: "../models/conformal_calibration.json"
+  embeddings_path: "../embeddings/references.json"

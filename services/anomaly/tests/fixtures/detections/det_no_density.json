@@ -1,0 +1,22 @@
+{
+  "detection_id": "det-no-density-001",
+  "features": {
+    "cutout": {
+      "sharpness": 0.44,
+      "fwhm_arcsec": 2.2,
+      "amplitude": 0.9
+    },
+    "photometry": {
+      "combined_snr": 25.0,
+      "mag": 19.9,
+      "magerr": 0.04
+    },
+    "lightcurve": {
+      "period_days": 5.5,
+      "depth": 0.012,
+      "n_points": 60
+    }
+  },
+  "crossmatch_result": null,
+  "local_density": null
+}

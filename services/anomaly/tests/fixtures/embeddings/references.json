@@ -1,0 +1,51 @@
+{
+  "description": "Fixture embedding reference space (Phase 2 scaffold). Euclidean nearest neighbors over these vectors; the demo detection's own hash is included so the CLI demo returns neighbors.",
+  "embeddings": [
+    {
+      "feature_hash": "ad0cff4fad583875246e8a3cc7fdf02e0748a7e877ccc6bd9f6e7a05111c4ace",
+      "vector": [
+        0.1,
+        -0.2,
+        0.3,
+        0.4
+      ]
+    },
+    {
+      "feature_hash": "d8b85cf28e9743fe6abc53d28753a832f037530e484455cdff76f473d69b5433",
+      "vector": [
+        0.12,
+        -0.18,
+        0.33,
+        0.38
+      ]
+    },
+    {
+      "feature_hash": "4ec394a302e98e10459e98850ad05c2385b989ebc52d61e78070c6f709e21f14",
+      "vector": [
+        -0.5,
+        0.6,
+        0.05,
+        -0.1
+      ]
+    },
+    {
+      "feature_hash": "694713712239cd8bcb1a671d0d152deaa63a6241d3a669f1199feca47efe18f8",
+      "vector": [
+        0.1,
+        -0.2,
+        0.3,
+        0.41
+      ]
+    },
+    {
+      "feature_hash": "eff76c21f5e8f00d1b58f47bd8af02e13d1f7d1c0f18d12349bef5224b1ad6d9",
+      "vector": [
+        0.1,
+        -0.2,
+        0.3,
+        0.41,
+        0.05
+      ]
+    }
+  ]
+}

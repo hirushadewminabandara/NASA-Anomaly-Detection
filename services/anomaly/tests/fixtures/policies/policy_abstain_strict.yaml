@@ -1,0 +1,50 @@
+# ASTRA anomaly scoring - strict abstention policy fixture (Phase 2 scaffold).
+#
+# Same schema as config.example.yaml; stricter feature bounds and flag
+# thresholds so the same detection abstains with DISTRIBUTION_SHIFT under
+# this policy while scoring under policy_default. PROVISIONAL (Appendix
+# B.6): astronomer approval required before production. Fixture paths are
+# relative to THIS file's directory (tests/fixtures/policies/).
+
+models:
+  real_bogus: "realbogus-v0.1.0-fixture"
+  anomaly: "anomaly-isoforest-500x128-v0.1.0-fixture"
+  ood: "ood-v0.1.0-fixture"
+
+calibration:
+  alpha: 0.10
+
+features:
+  feature_bounds:
+    combined_snr: {min: 5.0, max: 50.0}
+    sharpness: {min: 0.2, max: 0.6}
+    fwhm_arcsec: {min: 1.0, max: 10.0}
+    amplitude: {min: 0.3, max: 3.0}
+  required_feature_groups:
+    - cutout
+    - photometry
+    - lightcurve
+
+flags:
+  density_threshold: 0.40
+  known_probability_min: 0.999
+  anomaly_min: 0.70
+
+priority_inputs:
+  class_utility: 0.5
+  rarity: 0.5
+  urgency: 0.5
+  feasibility: 0.5
+  evidence_quality: 0.5
+
+engine:
+  seed: 20261215
+  score_semantics_version: "astra-score-semantics-v0.1.0"
+  numeric_rule_version: "astra-numeric-rules-v0.1.0"
+  schema_version: "astra-schema-v0.1.0"
+  top_k: 3
+
+fixtures:
+  models_dir: "../models"
+  calibration_path: "../models/conformal_calibration.json"
+  embeddings_path: "../embeddings/references.json"

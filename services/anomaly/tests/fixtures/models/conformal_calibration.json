@@ -1,0 +1,55 @@
+{
+  "description": "Split-conformal calibration fixture (Phase 2 scaffold). Nonconformity s = 1 - p_true_label; quantile k = ceil((n+1)(1-alpha)), clipped to max when k > n. PROVISIONAL (Appendix B.6).",
+  "calibration": [
+    {
+      "feature_hash": "calibration-point-01",
+      "true_label": "REAL",
+      "real_probability": 0.99
+    },
+    {
+      "feature_hash": "calibration-point-02",
+      "true_label": "REAL",
+      "real_probability": 0.92
+    },
+    {
+      "feature_hash": "calibration-point-03",
+      "true_label": "REAL",
+      "real_probability": 0.85
+    },
+    {
+      "feature_hash": "calibration-point-04",
+      "true_label": "REAL",
+      "real_probability": 0.6
+    },
+    {
+      "feature_hash": "calibration-point-05",
+      "true_label": "REAL",
+      "real_probability": 0.2
+    },
+    {
+      "feature_hash": "calibration-point-06",
+      "true_label": "ARTIFACT",
+      "real_probability": 0.02
+    },
+    {
+      "feature_hash": "calibration-point-07",
+      "true_label": "ARTIFACT",
+      "real_probability": 0.1
+    },
+    {
+      "feature_hash": "calibration-point-08",
+      "true_label": "ARTIFACT",
+      "real_probability": 0.25
+    },
+    {
+      "feature_hash": "calibration-point-09",
+      "true_label": "ARTIFACT",
+      "real_probability": 0.55
+    },
+    {
+      "feature_hash": "calibration-point-10",
+      "true_label": "ARTIFACT",
+      "real_probability": 0.9
+    }
+  ]
+}

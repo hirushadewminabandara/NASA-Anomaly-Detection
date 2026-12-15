@@ -1,0 +1,21 @@
+{
+  "detection_id": "det-corrupt-missing-field-001",
+  "features": {
+    "cutout": {
+      "fwhm_arcsec": 2.1,
+      "amplitude": 0.8
+    },
+    "photometry": {
+      "combined_snr": 23.5,
+      "mag": 20.1,
+      "magerr": 0.05
+    },
+    "lightcurve": {
+      "period_days": 3.2,
+      "depth": 0.01,
+      "n_points": 42
+    }
+  },
+  "crossmatch_result": null,
+  "local_density": 0.2
+}

@@ -1,0 +1,29 @@
+{
+  "detection_id": "det-demo-001",
+  "features": {
+    "cutout": {
+      "sharpness": 0.42,
+      "fwhm_arcsec": 2.1,
+      "amplitude": 0.8
+    },
+    "photometry": {
+      "combined_snr": 23.5,
+      "mag": 20.1,
+      "magerr": 0.05
+    },
+    "lightcurve": {
+      "period_days": 3.2,
+      "depth": 0.01,
+      "n_points": 42
+    }
+  },
+  "crossmatch_result": null,
+  "local_density": 0.2,
+  "priority_inputs": {
+    "class_utility": 0.7,
+    "rarity": 0.4,
+    "urgency": 0.6,
+    "feasibility": 0.8,
+    "evidence_quality": 0.55
+  }
+}

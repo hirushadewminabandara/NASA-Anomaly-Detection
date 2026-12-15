@@ -1,0 +1,25 @@
+{
+  "detection_id": "det-known-anomalous-001",
+  "features": {
+    "cutout": {
+      "sharpness": 0.55,
+      "fwhm_arcsec": 1.7,
+      "amplitude": 1.4
+    },
+    "photometry": {
+      "combined_snr": 41.0,
+      "mag": 19.2,
+      "magerr": 0.03
+    },
+    "lightcurve": {
+      "period_days": 7.9,
+      "depth": 0.02,
+      "n_points": 88
+    }
+  },
+  "crossmatch_result": {
+    "known_object_probability": 0.997,
+    "identity_tier": "No-match"
+  },
+  "local_density": 0.8
+}

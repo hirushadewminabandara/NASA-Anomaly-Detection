@@ -1,0 +1,22 @@
+{
+  "detection_id": "detection-crowded-field",
+  "features": {
+    "cutout": {
+      "sharpness": 0.33,
+      "fwhm_arcsec": 2.7,
+      "amplitude": 0.65
+    },
+    "photometry": {
+      "combined_snr": 17.0,
+      "mag": 20.9,
+      "magerr": 0.07
+    },
+    "lightcurve": {
+      "period_days": 1.6,
+      "depth": 0.006,
+      "n_points": 32
+    }
+  },
+  "crossmatch_result": null,
+  "local_density": 0.9
+}

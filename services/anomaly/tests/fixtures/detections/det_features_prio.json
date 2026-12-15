@@ -1,0 +1,29 @@
+{
+  "detection_id": "det-features-prio-001",
+  "features": {
+    "cutout": {
+      "sharpness": 0.38,
+      "fwhm_arcsec": 2.4,
+      "amplitude": 0.7
+    },
+    "photometry": {
+      "combined_snr": 21.0,
+      "mag": 20.4,
+      "magerr": 0.06
+    },
+    "lightcurve": {
+      "period_days": 2.7,
+      "depth": 0.008,
+      "n_points": 35
+    },
+    "priority_inputs": {
+      "class_utility": 0.62,
+      "rarity": 0.31,
+      "urgency": 0.48,
+      "feasibility": 0.71,
+      "evidence_quality": 0.59
+    }
+  },
+  "crossmatch_result": null,
+  "local_density": 0.3
+}

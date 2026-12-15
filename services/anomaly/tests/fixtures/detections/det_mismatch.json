@@ -1,0 +1,22 @@
+{
+  "detection_id": "det-mismatch-001",
+  "features": {
+    "cutout": {
+      "sharpness": 0.4,
+      "fwhm_arcsec": 2.3,
+      "amplitude": 0.85
+    },
+    "photometry": {
+      "combined_snr": 22.0,
+      "mag": 20.2,
+      "magerr": 0.05
+    },
+    "lightcurve": {
+      "period_days": 4.4,
+      "depth": 0.011,
+      "n_points": 50
+    }
+  },
+  "crossmatch_result": null,
+  "local_density": 0.2
+}

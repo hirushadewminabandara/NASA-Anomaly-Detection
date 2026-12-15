@@ -1,0 +1,22 @@
+{
+  "detection_id": "detection-ood",
+  "features": {
+    "cutout": {
+      "sharpness": 0.88,
+      "fwhm_arcsec": 12.5,
+      "amplitude": 4.2
+    },
+    "photometry": {
+      "combined_snr": 900.0,
+      "mag": 17.5,
+      "magerr": 0.02
+    },
+    "lightcurve": {
+      "period_days": 0.9,
+      "depth": 0.09,
+      "n_points": 120
+    }
+  },
+  "crossmatch_result": null,
+  "local_density": 0.35
+}

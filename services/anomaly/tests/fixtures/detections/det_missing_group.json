@@ -1,0 +1,17 @@
+{
+  "detection_id": "det-missing-group-001",
+  "features": {
+    "cutout": {
+      "sharpness": 0.42,
+      "fwhm_arcsec": 2.1,
+      "amplitude": 0.8
+    },
+    "photometry": {
+      "combined_snr": 23.5,
+      "mag": 20.1,
+      "magerr": 0.05
+    }
+  },
+  "crossmatch_result": null,
+  "local_density": 0.2
+}

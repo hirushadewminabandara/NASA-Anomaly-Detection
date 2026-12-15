@@ -1,0 +1,22 @@
+{
+  "detection_id": "detection-clean-high-anomaly",
+  "features": {
+    "cutout": {
+      "sharpness": 0.45,
+      "fwhm_arcsec": 2.0,
+      "amplitude": 0.9
+    },
+    "photometry": {
+      "combined_snr": 27.0,
+      "mag": 19.8,
+      "magerr": 0.04
+    },
+    "lightcurve": {
+      "period_days": 4.1,
+      "depth": 0.013,
+      "n_points": 64
+    }
+  },
+  "crossmatch_result": null,
+  "local_density": 0.15
+}
