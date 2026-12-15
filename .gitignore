@@ -15,3 +15,12 @@
 # Operating system files
 Thumbs.db
 Desktop.ini
+
+# Python runtime artifacts
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.local/
+# NOTE: uv.lock is tracked intentionally; do not add it to .gitignore

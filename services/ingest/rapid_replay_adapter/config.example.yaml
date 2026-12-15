@@ -1,0 +1,14 @@
+source_id: roman_rapid
+mode: replay
+native_schema_id: rapid-replay-synthetic-v1
+adapter_version: 0.1.0
+normalization_version: phase1-replay-v1
+schema_path: src/rapid_replay_adapter/schemas/astra.alert.normalized.v1.avsc
+expected_schema_sha256: bd2cde46e23bbbd6f065cab3c2c7e6db479a966c47db5f9c94790ec9480674d2
+replay_dir: tests/fixtures
+quarantine_dir: .local/quarantine
+output_dir: .local/normalized
+checkpoint_path: .local/checkpoint.json
+code_commit: phase1-scaffold-pending
+container_digest: phase1-scaffold-pending
+required_product_kinds: [SCIENCE, REFERENCE, DIFFERENCE]

@@ -1,0 +1,32 @@
+{
+  "native_schema_id": "rapid-replay-synthetic-v1",
+  "source_product_id": "roman-rapid-replay-000004",
+  "native_detection_id": "rapid-synthetic-det-000004",
+  "occurred_at": "2026-12-14T10:03:00Z",
+  "observation": {
+    "survey": "ROMAN_SIMULATED",
+    "exposure_id": "SIM-WFI-000004",
+    "detector_id": "SCA04",
+    "filter_id": "F158",
+    "bandpass_version": "roman-sim-1",
+    "mjd_start": 61001.0,
+    "mjd_mid": 61001.002083333,
+    "mjd_end": 61001.004166666,
+    "time_scale": "TDB",
+    "observer_location": "ROMAN_WFI_REPLAY",
+    "zeropoint_ab": 25.0,
+    "difference_sign": "science_minus_reference"
+  },
+  "products": [
+    {
+      "kind": "SCIENCE",
+      "uri": "replay://fixtures/roman/000004/science.fits",
+      "version_id": "science-v4",
+      "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "media_type": "application/fits"
+    }
+  ],
+  "native_attributes": {
+    "native_alert_id": "rapid-alert-000004"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "native_schema_id": "rapid-replay-unknown-v99",
+  "source_product_id": "roman-rapid-replay-000003",
+  "native_detection_id": "rapid-synthetic-det-000003",
+  "occurred_at": "2026-12-14T10:02:00Z",
+  "observation": {
+    "survey": "ROMAN_SIMULATED",
+    "exposure_id": "SIM-WFI-000003",
+    "detector_id": "SCA03",
+    "filter_id": "F158",
+    "bandpass_version": "roman-sim-1",
+    "mjd_start": 61001.0,
+    "mjd_mid": 61001.002083333,
+    "mjd_end": 61001.004166666,
+    "time_scale": "TDB",
+    "observer_location": "ROMAN_WFI_REPLAY",
+    "zeropoint_ab": 25.0,
+    "difference_sign": "science_minus_reference"
+  },
+  "products": [
+    {
+      "kind": "SCIENCE",
+      "uri": "replay://fixtures/roman/000003/science.fits",
+      "version_id": "science-v3",
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "media_type": "application/fits"
+    },
+    {
+      "kind": "REFERENCE",
+      "uri": "replay://fixtures/roman/000003/reference.fits",
+      "version_id": "reference-v3",
+      "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "media_type": "application/fits"
+    },
+    {
+      "kind": "DIFFERENCE",
+      "uri": "replay://fixtures/roman/000003/difference.fits",
+      "version_id": "difference-v3",
+      "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+      "media_type": "application/fits"
+    }
+  ],
+  "native_attributes": {
+    "native_alert_id": "rapid-alert-000003"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "type": "record",
+  "name": "NormalizedAlert",
+  "namespace": "astra.alert.v1",
+  "fields": [
+    {"name": "schema_version", "type": "string"},
+    {"name": "event_id", "type": {"type": "string", "logicalType": "uuid"}},
+    {"name": "event_type", "type": "string", "default": "ALERT_NORMALIZED"},
+    {"name": "occurred_at", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "received_at", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "run_id", "type": {"type": "string", "logicalType": "uuid"}},
+    {"name": "causation_id", "type": ["null", "string"], "default": null},
+    {"name": "trace_id", "type": "string"},
+    {"name": "idempotency_key", "type": "string"},
+    {"name": "payload_sha256", "type": "string"},
+    {"name": "source_id", "type": "string"},
+    {"name": "source_product_id", "type": "string"},
+    {"name": "native_schema_id", "type": "string"},
+    {"name": "native_cursor", "type": ["null", "string"], "default": null},
+    {"name": "observation", "type": {
+      "type": "record",
+      "name": "Observation",
+      "fields": [
+        {"name": "survey", "type": "string"},
+        {"name": "exposure_id", "type": "string"},
+        {"name": "detector_id", "type": ["null", "string"], "default": null},
+        {"name": "filter_id", "type": "string"},
+        {"name": "bandpass_version", "type": "string"},
+        {"name": "mjd_start", "type": "double"},
+        {"name": "mjd_mid", "type": "double"},
+        {"name": "mjd_end", "type": "double"},
+        {"name": "time_scale", "type": {"type": "enum", "name": "TimeScale", "symbols": ["UTC", "TDB", "TCB", "UNKNOWN"]}},
+        {"name": "observer_location", "type": "string"},
+        {"name": "zeropoint_ab", "type": ["null", "double"], "default": null},
+        {"name": "difference_sign", "type": "string", "default": "science_minus_reference"}
+      ]
+    }},
+    {"name": "triggering_detection_id", "type": {"type": "string", "logicalType": "uuid"}},
+    {"name": "products", "type": {"type": "array", "items": {
+      "type": "record",
+      "name": "ProductRef",
+      "fields": [
+        {"name": "kind", "type": {"type": "enum", "name": "ProductKind", "symbols": ["SCIENCE", "REFERENCE", "DIFFERENCE", "MASK", "VARIANCE", "WCS", "PSF", "CUTOUT_SCIENCE", "CUTOUT_REFERENCE", "CUTOUT_DIFFERENCE", "SPECTRUM", "OTHER"]}},
+        {"name": "uri", "type": "string"},
+        {"name": "version_id", "type": "string"},
+        {"name": "sha256", "type": "string"},
+        {"name": "media_type", "type": "string"}
+      ]
+    }}},
+    {"name": "provenance", "type": {
+      "type": "record",
+      "name": "Provenance",
+      "fields": [
+        {"name": "adapter_version", "type": "string"},
+        {"name": "normalization_version", "type": "string"},
+        {"name": "code_commit", "type": "string"},
+        {"name": "container_digest", "type": "string"},
+        {"name": "config_hash", "type": "string"},
+        {"name": "raw_manifest_uri", "type": "string"}
+      ]
+    }},
+    {"name": "native_attributes", "type": {"type": "map", "values": "string"}, "default": {}}
+  ]
+}
