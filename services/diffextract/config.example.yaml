@@ -1,0 +1,125 @@
+# ASTRA image differencing + source extraction - example configuration
+# (Phase 2 scaffold).
+#
+# Every threshold, version and constant lives here; nothing is hardcoded
+# in the modules (task R14). Numeric values are PROVISIONAL per
+# Appendix B.6 conventions and the scaffold's design notes: astronomer
+# review is required before production. An invalid config raises
+# ConfigValidationError and the CLI exits 2 - there is no silent default
+# after config failure.
+
+identity:
+  # R8: scaffold constant. In production the real source_id comes from
+  # the upstream ingest adapter, and the normalization module resolves
+  # it (TODO.md gap).
+  source_id: "diffextract-scaffold"
+  source_product_id: "roman-sim-wfi-f158-v0"
+  # Pinned in config per R8. Parent section 4.1 defines detection_id as
+  # UUIDv5 over source_id + source_product_id +
+  # native_detection_id + normalization_version; it defines neither the
+  # UUIDv5 namespace nor a concatenation separator. The scaffold pins a
+  # declared namespace and uses literal concatenation (TODO.md item).
+  normalization_version: "diffextract-v1"
+  namespace_uuid: "d01023d8-8e95-51d2-9ded-a12ec1a6785e"
+
+detection:
+  # Threshold on the S/N map (difference / sqrt(variance)). Nominal S/N
+  # is a feature (section 3.5 point 6): production thresholds are
+  # derived from measured false-positive populations and
+  # injection-recovery per detector/filter/reference version.
+  snr_threshold: 5.0
+  min_npixels: 3
+  max_npixels: 2000
+  detect_negative: true        # section 3.5 point 3: negative residuals retained
+  deblend_nlevels: 8
+  # Multi-scale detection scales (Gaussian smoothing sigmas, pixels):
+  # a simplified matched filter for faint/extended sources (R4).
+  multi_scale_sigs: [1.0, 2.0]
+  merge_radius_pix: 2.0        # candidate dedup radius across scales/polarities
+
+registration:
+  # BAD_ASTROMETRY threshold (R2/R6): a registration residual above this
+  # flags the region; a structurally invalid WCS rejects it.
+  max_residual_arcsec: 0.5
+  max_shift_pix: 8.0           # cap for the scipy-based shift
+
+reference:
+  # R1: sigma-clipped stack.
+  sigma_clip_sigma: 3.0
+  sigma_clip_iterations: 5
+  # An exposure is flagged transient-contaminated when the fraction of
+  # its pixels clipped by the stack sigma clipping exceeds this
+  # (section 3.4: retain epoch list and flag, never hide negatives).
+  contamination_fraction: 0.01
+
+differencing:
+  # R3: variance_diff = var_sci + var_ref_conv + inflation*var_ref_conv.
+  # The inflation factor approximates PSF-match correlation noise;
+  # documented approximation (README).
+  psf_match_inflation: 0.10
+  kernel_sigma_max: 6.0        # Gaussian kernel sigma cap (pixels)
+  kernel_size_factor: 6        # kernel half-size = factor * kernel sigma
+
+psf:
+  # Default PSF widths (pixels) when exposure metadata carries none.
+  # Isotropic Gaussian - the real Roman PSF is asymmetric and
+  # position-dependent (README + TODO gap).
+  science_sigma_pix: 2.0
+  reference_sigma_pix: 2.0
+  # R6 PSF_MISMATCH: kernel width ratio bounds.
+  width_ratio_min: 0.80
+  width_ratio_max: 1.25
+
+photometry:
+  # R5: aperture radii (pixels), curve-of-growth correction applied to
+  # the small aperture, background annulus, Kron factor, 5-sigma limit.
+  aperture_radii_pix: [2.0, 3.0, 4.0, 5.0, 6.0]
+  small_aperture_pix: 3.0
+  bg_inner_pix: 8.0
+  bg_outer_pix: 12.0
+  kron_factor: 2.5
+  limiting_sigma: 5.0
+  # Provisional instrument scale: flux_njy = flux_adu * adu_to_njy and
+  # mag_ab = zeropoint_ab - 2.5*log10(flux_njy) (README + TODO).
+  adu_to_njy: 10.0
+  zeropoint_ab: 27.5
+
+quality:
+  # R6: default saturation level (ADU); an exposure header SATURATE
+  # keyword takes precedence when present.
+  saturation_level_adu: 60000.0
+  # Status downgrade policy: quality flags never upgrade a measurement,
+  # they only downgrade it (R6).
+  status_policy:
+    saturated: "SATURATED"
+    bad_astrometry: "UNAVAILABLE"
+    psf_mismatch: "MASKED"
+    persistence: "UNAVAILABLE"
+    ghost: "MASKED"
+  # Systematic astrometric floor for position_covariance
+  # (section 4.3 systematic_floor_arcsec), provisional.
+  systematic_floor_arcsec: 0.01
+
+healpix:
+  # R9 / section 4.4: nside=64 partition column. The parent does not
+  # state ring vs nested ordering - the scaffold pins ring (TODO.md gap).
+  nside: 64
+  ordering: "ring"
+
+engine:
+  seed: 20261215
+  module_version: "diffextract-v0.1.0-scaffold"
+  registration_algorithm: "wcs_shift_v0.1.0"
+  # R3: parent section 3.4 names SFFT as default and ZOGY as fallback;
+  # the scaffold records the simplification (TODO.md gap).
+  differencing_algorithm: "simplified_psf_match"
+  # Section 4.1: the only difference sign convention.
+  difference_sign: "science_minus_reference"
+  survey: "ROMAN-SIM"
+  filter_id: "F158"
+  bandpass_version: "roman-sim-1"
+
+injection_recovery:
+  # R10 tolerances.
+  position_tolerance_pix: 1.0
+  flux_tolerance_fraction: 0.10

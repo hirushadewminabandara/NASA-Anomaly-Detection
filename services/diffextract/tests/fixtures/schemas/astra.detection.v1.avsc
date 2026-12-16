@@ -1,0 +1,255 @@
+{
+  "type": "record",
+  "name": "Detection",
+  "namespace": "astra.detection.v1",
+  "fields": [
+    {
+      "name": "detection_id",
+      "type": {
+        "type": "string",
+        "logicalType": "uuid"
+      }
+    },
+    {
+      "name": "event_id",
+      "type": {
+        "type": "string",
+        "logicalType": "uuid"
+      }
+    },
+    {
+      "name": "object_id",
+      "type": [
+        "null",
+        {
+          "type": "string",
+          "logicalType": "uuid"
+        }
+      ],
+      "default": null
+    },
+    {
+      "name": "source_product_id",
+      "type": "string"
+    },
+    {
+      "name": "native_detection_id",
+      "type": "string"
+    },
+    {
+      "name": "ra_icrs_deg",
+      "type": "double"
+    },
+    {
+      "name": "dec_icrs_deg",
+      "type": "double"
+    },
+    {
+      "name": "healpix_nside64",
+      "type": "long"
+    },
+    {
+      "name": "epoch_mjd_tdb",
+      "type": "double"
+    },
+    {
+      "name": "position_covariance",
+      "type": {
+        "type": "record",
+        "name": "PositionCovariance",
+        "fields": [
+          {
+            "name": "cov_alpha_star_arcsec2",
+            "type": "double"
+          },
+          {
+            "name": "cov_alpha_delta_arcsec2",
+            "type": "double"
+          },
+          {
+            "name": "cov_delta_arcsec2",
+            "type": "double"
+          },
+          {
+            "name": "systematic_floor_arcsec",
+            "type": "double"
+          }
+        ]
+      }
+    },
+    {
+      "name": "photometry",
+      "type": {
+        "type": "record",
+        "name": "Photometry",
+        "fields": [
+          {
+            "name": "method",
+            "type": {
+              "type": "enum",
+              "name": "PhotometryMethod",
+              "symbols": [
+                "PSF",
+                "APERTURE",
+                "KRON",
+                "SEGMENTATION",
+                "TRAIL",
+                "FORCED",
+                "UNKNOWN"
+              ]
+            }
+          },
+          {
+            "name": "filter_id",
+            "type": "string"
+          },
+          {
+            "name": "flux_njy",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "flux_error_njy",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "mag_ab",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "mag_error_ab",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "snr",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "is_upper_limit",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "limiting_flux_njy_5sigma",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "measurement_status",
+            "type": {
+              "type": "enum",
+              "name": "MeasurementStatus",
+              "symbols": [
+                "MEASURED",
+                "NON_DETECTION",
+                "MASKED",
+                "UNAVAILABLE",
+                "SATURATED",
+                "UNKNOWN"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "shape",
+      "type": {
+        "type": "record",
+        "name": "Shape",
+        "fields": [
+          {
+            "name": "a_arcsec",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "b_arcsec",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "theta_deg",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "kron_radius_arcsec",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "r90_arcsec",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          },
+          {
+            "name": "trail_length_arcsec",
+            "type": [
+              "null",
+              "double"
+            ],
+            "default": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "quality_flags",
+      "type": {
+        "type": "array",
+        "items": "string"
+      },
+      "default": []
+    },
+    {
+      "name": "features_uri",
+      "type": "string"
+    },
+    {
+      "name": "run_manifest_uri",
+      "type": "string"
+    },
+    {
+      "name": "input_sha256",
+      "type": "string"
+    }
+  ]
+}
