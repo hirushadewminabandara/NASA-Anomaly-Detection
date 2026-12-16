@@ -1,0 +1,62 @@
+[
+  {
+    "catalog": "Gaia",
+    "release": "DR4",
+    "status": "MATCHED",
+    "catalog_object_id": "447284539839839839839",
+    "separation_arcsec": 0.08,
+    "hypothesis": "SAME_ASTROPHYSICAL_OBJECT",
+    "identity_tier": "CONFIRMED",
+    "posterior": 0.997
+  },
+  {
+    "catalog": "TwoMass",
+    "release": "2023",
+    "status": "MATCHED",
+    "catalog_object_id": "15004123+0214567",
+    "separation_arcsec": 0.21,
+    "hypothesis": "FOREGROUND_BACKGROUND",
+    "identity_tier": "NO_MATCH",
+    "posterior": 0.001
+  },
+  {
+    "catalog": "AllWISE",
+    "release": "allwise-2026-12-13",
+    "status": "NO_MATCH_WITHIN_COVERAGE",
+    "catalog_object_id": null,
+    "separation_arcsec": null,
+    "hypothesis": null,
+    "identity_tier": "NO_MATCH",
+    "posterior": 0.0
+  },
+  {
+    "catalog": "NED",
+    "release": "ned-2026-12-13-snapshot",
+    "status": "NO_MATCH_WITHIN_COVERAGE",
+    "catalog_object_id": null,
+    "separation_arcsec": null,
+    "hypothesis": null,
+    "identity_tier": "NO_MATCH",
+    "posterior": 0.0
+  },
+  {
+    "catalog": "SIMBAD",
+    "release": "simbad-operational",
+    "status": "MATCHED",
+    "catalog_object_id": "Gaia DR4 447284539839839839839",
+    "separation_arcsec": 0.08,
+    "hypothesis": "SAME_ASTROPHYSICAL_OBJECT",
+    "identity_tier": "CONFIRMED",
+    "posterior": 0.996
+  },
+  {
+    "catalog": "MPC",
+    "release": "mpc-epoch-of-date",
+    "status": "NO_MATCH_WITHIN_COVERAGE",
+    "catalog_object_id": null,
+    "separation_arcsec": null,
+    "hypothesis": null,
+    "identity_tier": "NO_MATCH",
+    "posterior": 0.0
+  }
+]

@@ -1,0 +1,675 @@
+[
+  {
+    "schema_version": "astra.candidate.v1",
+    "candidate_id": "candidate_1",
+    "object_id": null,
+    "assertion_version": 1,
+    "internal_designation": "ASTRA-2026-000001",
+    "status": "AUTO_CLOSED_KNOWN",
+    "position": {
+      "ra_icrs_deg": 150.1132,
+      "dec_icrs_deg": 2.2148,
+      "covariance_arcsec2": [
+        0.0025,
+        0.0002,
+        0.0021
+      ],
+      "epoch_mjd_tdb": 61021.375,
+      "healpix_nside64": 23530
+    },
+    "detection_summary": {
+      "survey": "ROMAN_SIMULATED",
+      "filters": [
+        "F158",
+        "F184"
+      ],
+      "independent_exposures": 2,
+      "snr_by_exposure": [
+        12.1,
+        11.4
+      ],
+      "combined_snr": 16.5,
+      "negative_residual": false,
+      "quality_flags": []
+    },
+    "crossmatch": {
+      "maximum_identity_tier": "CONFIRMED",
+      "known_object_probability": 0.998,
+      "coverage_utility": 0.94,
+      "required_queries_terminal": true,
+      "solar_system_screen": "SCREENED_CLEAR",
+      "evidence_state": "COMPLETE",
+      "catalog_results": [
+        {
+          "catalog": "Gaia",
+          "release": "DR4",
+          "status": "MATCHED",
+          "hypothesis": "SAME_ASTROPHYSICAL_OBJECT",
+          "identity_tier": "CONFIRMED",
+          "posterior": 0.997
+        },
+        {
+          "catalog": "TwoMass",
+          "release": "2023",
+          "status": "MATCHED",
+          "hypothesis": "FOREGROUND_BACKGROUND",
+          "identity_tier": "NO_MATCH",
+          "posterior": 0.001
+        },
+        {
+          "catalog": "AllWISE",
+          "release": "allwise-2026-12-13",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "NED",
+          "release": "ned-2026-12-13-snapshot",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "SIMBAD",
+          "release": "simbad-operational",
+          "status": "MATCHED",
+          "hypothesis": "SAME_ASTROPHYSICAL_OBJECT",
+          "identity_tier": "CONFIRMED",
+          "posterior": 0.996
+        },
+        {
+          "catalog": "MPC",
+          "release": "mpc-epoch-of-date",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        }
+      ]
+    },
+    "scores": {
+      "real_probability": 0.99,
+      "anomaly_score": 0.06,
+      "ood_score": 0.08,
+      "priority": 0.12,
+      "score_semantics_version": "triage-policy-2026.12.1"
+    },
+    "provisional_classification": {
+      "label": "UNKNOWN",
+      "conformal_set": [
+        "UNKNOWN"
+      ],
+      "confidence": 0.33,
+      "abstained": true,
+      "model_uri": "models:/provisional-classifier/deferred"
+    },
+    "evidence": {
+      "evidence_hash": "492c5be7e3bc080130a27a40ef77227752c0f083939f7a605696b87f55fee357",
+      "evidence_complete": true,
+      "cutout_manifest_uri": "memory://astra-evidence/candidates/candidate_1/cutouts.json",
+      "feature_uri": "memory://astra-features/candidates/candidate_1/v1.parquet",
+      "replay_manifest_uri": "memory://astra-replay/candidates/candidate_1/v1.json"
+    },
+    "provenance": {
+      "run_id": "7223913e-ae92-575c-8c83-744ec08d53ab",
+      "code_commit": "e0de0963b656cd2698cec7e694646357cf593011",
+      "container_digest": "sha256:ec8a8bdeab8fcbdc1e8172704e86d3c4f697224f1d1914e5aff4dbd28e14fd68",
+      "model_versions": {
+        "real_bogus": "rb-convnext-12",
+        "anomaly": "anomaly-stack-8",
+        "classifier": "lc-transformer-17"
+      },
+      "policy_version": "triage-policy-2026.12.1"
+    },
+    "review": {
+      "entity_version": 1,
+      "lease_expires_at": null,
+      "last_action": null,
+      "audit_cursor": "audit:0000000000008130"
+    },
+    "created_at": "2026-12-14T02:31:22.181Z",
+    "updated_at": "2026-12-14T02:33:09.811Z",
+    "evidence_state": "COMPLETE",
+    "evidence_retry_count": 0,
+    "evidence_last_attempt_at": "2026-12-14T09:31:00Z",
+    "evidence_stale_reason": null,
+    "extension": {
+      "queue_tier": "P3",
+      "priority_inputs": {
+        "class_utility": 0.3,
+        "rarity": 0.2,
+        "urgency": 0.3,
+        "feasibility": 0.9,
+        "evidence_quality": 0.95
+      },
+      "config_hash": "1328760372cda48262cafe660903e0d594392339c616e8c70f348d4f560e0855"
+    }
+  },
+  {
+    "schema_version": "astra.candidate.v1",
+    "candidate_id": "candidate_2",
+    "object_id": null,
+    "assertion_version": 1,
+    "internal_designation": "ASTRA-2026-000002",
+    "status": "PENDING_REVIEW",
+    "position": {
+      "ra_icrs_deg": 150.2456,
+      "dec_icrs_deg": 2.0871,
+      "covariance_arcsec2": [
+        0.0025,
+        0.0002,
+        0.0021
+      ],
+      "epoch_mjd_tdb": 61021.402,
+      "healpix_nside64": 23787
+    },
+    "detection_summary": {
+      "survey": "ROMAN_SIMULATED",
+      "filters": [
+        "F158",
+        "F184"
+      ],
+      "independent_exposures": 3,
+      "snr_by_exposure": [
+        7.2,
+        8.8,
+        6.5
+      ],
+      "combined_snr": 21.0,
+      "negative_residual": false,
+      "quality_flags": []
+    },
+    "crossmatch": {
+      "maximum_identity_tier": "NO_MATCH",
+      "known_object_probability": 0.031,
+      "coverage_utility": 0.93,
+      "required_queries_terminal": true,
+      "solar_system_screen": "SCREENED_CLEAR",
+      "evidence_state": "COMPLETE",
+      "catalog_results": [
+        {
+          "catalog": "Gaia",
+          "release": "DR4",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "TwoMass",
+          "release": "2023",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "AllWISE",
+          "release": "allwise-2026-12-13",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "NED",
+          "release": "ned-2026-12-13-snapshot",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "SIMBAD",
+          "release": "simbad-operational",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "MPC",
+          "release": "mpc-epoch-of-date",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        }
+      ]
+    },
+    "scores": {
+      "real_probability": 0.98,
+      "anomaly_score": 0.95,
+      "ood_score": 0.87,
+      "priority": 0.91,
+      "score_semantics_version": "triage-policy-2026.12.1"
+    },
+    "provisional_classification": {
+      "label": "UNKNOWN",
+      "conformal_set": [
+        "UNKNOWN"
+      ],
+      "confidence": 0.33,
+      "abstained": true,
+      "model_uri": "models:/provisional-classifier/deferred"
+    },
+    "evidence": {
+      "evidence_hash": "44cb4f25ed1a328b24ce9207869febe76b6a9fa8eb2ac9a68c5d33491efa4db9",
+      "evidence_complete": true,
+      "cutout_manifest_uri": "memory://astra-evidence/candidates/candidate_2/cutouts.json",
+      "feature_uri": "memory://astra-features/candidates/candidate_2/v1.parquet",
+      "replay_manifest_uri": "memory://astra-replay/candidates/candidate_2/v1.json"
+    },
+    "provenance": {
+      "run_id": "42db71b2-a646-59b6-8f29-86686a4aa21c",
+      "code_commit": "78ad81d955abe117a87d364038e371809557c096",
+      "container_digest": "sha256:08e19d3ffd2028b5573a0de76d4cf6cbf93a3b27d83ef30c626f69e772d11ab5",
+      "model_versions": {
+        "real_bogus": "rb-convnext-12",
+        "anomaly": "anomaly-stack-8",
+        "classifier": "lc-transformer-17"
+      },
+      "policy_version": "triage-policy-2026.12.1"
+    },
+    "review": {
+      "entity_version": 1,
+      "lease_expires_at": null,
+      "last_action": null,
+      "audit_cursor": "audit:0000000000008131"
+    },
+    "created_at": "2026-12-14T03:31:22.182Z",
+    "updated_at": "2026-12-14T03:33:09.812Z",
+    "evidence_state": "COMPLETE",
+    "evidence_retry_count": 0,
+    "evidence_last_attempt_at": "2026-12-14T09:32:00Z",
+    "evidence_stale_reason": null,
+    "extension": {
+      "queue_tier": "P0",
+      "priority_inputs": {
+        "class_utility": 0.9,
+        "rarity": 0.85,
+        "urgency": 0.9,
+        "feasibility": 0.8,
+        "evidence_quality": 0.9
+      },
+      "config_hash": "1328760372cda48262cafe660903e0d594392339c616e8c70f348d4f560e0855"
+    }
+  },
+  {
+    "schema_version": "astra.candidate.v1",
+    "candidate_id": "candidate_3",
+    "object_id": null,
+    "assertion_version": 1,
+    "internal_designation": "ASTRA-2026-000003",
+    "status": "PENDING_REVIEW",
+    "position": {
+      "ra_icrs_deg": 149.9873,
+      "dec_icrs_deg": 2.3312,
+      "covariance_arcsec2": [
+        0.0025,
+        0.0002,
+        0.0021
+      ],
+      "epoch_mjd_tdb": 61021.517,
+      "healpix_nside64": 23530
+    },
+    "detection_summary": {
+      "survey": "ROMAN_SIMULATED",
+      "filters": [
+        "F158",
+        "F184"
+      ],
+      "independent_exposures": 2,
+      "snr_by_exposure": [
+        5.4,
+        6.2
+      ],
+      "combined_snr": 10.9,
+      "negative_residual": false,
+      "quality_flags": []
+    },
+    "crossmatch": {
+      "maximum_identity_tier": "NO_MATCH",
+      "known_object_probability": 0.02,
+      "coverage_utility": 0.88,
+      "required_queries_terminal": true,
+      "solar_system_screen": "SCREENED_CLEAR",
+      "evidence_state": "COMPLETE",
+      "catalog_results": [
+        {
+          "catalog": "Gaia",
+          "release": "DR4",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "TwoMass",
+          "release": "2023",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "AllWISE",
+          "release": "allwise-2026-12-13",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "NED",
+          "release": "ned-2026-12-13-snapshot",
+          "status": "MATCHED",
+          "hypothesis": "HOST_OR_RELATED_OBJECT",
+          "identity_tier": "NO_MATCH",
+          "posterior": 0.018
+        },
+        {
+          "catalog": "SIMBAD",
+          "release": "simbad-operational",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "MPC",
+          "release": "mpc-epoch-of-date",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        }
+      ]
+    },
+    "scores": {
+      "real_probability": 0.55,
+      "anomaly_score": 0.2,
+      "ood_score": 0.3,
+      "priority": 0.31,
+      "score_semantics_version": "triage-policy-2026.12.1"
+    },
+    "provisional_classification": {
+      "label": "UNKNOWN",
+      "conformal_set": [
+        "UNKNOWN"
+      ],
+      "confidence": 0.33,
+      "abstained": true,
+      "model_uri": "models:/provisional-classifier/deferred"
+    },
+    "evidence": {
+      "evidence_hash": "9b637a864920803bf71acd3bea36f943d355038b800b73079e9dae72ae489523",
+      "evidence_complete": true,
+      "cutout_manifest_uri": "memory://astra-evidence/candidates/candidate_3/cutouts.json",
+      "feature_uri": "memory://astra-features/candidates/candidate_3/v1.parquet",
+      "replay_manifest_uri": "memory://astra-replay/candidates/candidate_3/v1.json"
+    },
+    "provenance": {
+      "run_id": "6e28aecb-53ac-5299-81e7-bd92e04fdec3",
+      "code_commit": "a16a9cc3a34085b7cd13fce7d24c11101b4f0585",
+      "container_digest": "sha256:9dd5bf5223a8aba5ed95d3e7151a20c9f9505bf8b0826b490f408cde31c37dce",
+      "model_versions": {
+        "real_bogus": "rb-convnext-12",
+        "anomaly": "anomaly-stack-8",
+        "classifier": "lc-transformer-17"
+      },
+      "policy_version": "triage-policy-2026.12.1"
+    },
+    "review": {
+      "entity_version": 1,
+      "lease_expires_at": null,
+      "last_action": null,
+      "audit_cursor": "audit:0000000000008132"
+    },
+    "created_at": "2026-12-14T04:31:22.183Z",
+    "updated_at": "2026-12-14T04:33:09.813Z",
+    "evidence_state": "COMPLETE",
+    "evidence_retry_count": 0,
+    "evidence_last_attempt_at": "2026-12-14T09:33:00Z",
+    "evidence_stale_reason": null,
+    "extension": {
+      "queue_tier": "P3",
+      "priority_inputs": {
+        "class_utility": 0.35,
+        "rarity": 0.25,
+        "urgency": 0.3,
+        "feasibility": 0.4,
+        "evidence_quality": 0.3
+      },
+      "config_hash": "1328760372cda48262cafe660903e0d594392339c616e8c70f348d4f560e0855"
+    }
+  },
+  {
+    "schema_version": "astra.candidate.v1",
+    "candidate_id": "candidate_4",
+    "object_id": null,
+    "assertion_version": 1,
+    "internal_designation": "ASTRA-2026-000004",
+    "status": "ARTIFACT_CLOSED",
+    "position": {
+      "ra_icrs_deg": 150.3319,
+      "dec_icrs_deg": 1.9745,
+      "covariance_arcsec2": [
+        0.0025,
+        0.0002,
+        0.0021
+      ],
+      "epoch_mjd_tdb": 61021.623,
+      "healpix_nside64": 23787
+    },
+    "detection_summary": {
+      "survey": "ROMAN_SIMULATED",
+      "filters": [
+        "F158",
+        "F184"
+      ],
+      "independent_exposures": 2,
+      "snr_by_exposure": [
+        8.0,
+        7.4
+      ],
+      "combined_snr": 15.1,
+      "negative_residual": false,
+      "quality_flags": [
+        "COSMIC_RAY_STREAK"
+      ]
+    },
+    "crossmatch": {
+      "maximum_identity_tier": "NO_MATCH",
+      "known_object_probability": 0.05,
+      "coverage_utility": 0.9,
+      "required_queries_terminal": true,
+      "solar_system_screen": "SCREENED_CLEAR",
+      "evidence_state": "COMPLETE",
+      "catalog_results": [
+        {
+          "catalog": "Gaia",
+          "release": "DR4",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "TwoMass",
+          "release": "2023",
+          "status": "MATCHED",
+          "hypothesis": "FOREGROUND_BACKGROUND",
+          "identity_tier": "NO_MATCH",
+          "posterior": 0.04
+        },
+        {
+          "catalog": "AllWISE",
+          "release": "allwise-2026-12-13",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "NED",
+          "release": "ned-2026-12-13-snapshot",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "SIMBAD",
+          "release": "simbad-operational",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "MPC",
+          "release": "mpc-epoch-of-date",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        }
+      ]
+    },
+    "scores": {
+      "real_probability": 0.23,
+      "anomaly_score": 0.1,
+      "ood_score": 0.6,
+      "priority": 0.15,
+      "score_semantics_version": "triage-policy-2026.12.1"
+    },
+    "provisional_classification": {
+      "label": "UNKNOWN",
+      "conformal_set": [
+        "UNKNOWN"
+      ],
+      "confidence": 0.33,
+      "abstained": true,
+      "model_uri": "models:/provisional-classifier/deferred"
+    },
+    "evidence": {
+      "evidence_hash": "4364921c615730bd780c426a67d8398a39f2ac3fa1315e4e53b160bcb1015396",
+      "evidence_complete": true,
+      "cutout_manifest_uri": "memory://astra-evidence/candidates/candidate_4/cutouts.json",
+      "feature_uri": "memory://astra-features/candidates/candidate_4/v1.parquet",
+      "replay_manifest_uri": "memory://astra-replay/candidates/candidate_4/v1.json"
+    },
+    "provenance": {
+      "run_id": "e379a46b-2cd3-5c56-aedb-62c54ca07164",
+      "code_commit": "771e46602dd133a7920d827a82d5456f786c9919",
+      "container_digest": "sha256:6790e1d6ed69fbf8a231a6f35e5e628a2cbf696b0531a2e8b3d639c372c25556",
+      "model_versions": {
+        "real_bogus": "rb-convnext-12",
+        "anomaly": "anomaly-stack-8",
+        "classifier": "lc-transformer-17"
+      },
+      "policy_version": "triage-policy-2026.12.1"
+    },
+    "review": {
+      "entity_version": 1,
+      "lease_expires_at": null,
+      "last_action": null,
+      "audit_cursor": "audit:0000000000008133"
+    },
+    "created_at": "2026-12-14T05:31:22.184Z",
+    "updated_at": "2026-12-14T05:33:09.814Z",
+    "evidence_state": "COMPLETE",
+    "evidence_retry_count": 0,
+    "evidence_last_attempt_at": "2026-12-14T09:34:00Z",
+    "evidence_stale_reason": null,
+    "extension": {
+      "queue_tier": "P3",
+      "priority_inputs": {
+        "class_utility": 0.2,
+        "rarity": 0.3,
+        "urgency": 0.2,
+        "feasibility": 0.5,
+        "evidence_quality": 0.4
+      },
+      "config_hash": "1328760372cda48262cafe660903e0d594392339c616e8c70f348d4f560e0855"
+    }
+  },
+  {
+    "schema_version": "astra.candidate.v1",
+    "candidate_id": "candidate_5",
+    "object_id": null,
+    "assertion_version": 1,
+    "internal_designation": "ASTRA-2026-000005",
+    "status": "EVIDENCE_STALE",
+    "position": {
+      "ra_icrs_deg": 149.8642,
+      "dec_icrs_deg": 2.4187,
+      "covariance_arcsec2": [
+        0.0025,
+        0.0002,
+        0.0021
+      ],
+      "epoch_mjd_tdb": 61021.731,
+      "healpix_nside64": 23530
+    },
+    "detection_summary": {
+      "survey": "ROMAN_SIMULATED",
+      "filters": [
+        "F158",
+        "F184"
+      ],
+      "independent_exposures": 2,
+      "snr_by_exposure": [
+        5.8,
+        6.1
+      ],
+      "combined_snr": 11.5,
+      "negative_residual": false,
+      "quality_flags": []
+    },
+    "crossmatch": {
+      "maximum_identity_tier": "NO_MATCH",
+      "known_object_probability": 0.0,
+      "coverage_utility": 0.42,
+      "required_queries_terminal": false,
+      "solar_system_screen": "SCREENING_UNAVAILABLE",
+      "evidence_state": "EVIDENCE_STALE",
+      "catalog_results": [
+        {
+          "catalog": "Gaia",
+          "release": "DR4",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "TwoMass",
+          "release": "2023",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "AllWISE",
+          "release": "allwise-2026-12-13",
+          "status": "OUTSIDE_FOOTPRINT"
+        },
+        {
+          "catalog": "NED",
+          "release": "ned-2026-12-13-snapshot",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "SIMBAD",
+          "release": "simbad-operational",
+          "status": "NO_MATCH_WITHIN_COVERAGE"
+        },
+        {
+          "catalog": "MPC",
+          "release": "mpc-epoch-of-date",
+          "status": "QUERY_FAILED"
+        }
+      ]
+    },
+    "scores": {
+      "real_probability": 0.91,
+      "anomaly_score": 0.35,
+      "ood_score": 0.25,
+      "priority": 0.45,
+      "score_semantics_version": "triage-policy-2026.12.1"
+    },
+    "provisional_classification": {
+      "label": "UNKNOWN",
+      "conformal_set": [
+        "UNKNOWN"
+      ],
+      "confidence": 0.33,
+      "abstained": true,
+      "model_uri": "models:/provisional-classifier/deferred"
+    },
+    "evidence": {
+      "evidence_hash": "bbecb271d5123a563199237b8d8294b31fdb1cd57e5275c890f49569b20962c2",
+      "evidence_complete": false,
+      "cutout_manifest_uri": "memory://astra-evidence/candidates/candidate_5/cutouts.json",
+      "feature_uri": "memory://astra-features/candidates/candidate_5/v1.parquet",
+      "replay_manifest_uri": "memory://astra-replay/candidates/candidate_5/v1.json"
+    },
+    "provenance": {
+      "run_id": "a6ad726e-887f-5387-aec6-f3f695c02150",
+      "code_commit": "b2ade3fc6e856cdb1296217b6bb703a8df731dcb",
+      "container_digest": "sha256:f1d3e282ef59dc9d3307eab9c572cd19a78b2ed6c7efe10b5105ca01104a41e6",
+      "model_versions": {
+        "real_bogus": "rb-convnext-12",
+        "anomaly": "anomaly-stack-8",
+        "classifier": "lc-transformer-17"
+      },
+      "policy_version": "triage-policy-2026.12.1"
+    },
+    "review": {
+      "entity_version": 1,
+      "lease_expires_at": null,
+      "last_action": null,
+      "audit_cursor": "audit:0000000000008134"
+    },
+    "created_at": "2026-12-14T06:31:22.185Z",
+    "updated_at": "2026-12-14T06:33:09.815Z",
+    "evidence_state": "EVIDENCE_STALE",
+    "evidence_retry_count": 3,
+    "evidence_last_attempt_at": "2026-12-14T22:15:00Z",
+    "evidence_stale_reason": "retry cap reached (3 attempts); no terminal evidence within 24 h",
+    "extension": {
+      "queue_tier": "P3",
+      "priority_inputs": {
+        "class_utility": 0.4,
+        "rarity": 0.3,
+        "urgency": 0.5,
+        "feasibility": 0.3,
+        "evidence_quality": 0.2
+      },
+      "config_hash": "1328760372cda48262cafe660903e0d594392339c616e8c70f348d4f560e0855"
+    }
+  }
+]

@@ -1,0 +1,242 @@
+[
+  {
+    "time_mjd": 61020.0,
+    "flux_njy": 90.9959,
+    "flux_err_njy": 4.0306
+  },
+  {
+    "time_mjd": 61020.05,
+    "flux_njy": 92.4862,
+    "flux_err_njy": 3.6636
+  },
+  {
+    "time_mjd": 61020.1,
+    "flux_njy": 95.9385,
+    "flux_err_njy": 3.5129
+  },
+  {
+    "time_mjd": 61020.15,
+    "flux_njy": 93.63,
+    "flux_err_njy": 3.667
+  },
+  {
+    "time_mjd": 61020.2,
+    "flux_njy": 91.0881,
+    "flux_err_njy": 3.8293
+  },
+  {
+    "time_mjd": 61020.25,
+    "flux_njy": 82.4282,
+    "flux_err_njy": 3.8864
+  },
+  {
+    "time_mjd": 61020.3,
+    "flux_njy": 92.3101,
+    "flux_err_njy": 3.5164
+  },
+  {
+    "time_mjd": 61020.35,
+    "flux_njy": 90.5315,
+    "flux_err_njy": 3.6623
+  },
+  {
+    "time_mjd": 61020.4,
+    "flux_njy": 90.3917,
+    "flux_err_njy": 4.0844
+  },
+  {
+    "time_mjd": 61020.45,
+    "flux_njy": 88.5785,
+    "flux_err_njy": 3.5231
+  },
+  {
+    "time_mjd": 61020.5,
+    "flux_njy": 92.3387,
+    "flux_err_njy": 4.0824
+  },
+  {
+    "time_mjd": 61020.55,
+    "flux_njy": 93.5796,
+    "flux_err_njy": 3.7511
+  },
+  {
+    "time_mjd": 61020.6,
+    "flux_njy": 89.8867,
+    "flux_err_njy": 3.6948
+  },
+  {
+    "time_mjd": 61020.65,
+    "flux_njy": 89.4668,
+    "flux_err_njy": 4.3926
+  },
+  {
+    "time_mjd": 61020.7,
+    "flux_njy": 88.0746,
+    "flux_err_njy": 3.6566
+  },
+  {
+    "time_mjd": 61020.75,
+    "flux_njy": 89.162,
+    "flux_err_njy": 4.1659
+  },
+  {
+    "time_mjd": 61020.8,
+    "flux_njy": 91.7963,
+    "flux_err_njy": 3.5538
+  },
+  {
+    "time_mjd": 61020.85,
+    "flux_njy": 90.1561,
+    "flux_err_njy": 3.9602
+  },
+  {
+    "time_mjd": 61020.9,
+    "flux_njy": 87.3246,
+    "flux_err_njy": 3.9768
+  },
+  {
+    "time_mjd": 61020.95,
+    "flux_njy": 91.3933,
+    "flux_err_njy": 3.6734
+  },
+  {
+    "time_mjd": 61021.0,
+    "flux_njy": 92.6932,
+    "flux_err_njy": 3.697
+  },
+  {
+    "time_mjd": 61021.05,
+    "flux_njy": 89.7161,
+    "flux_err_njy": 3.5468
+  },
+  {
+    "time_mjd": 61021.1,
+    "flux_njy": 94.37,
+    "flux_err_njy": 3.7547
+  },
+  {
+    "time_mjd": 61021.15,
+    "flux_njy": 92.7777,
+    "flux_err_njy": 4.2057
+  },
+  {
+    "time_mjd": 61021.2,
+    "flux_njy": 89.9774,
+    "flux_err_njy": 3.9473
+  },
+  {
+    "time_mjd": 61021.25,
+    "flux_njy": 92.1636,
+    "flux_err_njy": 4.1172
+  },
+  {
+    "time_mjd": 61021.3,
+    "flux_njy": 83.1278,
+    "flux_err_njy": 4.2275
+  },
+  {
+    "time_mjd": 61021.35,
+    "flux_njy": 90.2861,
+    "flux_err_njy": 3.6966
+  },
+  {
+    "time_mjd": 61021.4,
+    "flux_njy": 96.8902,
+    "flux_err_njy": 3.5183
+  },
+  {
+    "time_mjd": 61021.45,
+    "flux_njy": 93.4814,
+    "flux_err_njy": 3.9901
+  },
+  {
+    "time_mjd": 61021.5,
+    "flux_njy": 87.7261,
+    "flux_err_njy": 3.6825
+  },
+  {
+    "time_mjd": 61021.55,
+    "flux_njy": 89.6544,
+    "flux_err_njy": 4.067
+  },
+  {
+    "time_mjd": 61021.6,
+    "flux_njy": 88.1044,
+    "flux_err_njy": 3.6739
+  },
+  {
+    "time_mjd": 61021.65,
+    "flux_njy": 87.5052,
+    "flux_err_njy": 3.9271
+  },
+  {
+    "time_mjd": 61021.7,
+    "flux_njy": 89.5067,
+    "flux_err_njy": 3.506
+  },
+  {
+    "time_mjd": 61021.75,
+    "flux_njy": 88.65,
+    "flux_err_njy": 3.6021
+  },
+  {
+    "time_mjd": 61021.8,
+    "flux_njy": 86.1499,
+    "flux_err_njy": 3.8071
+  },
+  {
+    "time_mjd": 61021.85,
+    "flux_njy": 89.935,
+    "flux_err_njy": 3.7215
+  },
+  {
+    "time_mjd": 61021.9,
+    "flux_njy": 83.6519,
+    "flux_err_njy": 3.5828
+  },
+  {
+    "time_mjd": 61021.95,
+    "flux_njy": 96.2641,
+    "flux_err_njy": 3.8088
+  },
+  {
+    "time_mjd": 61022.0,
+    "flux_njy": 92.0922,
+    "flux_err_njy": 3.8916
+  },
+  {
+    "time_mjd": 61022.05,
+    "flux_njy": 90.5271,
+    "flux_err_njy": 3.7288
+  },
+  {
+    "time_mjd": 61022.1,
+    "flux_njy": 97.1847,
+    "flux_err_njy": 3.6013
+  },
+  {
+    "time_mjd": 61022.15,
+    "flux_njy": 90.9041,
+    "flux_err_njy": 3.7872
+  },
+  {
+    "time_mjd": 61022.2,
+    "flux_njy": 91.0349,
+    "flux_err_njy": 4.0608
+  },
+  {
+    "time_mjd": 61022.25,
+    "flux_njy": 93.6065,
+    "flux_err_njy": 3.5528
+  },
+  {
+    "time_mjd": 61022.3,
+    "flux_njy": 92.4632,
+    "flux_err_njy": 3.6211
+  },
+  {
+    "time_mjd": 61022.35,
+    "flux_njy": 80.9,
+    "flux_err_njy": 3.6412
+  }
+]

@@ -1,0 +1,15 @@
+# Local to services/web (root .gitignore is frozen per task F4 - do not modify it).
+node_modules/
+.next/
+dist/
+build/
+*.egg-info/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store

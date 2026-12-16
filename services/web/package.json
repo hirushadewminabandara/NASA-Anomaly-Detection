@@ -1,0 +1,22 @@
+{
+  "name": "astra-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ASTRA Phase 1 web application: Next.js frontend + Fastify BFF (mock-data-driven scaffold)",
+  "workspaces": [
+    "bff",
+    "frontend",
+    "e2e"
+  ],
+  "scripts": {
+    "dev": "concurrently -n bff,web -c cyan,magenta \"npm run dev -w bff\" \"npm run dev -w frontend\"",
+    "dev:bff": "npm run dev -w bff",
+    "dev:web": "npm run dev -w frontend",
+    "test": "npm run test -w bff && npm run test -w frontend",
+    "test:e2e": "npm run test:e2e -w e2e",
+    "lint": "npm run lint -w bff && npm run lint -w frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

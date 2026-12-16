@@ -1,0 +1,41 @@
+{
+  "maximum_identity_tier": "NO_MATCH",
+  "known_object_probability": 0.0,
+  "coverage_utility": 0.42,
+  "required_queries_terminal": false,
+  "solar_system_screen": "SCREENING_UNAVAILABLE",
+  "evidence_state": "EVIDENCE_STALE",
+  "catalog_results": [
+    {
+      "catalog": "Gaia",
+      "release": "DR4",
+      "status": "NO_MATCH_WITHIN_COVERAGE"
+    },
+    {
+      "catalog": "TwoMass",
+      "release": "2023",
+      "status": "NO_MATCH_WITHIN_COVERAGE"
+    },
+    {
+      "catalog": "AllWISE",
+      "release": "allwise-2026-12-13",
+      "status": "OUTSIDE_FOOTPRINT"
+    },
+    {
+      "catalog": "NED",
+      "release": "ned-2026-12-13-snapshot",
+      "status": "NO_MATCH_WITHIN_COVERAGE"
+    },
+    {
+      "catalog": "SIMBAD",
+      "release": "simbad-operational",
+      "status": "NO_MATCH_WITHIN_COVERAGE"
+    },
+    {
+      "catalog": "MPC",
+      "release": "mpc-epoch-of-date",
+      "status": "QUERY_FAILED"
+    }
+  ],
+  "algorithm_version": "crossmatch-v0.1.0-scaffold"
+}
