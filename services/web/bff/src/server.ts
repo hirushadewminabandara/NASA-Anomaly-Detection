@@ -1,31 +1,28 @@
 /**
- * Fastify app factory + entry point (task R14/R15).
+ * Fastify app factory + entry point (task R14/R15 + Phase 2 Option C).
  *
- * buildApp() is exported so tests can use fastify.inject() with zero
- * HTTP listeners and zero network (task R12/R13). Running the file
- * directly starts the listener (tsx src/server.ts).
+ * buildApp() is exported so tests can use fastify.inject() with zero HTTP
+ * listeners and zero network. Running the file directly starts the
+ * listener (tsx src/server.ts).
  *
  * Configuration is env-driven (config.ts): BFF_PORT, BFF_HOST, DEV_USER,
- * CORS_ORIGINS, MOCK_DATA_DIR.
+ * CORS_ORIGINS, MOCK_DATA_DIR, AUTH_MODE, OIDC_*, SESSION_*, POST_LOGIN_PATH.
  */
 
 import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
-import { loadConfig } from "./config";
+import { loadConfig, type LoadConfigOverrides } from "./config";
 import { registerAuth } from "./auth";
+import { registerAuthRoutes } from "./routes/auth";
+import { OidcClient } from "./oidc/client";
+import { SessionStore } from "./session/store";
 import { registerProblemHandling } from "./lib/problem";
 import { MockStore } from "./mock/store";
 import { registerCandidateRoutes } from "./routes/candidates";
 import { registerReviewActionRoutes } from "./routes/reviewActions";
 import { registerMockCutoutRoutes } from "./routes/mockCutouts";
 
-export interface BuildAppOptions {
-  port?: number;
-  host?: string;
-  devUser?: string;
-  corsOrigins?: string[];
-  mockDir?: string;
-}
+export interface BuildAppOptions extends LoadConfigOverrides {}
 
 export async function buildApp(
   options: BuildAppOptions = {},
@@ -42,25 +39,34 @@ export async function buildApp(
   await app.register(cors, {
     // Exact allowlist from config; never wildcard with credentials (12.1).
     origin: cfg.corsOrigins,
-    credentials: false,
+    // The session cookie rides the frontend's credentialed XHR. Same-site
+    // localhost in dev (SameSite=Lax); production split-domain would need
+    // SameSite=None + Secure (TODO). credentials: true + exact origin only.
+    credentials: true,
     methods: ["GET", "POST", "OPTIONS"],
     // Cross-origin JS can only read CORS-safelisted response headers by
     // default; the review contract (task R2) needs the ETag, so it must
     // be explicitly exposed. NOTE: @fastify/cors v10 names this option
     // `exposedHeaders` (with a "d") - the misspelling is silently ignored.
     exposedHeaders: ["ETag"],
-    // Explicit preflight allowlist (not relying on fastify/cors
-    // request-header reflection defaults).
+    // Explicit preflight allowlist. X-Dev-User is GONE (the dev stub is
+    // replaced by sessions; the header is never read - scope note D1).
+    // X-CSRF-Token is required on state-changing requests (D3).
     allowedHeaders: [
       "Content-Type",
       "If-Match",
       "Idempotency-Key",
-      "X-Dev-User",
+      "X-CSRF-Token",
     ],
   });
 
-  registerAuth(app, cfg.devUser);
+  // Auth: session store + OIDC client (oidc mode only) + the global
+  // actor/CSRF hook, then the auth routes.
+  const sessions = new SessionStore(cfg.session.ttlHours);
+  const oidc = cfg.oidc ? new OidcClient(cfg.oidc) : null;
+  registerAuth(app, cfg, sessions);
   registerProblemHandling(app);
+  registerAuthRoutes(app, cfg, sessions, oidc);
 
   // Fresh store per app instance: review mutations and the idempotency
   // cache live in memory and die with the process (task R13).
@@ -68,7 +74,7 @@ export async function buildApp(
 
   registerCandidateRoutes(app, store);
   registerReviewActionRoutes(app, store);
-  registerMockCutoutRoutes(app, store);
+  registerMockCutoutRoutes(app,store);
 
   return app;
 }
@@ -85,7 +91,13 @@ if (isMain) {
     .then((address) => {
       // Loud, visible startup (no silent state).
       console.log(`astra-web BFF listening on ${address} (mock data: ${cfg.mockDir})`);
-      console.log(`dev user: ${cfg.devUser} | CORS allowlist: ${cfg.corsOrigins.join(", ")}`);
+      console.log(
+        `auth mode: ${cfg.authMode}` +
+          (cfg.oidc
+            ? ` | OIDC issuer: ${cfg.oidc.issuer}`
+            : " | (dev mode: POST /api/v1/auth/dev-login)") +
+          ` | CORS allowlist: ${cfg.corsOrigins.join(", ")}`,
+      );
     })
     .catch((err) => {
       console.error("BFF failed to start:", err);

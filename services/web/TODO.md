@@ -42,8 +42,11 @@ workarounds**.
    and `evidence_hash` in the request body; Phase 1 spec 5 / parent 12.1 also
    require a CSRF token. Task R1's body is `{action, rationale}` + headers. The
    scaffold accepts the parent body fields as optional and validates them against
-   current state when present (409 `STALE_VERSION` / `STALE_EVIDENCE`); CSRF is
-   NOT enforced (dev scaffold has no real sessions - see deferred note 11).
+   current state when present (409 `STALE_VERSION` / `STALE_EVIDENCE`);
+   ~~CSRF is NOT enforced (dev scaffold has no real sessions - see deferred
+   note 11).~~ RESOLVED in Option C: a per-session synchronizer token is
+   required as `X-CSRF-Token` on state-changing endpoints in BOTH auth
+   modes; missing/mismatch -> 403 problem+json (PHASE2_OIDC_SCOPE.md D3).
 9. **Anomaly conformal set (REAL/ARTIFACT) has no 4.5 home.** The 4.5
    `provisional_classification.conformal_set` carries class labels; the anomaly
    module's binary conformal set is recorded service-side (anomaly TODO) and is
@@ -56,9 +59,11 @@ workarounds**.
 
 ## Deferred scope notes (explicitly out of Phase 1 scope per the task)
 
-11. **Real OIDC** (Authorization Code + PKCE, HttpOnly SameSite=Lax sessions,
-    CSRF tokens, RBAC reader/reviewer/pi_admin per 11.1/12.1). Dev stub only -
-    see README "Dev auth stub".
+11. **~~Real OIDC~~** RESOLVED in Option C (Authorization Code + PKCE S256,
+    HttpOnly SameSite=Lax sessions, per-session CSRF tokens, RBAC
+    operator/reviewer/pi_admin/read_only with fail-closed claim mapping per
+    11.1/12.1). See PHASE2_OIDC_SCOPE.md D1-D7 and README "Auth: OIDC +
+    sessions + CSRF". Remaining deferrals: notes 29-34.
 12. **SSE live updates.** The candidate list is not live-updating; review
     mutations invalidate + refetch the affected queries (task R10).
 13. **Review queue screen, saved searches, bulk actions** (11.2/11.4).
@@ -95,9 +100,26 @@ workarounds**.
 27. **Idempotency cache is per-process in-memory** (task R3: "within the same
     in-memory map for the session"). A production deployment needs durable
     idempotency keys (5.1) and multi-instance-safe replay.
-28. **Dev actor role is fixed to `reviewer`.** Role-based denial (reader cannot
-    POST review actions, 11.1) is not simulated; the dev stub always exercises
-    the reviewer path.
+28. **~~Dev actor role is fixed to `reviewer`.~~** RESOLVED (Phase 2 Option
+    C): role-based denial is now real. OIDC claims map to
+    operator/reviewer/pi_admin/read_only (fail closed to read_only), and
+    review-actions require reviewer/pi_admin (403 otherwise). See
+    PHASE2_OIDC_SCOPE.md D4.
+29. **Session store is in-memory** (Phase 2 Option C): sessions die with the
+    BFF process. Production needs a persistent store (Redis/DB) +
+    multi-instance session sharing.
+30. **Refresh tokens / silent re-auth** deferred: sessions are opaque and
+    TTL-bounded (SESSION_TTL_HOURS); there is no refresh-token flow yet.
+31. **MFA** is the IdP's responsibility (parent 11.1/12.1); the BFF does not
+    implement a second factor.
+32. **Real IdP deployment** + exact redirect-URI registration + JWKS
+    rotation handling are deployment tasks (the E2E mock IdP is
+    offline-only, ephemeral keypair).
+33. **Split-domain production cookies**: SameSite=Lax works for same-site
+    localhost (dev); a split-domain production deployment needs
+    SameSite=None + Secure (PHASE2_OIDC_SCOPE.md D3).
+34. **Auth rate limiting** (parent 12.1) + Origin/Fetch-Site checks beyond
+    the CORS exact-origin allowlist are deferred.
 
 ## Invented-field workarounds
 

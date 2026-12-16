@@ -152,7 +152,23 @@ function stubDetailFetch(id: string, status: string) {
   const detail = makeDetail(id, status);
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => {
+    vi.fn(async (input: unknown) => {
+      const url = String(input);
+      // Phase 2 Option C: ReviewActionBar fetches the session (role guard +
+      // CSRF token). Route it to a reviewer session so the review bar behaves.
+      if (url.includes("/api/v1/auth/session")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => null },
+          json: async () => ({
+            subject: "test-user",
+            roles: ["reviewer"],
+            csrf_token: "test-csrf-token",
+            expires_at: "2027-01-01T00:00:00.000Z",
+          }),
+        } as unknown as Response;
+      }
       return {
         ok: true,
         status: 200,

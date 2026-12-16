@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppProviders } from "./providers";
+import AuthBar from "../components/AuthBar";
 
 export const metadata: Metadata = {
   title: "ASTRA Candidate Review",
@@ -42,6 +43,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 Candidates
               </Link>
             </nav>
+            <div style={{ marginLeft: "auto" }}>
+              <AuthBar />
+            </div>
           </header>
           <main style={{ padding: 24, maxWidth: 1200, margin: "0 auto" }}>
             {children}

@@ -1,21 +1,30 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Phase 1 web UI smoke test (task AC3):
- *   load /candidates -> 5 rows
- *   click candidate_2 (PENDING_REVIEW P0)
- *   detail loads, every block visible
- *   fill rationale, click CONFIRM_UNIDENTIFIED
- *   status changes to CONFIRMED_UNIDENTIFIED (detail + list)
+ * Phase 2 Option C E2E smoke test:
+ *   OIDC login via the mock IdP (auto-approve) -> session cookie
+ *   -> /candidates list (5 rows)
+ *   -> open candidate_2 (PENDING_REVIEW P0)
+ *   -> detail loads, every block visible
+ *   -> fill rationale, click CONFIRM_UNIDENTIFIED (carries the CSRF token)
+ *   -> status changes to CONFIRMED_UNIDENTIFIED (detail + list)
  *
- * Both servers are started by playwright.config.ts webServer entries.
- * The BFF keeps state in memory, so the list refetch after the commit
- * reflects the new status without any restart.
+ * All three servers (mock IdP, BFF in oidc mode, frontend) are started by
+ * playwright.config.ts webServer entries. The BFF keeps state in memory, so
+ * the list refetch after the commit reflects the new status without a
+ * restart. No real network / real IdP at test time.
  */
-test("list -> detail -> confirm -> state change", async ({ page }) => {
-  await page.goto("/candidates");
+test("OIDC login -> list -> detail -> confirm -> state change", async ({
+  page,
+}) => {
+  // Start the OIDC login. The BFF (oidc mode) 302s to the mock IdP
+  // /authorize (auto-approve), which 302s back to the BFF /callback (sets
+  // the HttpOnly session cookie), which 302s to the frontend /candidates.
+  // Playwright follows the whole chain.
+  await page.goto("http://localhost:4000/api/v1/auth/login");
+  await page.waitForURL("**/candidates", { timeout: 30_000 });
 
-  // Five candidate rows.
+  // Five candidate rows (the session is active).
   const rows = page.locator('[data-testid^="candidate-row-"]');
   await expect(rows).toHaveCount(5);
 
@@ -52,7 +61,10 @@ test("list -> detail -> confirm -> state change", async ({ page }) => {
   await expect(page.getByTestId("provenance-timeline")).toBeVisible();
   await expect(page.getByTestId("review-action-bar")).toBeVisible();
 
-  // Fill the rationale (10-10,000 chars) and confirm.
+  // Fill the rationale (10-10,000 chars) and confirm. The POST carries the
+  // session CSRF token (fetched from /api/v1/auth/session) + If-Match +
+  // Idempotency-Key; the mock IdP issued a reviewer role, so the role guard
+  // allows the action.
   await page.getByTestId("rationale-input").fill(
     "Visually inspected the difference cutout; clean residual, no catalog counterpart.",
   );

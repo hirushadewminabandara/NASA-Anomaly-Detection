@@ -12,13 +12,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/server";
+import { devSession, type DevSession } from "./helpers/session";
 
 const MOCK_DIR = fileURLToPath(new URL("../src/mock", import.meta.url));
 
 let app: FastifyInstance;
+let sess: DevSession;
 
 beforeEach(async () => {
   app = await buildApp({ mockDir: MOCK_DIR });
+  sess = await devSession(app);
 });
 
 afterEach(async () => {
@@ -32,7 +35,12 @@ function post(id: string, body: unknown, headers: Record<string, string> = {}) {
   return app.inject({
     method: "POST",
     url: `/api/v1/candidates/${id}/review-actions`,
-    headers: { "content-type": "application/json", ...headers },
+    headers: {
+      "content-type": "application/json",
+      cookie: sess.cookie,
+      "x-csrf-token": sess.csrfToken,
+      ...headers,
+    },
     payload: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
@@ -80,6 +88,7 @@ describe("POST /api/v1/candidates/:id/review-actions", () => {
     const detail = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/candidate_2",
+      headers: { cookie: sess.cookie },
     });
     expect(detail.json().candidate.status).toBe("CONFIRMED_UNIDENTIFIED");
     expect(detail.headers.etag).toBe('"2"');
@@ -185,12 +194,21 @@ describe("POST /api/v1/candidates/:id/review-actions", () => {
     });
     expect(asDefault.statusCode).toBe(201);
 
-    // Same key, same body, different dev user -> no replay (different
-    // scope); the stale If-Match ("1" vs now "2") surfaces instead.
-    const asAlice = await post("candidate_2", body, {
-      "if-match": '"1"',
-      "idempotency-key": key,
-      "x-dev-user": "alice",
+    // Same key, same body, different actor (alice's own dev session) -> no
+    // replay (different scope); the stale If-Match ("1" vs now "2") surfaces
+    // instead. (Phase 2 Option C: the actor is the session, not a header.)
+    const alice = await devSession(app, { user: "alice" });
+    const asAlice = await app.inject({
+      method: "POST",
+      url: "/api/v1/candidates/candidate_2/review-actions",
+      headers: {
+        "content-type": "application/json",
+        cookie: alice.cookie,
+        "x-csrf-token": alice.csrfToken,
+        "if-match": '"1"',
+        "idempotency-key": key,
+      },
+      payload: JSON.stringify(body),
     });
     expect(asAlice.statusCode).toBe(409);
     expect(asAlice.json().code).toBe("STALE_VERSION");
@@ -283,6 +301,7 @@ describe("POST /api/v1/candidates/:id/review-actions", () => {
     const detail = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/candidate_2",
+      headers: { cookie: sess.cookie },
     });
     const evidenceHash = detail.json().candidate.evidence.evidence_hash;
 
@@ -311,5 +330,73 @@ describe("POST /api/v1/candidates/:id/review-actions", () => {
     );
     expect(stale.statusCode).toBe(409);
     expect(stale.json().code).toBe("STALE_VERSION");
+  });
+});
+
+describe("review-action auth (Phase 2 Option C, D4/D5)", () => {
+  it("401s without a session", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/v1/candidates/candidate_2/review-actions",
+      headers: {
+        "content-type": "application/json",
+        "if-match": '"1"',
+        "idempotency-key": randomUUID(),
+      },
+      payload: JSON.stringify({ action: "CONFIRM_UNIDENTIFIED", rationale: REASONABLE }),
+    });
+    expect(res.statusCode).toBe(401);
+    expect(res.json().code).toBe("UNAUTHENTICATED");
+  });
+
+  it("403s without a CSRF token (session valid)", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/v1/candidates/candidate_2/review-actions",
+      headers: {
+        "content-type": "application/json",
+        cookie: sess.cookie,
+        "if-match": '"1"',
+        "idempotency-key": randomUUID(),
+      },
+      payload: JSON.stringify({ action: "CONFIRM_UNIDENTIFIED", rationale: REASONABLE }),
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("CSRF_TOKEN_MISSING_OR_MISMATCH");
+  });
+
+  it("403s a valid session with the wrong role (read_only)", async () => {
+    const reader = await devSession(app, { role: "read_only" });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/v1/candidates/candidate_2/review-actions",
+      headers: {
+        "content-type": "application/json",
+        cookie: reader.cookie,
+        "x-csrf-token": reader.csrfToken,
+        "if-match": '"1"',
+        "idempotency-key": randomUUID(),
+      },
+      payload: JSON.stringify({ action: "CONFIRM_UNIDENTIFIED", rationale: REASONABLE }),
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("REVIEW_ROLE_REQUIRED");
+  });
+
+  it("201s a reviewer session with CSRF + If-Match + Idempotency-Key (contract regression)", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/v1/candidates/candidate_2/review-actions",
+      headers: {
+        "content-type": "application/json",
+        cookie: sess.cookie,
+        "x-csrf-token": sess.csrfToken,
+        "if-match": '"1"',
+        "idempotency-key": randomUUID(),
+      },
+      payload: JSON.stringify({ action: "CONFIRM_UNIDENTIFIED", rationale: REASONABLE }),
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().candidate.review.last_action.actor).toBe("dev:dev-reviewer");
   });
 });

@@ -1,13 +1,19 @@
 "use client";
 
 /**
- * Review action bar (task R1-R5, Phase 1 spec section 7).
+ * Review action bar (task R1-R5, Phase 1 spec section 7 + Phase 2 Option C).
  *
  * - Confirm / reject buttons with a shared rationale field
  *   (10-10,000 characters, parent section 5.3).
  * - POST carries If-Match (the candidate ETag) + a fresh
- *   Idempotency-Key (UUID) per attempt; the key is reused only for
- *   retries of the same attempt and regenerated after a commit.
+ *   Idempotency-Key (UUID) per attempt + the per-session X-CSRF-Token
+ *   (Option C D3). The key is reused only for retries of the same attempt
+ *   and regenerated after a commit.
+ * - Role guard (parent 5.2/11.1): only reviewer / pi_admin may POST; any
+ *   other role sees a visible note (fail closed, never silently allowed).
+ * - Session aware (Option C): an unauthenticated session (401) shows a
+ *   login prompt; a 401/403 on submit surfaces a visible banner (no silent
+ *   failures).
  * - Success: emerald banner with the new audit cursor; the detail and
  *   list queries are invalidated so both refetch (no SSE in Phase 1).
  * - 409 (stale ETag / invalid transition / idempotency conflict): rose
@@ -19,7 +25,7 @@
  */
 
 import { useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
   Box,
@@ -29,7 +35,13 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { submitReviewAction, type ReviewAction } from "../lib/api";
+import {
+  fetchSession,
+  hasReviewRole,
+  loginUrl,
+  submitReviewAction,
+  type ReviewAction,
+} from "../lib/api";
 import type { ProblemDetails } from "../lib/types";
 
 const RATIONALE_MIN = 10;
@@ -68,6 +80,13 @@ export default function ReviewActionBar({
   const keyRef = useRef<string>(newIdempotencyKey());
   const queryClient = useQueryClient();
 
+  // Session (Option C): drives the role guard + the CSRF token.
+  const sessionQuery = useQuery({ queryKey: ["session"], queryFn: fetchSession });
+  const session = sessionQuery.data; // SessionInfo | null | undefined
+  const sessionLoading = sessionQuery.isPending;
+  const loggedIn = !!session;
+  const mayReview = hasReviewRole(session?.roles);
+
   const mutation = useMutation({
     mutationFn: async (action: ReviewAction) =>
       submitReviewAction(
@@ -75,6 +94,7 @@ export default function ReviewActionBar({
         { action, rationale: rationale.trim() },
         etag,
         keyRef.current,
+        session?.csrf_token,
       ),
     onSuccess: (result) => {
       if (result.status === 201) {
@@ -91,10 +111,12 @@ export default function ReviewActionBar({
   const rationaleValid =
     trimmed.length >= RATIONALE_MIN && trimmed.length <= RATIONALE_MAX;
   const canReview = status === "PENDING_REVIEW";
-  const disabled = !canReview || !rationaleValid || mutation.isPending;
+  const disabled =
+    !canReview || !mayReview || !rationaleValid || mutation.isPending || sessionLoading;
 
   const result = mutation.data;
   const committed = result !== undefined && result.status === 201;
+  const submitStatus = result?.status;
   const problem =
     result !== undefined && result.status !== 201
       ? (result.result as ProblemDetails | null)
@@ -108,6 +130,22 @@ export default function ReviewActionBar({
       <Typography variant="subtitle2" mb={1}>
         Review action
       </Typography>
+
+      {!sessionLoading && !loggedIn && (
+        <Alert severity="info" sx={{ mb: 1.5 }} data-testid="review-login-note">
+          Sign in to review candidates.{" "}
+          <Box component="a" href={loginUrl()} color="primary">
+            Log in
+          </Box>
+        </Alert>
+      )}
+
+      {loggedIn && !mayReview && (
+        <Alert severity="warning" sx={{ mb: 1.5 }} data-testid="review-role-note">
+          Your role ({session?.roles?.join(", ") || "none"}) cannot review
+          candidates; a reviewer or PI role is required (parent section 5.2).
+        </Alert>
+      )}
 
       {!canReview && (
         <Alert
@@ -170,7 +208,13 @@ export default function ReviewActionBar({
         </Alert>
       )}
 
-      {problem && (
+      {!committed && submitStatus === 401 && (
+        <Alert severity="error" sx={{ mt: 2 }} data-testid="error-banner">
+          Session expired or unauthenticated - log in again to review.
+        </Alert>
+      )}
+
+      {!committed && submitStatus !== 401 && problem && (
         <Alert severity="error" sx={{ mt: 2 }} data-testid="error-banner">
           {problem.code}: {problem.detail}
           {typeof problem.current_state === "string"

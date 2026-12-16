@@ -4,19 +4,26 @@
  * fastify.inject() only - no HTTP listener, no network (task R13).
  * Each test gets a fresh app (fresh mock store) so review mutations in
  * one test never leak into another.
+ *
+ * Phase 2 Option C: every /api/v1/candidates* route now requires a valid
+ * session (PHASE2_OIDC_SCOPE.md D5), so each request carries a dev-session
+ * cookie. The route assertions themselves are unchanged.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/server";
+import { devSession, type DevSession } from "./helpers/session";
 
 const MOCK_DIR = fileURLToPath(new URL("../src/mock", import.meta.url));
 
 let app: FastifyInstance;
+let sess: DevSession;
 
 beforeEach(async () => {
   app = await buildApp({ mockDir: MOCK_DIR });
+  sess = await devSession(app);
 });
 
 afterEach(async () => {
@@ -25,7 +32,11 @@ afterEach(async () => {
 
 describe("GET /api/v1/candidates", () => {
   it("returns the 5 mock candidates with the summary fields (AC1)", async () => {
-    const res = await app.inject({ method: "GET", url: "/api/v1/candidates" });
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/v1/candidates",
+      headers: { cookie: sess.cookie },
+    });
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.items).toHaveLength(5);
@@ -49,7 +60,11 @@ describe("GET /api/v1/candidates", () => {
   });
 
   it("orders by priority DESC with a stable candidate_id tie-breaker", async () => {
-    const res = await app.inject({ method: "GET", url: "/api/v1/candidates" });
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/v1/candidates",
+      headers: { cookie: sess.cookie },
+    });
     const ids = res.json().items.map((i: { candidate_id: string }) => i.candidate_id);
     // priorities: c2 0.91, c5 0.45, c3 0.31, c4 0.15, c1 0.12
     expect(ids).toEqual([
@@ -65,6 +80,7 @@ describe("GET /api/v1/candidates", () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/v1/candidates?status=PENDING_REVIEW",
+      headers: { cookie: sess.cookie },
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
@@ -81,6 +97,7 @@ describe("GET /api/v1/candidates", () => {
     const ok = await app.inject({
       method: "GET",
       url: "/api/v1/candidates?min_score=0.3",
+      headers: { cookie: sess.cookie },
     });
     expect(ok.statusCode).toBe(200);
     expect(ok.json().items).toHaveLength(3); // c2 0.91, c5 0.45, c3 0.31
@@ -88,6 +105,7 @@ describe("GET /api/v1/candidates", () => {
     const bad = await app.inject({
       method: "GET",
       url: "/api/v1/candidates?min_score=abc",
+      headers: { cookie: sess.cookie },
     });
     expect(bad.statusCode).toBe(400);
     expect(bad.json().code).toBe("INVALID_QUERY");
@@ -97,6 +115,7 @@ describe("GET /api/v1/candidates", () => {
     const p1 = await app.inject({
       method: "GET",
       url: "/api/v1/candidates?limit=2",
+      headers: { cookie: sess.cookie },
     });
     expect(p1.statusCode).toBe(200);
     const b1 = p1.json();
@@ -108,6 +127,7 @@ describe("GET /api/v1/candidates", () => {
     const p2 = await app.inject({
       method: "GET",
       url: "/api/v1/candidates?limit=2&after=" + c1,
+      headers: { cookie: sess.cookie },
     });
     const b2 = p2.json();
     expect(b2.items).toHaveLength(2);
@@ -119,6 +139,7 @@ describe("GET /api/v1/candidates", () => {
     const p3 = await app.inject({
       method: "GET",
       url: "/api/v1/candidates?limit=2&after=" + c2,
+      headers: { cookie: sess.cookie },
     });
     const b3 = p3.json();
     expect(b3.items).toHaveLength(1);
@@ -128,6 +149,7 @@ describe("GET /api/v1/candidates", () => {
     const mismatch = await app.inject({
       method: "GET",
       url: "/api/v1/candidates?status=PENDING_REVIEW&after=" + c1,
+      headers: { cookie: sess.cookie },
     });
     expect(mismatch.statusCode).toBe(400);
     expect(mismatch.json().code).toBe("CURSOR_FILTER_MISMATCH");
@@ -138,6 +160,7 @@ describe("GET /api/v1/candidates", () => {
       const res = await app.inject({
         method: "GET",
         url: `/api/v1/candidates?limit=${limit}`,
+        headers: { cookie: sess.cookie },
       });
       expect(res.statusCode).toBe(400);
       expect(res.json().code).toBe("INVALID_LIMIT");
@@ -150,6 +173,7 @@ describe("GET /api/v1/candidates/:id", () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/candidate_2",
+      headers: { cookie: sess.cookie },
     });
     expect(res.statusCode).toBe(200);
     expect(res.headers.etag).toBe('"1"');
@@ -182,6 +206,7 @@ describe("GET /api/v1/candidates/:id", () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/nonexistent",
+      headers: { cookie: sess.cookie },
     });
     expect(res.statusCode).toBe(404);
     expect(res.headers["content-type"]).toContain("application/problem+json");
@@ -197,10 +222,12 @@ describe("GET /api/v1/candidates/:id/cutouts/:kind", () => {
     const a = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/candidate_2/cutouts/science",
+      headers: { cookie: sess.cookie },
     });
     const b = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/candidate_2/cutouts/science",
+      headers: { cookie: sess.cookie },
     });
     expect(a.statusCode).toBe(200);
     expect(a.headers["content-type"]).toContain("text/svg+xml");
@@ -211,10 +238,12 @@ describe("GET /api/v1/candidates/:id/cutouts/:kind", () => {
     const point = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/candidate_2/cutouts/science",
+      headers: { cookie: sess.cookie },
     });
     const artifact = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/candidate_4/cutouts/science",
+      headers: { cookie: sess.cookie },
     });
     expect(point.body).toContain("<circle");
     expect(artifact.body).toContain("<line");
@@ -222,6 +251,7 @@ describe("GET /api/v1/candidates/:id/cutouts/:kind", () => {
     const reference = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/candidate_2/cutouts/reference",
+      headers: { cookie: sess.cookie },
     });
     expect(reference.statusCode).toBe(200);
     expect(reference.body).toContain("<svg");
@@ -231,6 +261,7 @@ describe("GET /api/v1/candidates/:id/cutouts/:kind", () => {
     const badKind = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/candidate_2/cutouts/ultraviolet",
+      headers: { cookie: sess.cookie },
     });
     expect(badKind.statusCode).toBe(404);
     expect(badKind.json().code).toBe("CUTOUT_KIND_UNSUPPORTED");
@@ -238,8 +269,17 @@ describe("GET /api/v1/candidates/:id/cutouts/:kind", () => {
     const badId = await app.inject({
       method: "GET",
       url: "/api/v1/candidates/nonexistent/cutouts/science",
+      headers: { cookie: sess.cookie },
     });
     expect(badId.statusCode).toBe(404);
     expect(badId.json().code).toBe("CANDIDATE_NOT_FOUND");
+  });
+});
+
+describe("session requirement on candidate routes (Phase 2 Option C, D5)", () => {
+  it("401s a candidates GET without a session", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/v1/candidates" });
+    expect(res.statusCode).toBe(401);
+    expect(res.json().code).toBe("UNAUTHENTICATED");
   });
 });

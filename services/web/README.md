@@ -20,25 +20,28 @@ services/web/
   .gitignore            local to services/web (root .gitignore is frozen)
   bff/                  Fastify backend-for-frontend (TypeScript, ESM)
     src/server.ts       app factory (buildApp) + entry point
-    src/config.ts       env-driven config (BFF_PORT, DEV_USER, ...)
-    src/auth.ts         dev-mode auth stub (X-Dev-User / DEV_USER)
+    src/config.ts       env-driven config (AUTH_MODE, OIDC_*, SESSION_*, ...)
+    src/auth.ts         session auth + CSRF hook (oidc/dev modes)
+    src/oidc/client.ts  OIDC client (discovery, PKCE, token exchange, JWKS verify)
+    src/roles.ts        OIDC claim -> app role mapping (fail closed to read_only)
+    src/session/store.ts in-memory session store + cookie helpers
     src/types.ts        shared types (type-only; frontend re-exports)
     src/schemas/        zod schemas (candidate record, review body)
     src/lib/problem.ts  application/problem+json helpers (parent 5.1)
     src/mock/store.ts   in-memory store (fresh per process; test isolation)
     src/mock/cutouts.ts deterministic 64x64 SVG cutout generator
-    src/routes/         candidates, reviewActions, mockCutouts
+    src/routes/         auth, candidates, reviewActions, mockCutouts
     src/mock/           candidates.json + crossmatch/ lightcurves/ catalog_matches/
     tests/              vitest + fastify.inject (no listener, no network)
   frontend/             Next.js app (App Router, MUI, TanStack Query, Recharts)
     app/                layout, /, /candidates, /candidates/[candidateId]
     components/         CandidateList, CandidateDetail, CutoutTriplet,
                         LightCurveChart, CatalogMatchTable, ScoreExplanation,
-                        ProvenanceTimeline, ReviewActionBar
+                        ProvenanceTimeline, ReviewActionBar, AuthBar
     lib/api.ts          BFF fetch wrappers (NEXT_PUBLIC_BFF_URL)
     lib/types.ts        re-export of bff/src/types (task R11)
     tests/              vitest + jsdom + @testing-library/react
-  e2e/                  Playwright (chromium; webServer starts both servers)
+  e2e/                  Playwright (chromium; webServer: mock IdP + BFF + frontend)
 ```
 
 ## Commands (from `services/web/`)
@@ -65,10 +68,23 @@ Everything is env-driven; see `.env.example`.
 | --- | --- | --- | --- |
 | `BFF_PORT` | `4000` | BFF | listener port |
 | `BFF_HOST` | `127.0.0.1` | BFF | listener host |
-| `DEV_USER` | `dev-reviewer` | BFF | dev auth stub default user |
+| `DEV_USER` | `dev-reviewer` | BFF | default user for dev-login sessions (dev mode only; see `AUTH_MODE` below) |
 | `CORS_ORIGINS` | `http://localhost:3000` | BFF | exact CORS allowlist (comma-separated) |
 | `MOCK_DATA_DIR` | `src/mock` | BFF | mock data directory (relative to `bff/`) |
 | `NEXT_PUBLIC_BFF_URL` | `http://localhost:4000` | frontend | BFF base URL for the browser |
+| `AUTH_MODE` | `oidc` | BFF | auth mode: `oidc` (Authorization Code + PKCE vs the IdP) or `dev` (explicit; refused in production) |
+| `OIDC_ISSUER` | - | BFF | IdP base URL (discovery); required in oidc mode |
+| `OIDC_CLIENT_ID` | - | BFF | confidential client id; required in oidc mode |
+| `OIDC_CLIENT_SECRET` | - | BFF | client secret (server-side only; never sent to the browser) |
+| `OIDC_REDIRECT_URI` | `http://localhost:4000/api/v1/auth/callback` | BFF | registered redirect URI |
+| `OIDC_SCOPES` | `openid profile email` | BFF | requested scopes |
+| `OIDC_ROLE_CLAIM` | `roles` | BFF | claim holding role/group values |
+| `OIDC_ROLE_MAPPING_JSON` | `{}` | BFF | claim value -> app role mapping (JSON object) |
+| `SESSION_TTL_HOURS` | `8` | BFF | session lifetime |
+| `SESSION_COOKIE_NAME` | `astra_session` | BFF | session cookie name |
+| `SESSION_COOKIE_SECURE` | auto | BFF | Secure cookie flag (defaults on in production) |
+| `POST_LOGIN_PATH` | `http://localhost:3000/candidates` | BFF | post-login redirect target |
+| `LOGIN_STATE_TTL_S` | `600` | BFF | login state (PKCE verifier + nonce) TTL, seconds |
 
 ## Mock data layout (task R4, R7, R8)
 
@@ -158,21 +174,44 @@ cosmic-ray streak for artifact candidates; clean reference; positive
 difference). No binary image assets exist anywhere in this package
 (task AC7).
 
-### `GET /api/v1/session` (dev-only)
+### `GET /api/v1/session` (legacy actor echo)
 
-Echoes the resolved dev actor. Not part of the Phase 1 spec 5 UI route
-set; it exists so the auth stub is testable (see TODO.md deferred notes).
+Echoes the resolved session actor (`{actor: {subject, roles, ...}}`). Kept
+for backward compatibility; the canonical session endpoint is
+`GET /api/v1/auth/session` (Phase 2 Option C). Requires a valid session
+(401 otherwise).
 
-## Dev auth stub (task R9)
+## Auth: OIDC + sessions + CSRF (Phase 2 Option C)
 
-There is no real OIDC. The BFF reads the `X-Dev-User` request header, or
-falls back to `DEV_USER` (default `dev-reviewer`), and sets
-`actor = {subject: "dev:<user>", role: "reviewer"}` on every request.
+The Phase 1 per-request `X-Dev-User` stub is **replaced** by real auth
+(PHASE2_OIDC_SCOPE.md D1-D7):
 
-To act as a different dev user: send `X-Dev-User: <name>` on any request
-(or change `DEV_USER` in the environment). The audit trail records the
-actor (`review.last_action.actor`). Real OIDC (Authorization Code + PKCE,
-HttpOnly sessions, CSRF, RBAC) is deferred - TODO.md note 11.
+- **OIDC Authorization Code + PKCE (S256)** against a configurable IdP.
+  The BFF is a confidential client; discovery, the token exchange, and
+  ID-token validation (issuer / audience / exp / iat / nonce / JWKS RS256
+  signature) are all **server-side** - the `client_secret` never reaches
+  the browser. `AUTH_MODE` defaults to `oidc`.
+- **Sessions**: an opaque server-side session (in-memory TTL map, 8 h
+  default) behind an `HttpOnly`, `SameSite=Lax`, `Secure`-in-production
+  cookie (`astra_session`). `GET /api/v1/auth/session` returns
+  `{subject, email?, name?, roles, csrf_token, expires_at}`.
+- **CSRF**: a per-session synchronizer token, required as `X-CSRF-Token`
+  on state-changing endpoints (review-actions, logout) in **both** auth
+  modes; missing/mismatch -> 403 problem+json.
+- **Roles** (parent 11.1): OIDC claims map to `operator` / `reviewer` /
+  `pi_admin` / `read_only` (the IdP's `reader` maps to `read_only`;
+  unrecognized claims **fail closed** to `read_only`). Review-actions
+  require `reviewer` or `pi_admin` (403 otherwise); every
+  `/api/v1/candidates*` route requires a session (401 otherwise).
+- **Dev mode** (`AUTH_MODE=*** is explicit and **refused when
+  `NODE_ENV=production`**. `POST /api/v1/auth/dev-login` mints a dev
+  session (`{user?, role?}`) without an IdP. The `X-Dev-User` header is
+  **ignored in both modes** - the actor comes only from the session.
+
+Auth endpoints: `GET /api/v1/auth/login` (302 to the IdP),
+`GET /api/v1/auth/callback`, `GET /api/v1/auth/session`,
+`POST /api/v1/auth/logout`, `POST /api/v1/auth/dev-login` (dev only).
+The audit trail records the session actor (`review.last_action.actor`).
 
 ## Testing policy (task R12, R13)
 
@@ -180,11 +219,18 @@ HttpOnly sessions, CSRF, RBAC) is deferred - TODO.md note 11.
   fresh store per app instance keeps tests isolated.
 - **Frontend**: vitest + jsdom + @testing-library/react; `fetch` is stubbed
   per test.
-- **E2E**: one Playwright smoke test (list -> detail -> confirm -> state
-  change on detail and list). `playwright.config.ts` starts both servers
-  via `webServer` entries with `reuseExistingServer: false`, so every run
-  gets fresh in-memory state.
-- No test touches the network or external services (mock data only).
+- **E2E**: one Playwright smoke test drives the full OIDC login (mock IdP
+  auto-approve -> callback -> session cookie) then list -> detail ->
+  confirm -> state change on detail and list. `playwright.config.ts`
+  starts **three** servers via `webServer` entries (mock OIDC IdP on
+  :4100, BFF in `oidc` mode on :4000, frontend on :3000) with
+  `reuseExistingServer: false`, so every run gets fresh in-memory state.
+- No test touches the real network or a real IdP (the mock OIDC provider
+  uses an ephemeral in-test keypair; mock data only).
+- **Runbook - stale-process cleanup**: a stale `node` holding :4000,
+  :3000 or :4100 breaks `webServer` startup. Before an E2E run, find and
+  stop stale listeners (PowerShell):
+  `Get-NetTCPConnection -State Listen -LocalPort 4000,3000,4100 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`
 
 ## Notes
 

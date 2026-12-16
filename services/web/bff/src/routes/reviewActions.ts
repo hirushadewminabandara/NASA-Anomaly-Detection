@@ -33,6 +33,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { randomUUID, createHash } from "node:crypto";
 import { MockStore } from "../mock/store";
 import { sendProblem } from "../lib/problem";
+import { REVIEW_ROLES } from "../config";
 import {
   reviewActionBodySchema,
   REVIEW_ACTIONS,
@@ -68,12 +69,31 @@ interface ReviewParams {
   id: string;
 }
 
+/** Role guard (parent §5.2/§11.1): review actions require reviewer or
+ *  pi_admin. Runs after the global session+CSRF hook (auth.ts). */
+async function requireReviewRole(
+  req: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const roles = req.actor?.roles ?? [];
+  if (!roles.some((r) => (REVIEW_ROLES as readonly string[]).includes(r))) {
+    await sendProblem(reply, {
+      status: 403,
+      code: "REVIEW_ROLE_REQUIRED",
+      title: "Forbidden",
+      detail: "Review actions require the reviewer or pi_admin role (parent 5.2/11.1)",
+      instance: req.url,
+    });
+  }
+}
+
 export function registerReviewActionRoutes(
   app: FastifyInstance,
   store: MockStore,
 ): void {
   app.post<{ Params: ReviewParams }>(
     "/api/v1/candidates/:id/review-actions",
+    { preHandler: requireReviewRole },
     async (req: FastifyRequest<{ Params: ReviewParams }>, reply: FastifyReply) => {
       const url = req.url;
       const actor = req.actor;

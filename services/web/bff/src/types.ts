@@ -268,8 +268,12 @@ export interface ProblemDetails {
   [key: string]: unknown;
 }
 
-/** Dev-mode auth actor (task R9). */
-export interface DevActor {
+/** Session-derived request actor (Phase 2 Option C; replaces the Phase 1
+ *  DevActor stub - PHASE2_OIDC_SCOPE.md D1/D4). The actor comes only from
+ *  the server-side session; roles are mapped from OIDC claims (D4). */
+export interface Actor {
   subject: string;
-  role: string;
+  roles: string[];
+  email?: string;
+  name?: string;
 }

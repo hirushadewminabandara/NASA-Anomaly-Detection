@@ -8,6 +8,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 const TITLES: Record<number, string> = {
   400: "Bad Request",
+  401: "Unauthorized",
+  403: "Forbidden",
   404: "Not Found",
   409: "Conflict",
   422: "Unprocessable Content",
@@ -19,6 +21,8 @@ export interface ProblemInit {
   code: string;
   detail: string;
   instance: string;
+  /** Optional explicit title (overrides the status-derived default). */
+  title?: string;
   /** Extra fields merged into the body (e.g. current_version, candidate). */
   extra?: Record<string, unknown>;
 }
@@ -26,7 +30,7 @@ export interface ProblemInit {
 export function problemBody(init: ProblemInit): Record<string, unknown> {
   return {
     type: "about:blank",
-    title: TITLES[init.status] ?? "Error",
+    title: init.title ?? TITLES[init.status] ?? "Error",
     status: init.status,
     detail: init.detail,
     instance: init.instance,
