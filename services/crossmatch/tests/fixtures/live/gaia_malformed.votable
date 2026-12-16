@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Malformed VOTable fixture: unclosed elements -> TapError -> QUERY_FAILED. -->
+<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.4">
+  <RESOURCE type="results">
+    <TABLE>
+      <DATA><TABLEDATA>
+        <TR><TD>4273057936587503104</TD>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Schema drift fixture: the "ra" column is missing (required by the live
+     adapter) -> QUERY_FAILED with reason, never coerced silently (3.2). -->
+<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.4">
+  <RESOURCE type="results">
+    <TABLE>
+      <FIELD name="source_id" datatype="char" ucd="ID_MAIN"/>
+      <FIELD name="dec" datatype="double" unit="deg" ucd="POS_EQ_DEC"/>
+      <FIELD name="phot_g_mean_mag" datatype="double" unit="mag"/>
+      <DATA><TABLEDATA>
+        <TR><TD>4273057936587503104</TD><TD>2.00005</TD><TD>15.5</TD></TR>
+      </TABLEDATA></DATA>
+    </TABLE>
+  </RESOURCE>
+</VOTABLE>

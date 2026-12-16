@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.4">
+  <RESOURCE type="results">
+    <TABLE>
+      <FIELD name="main_id" datatype="char" ucd="ID_MAIN"/>
+      <FIELD name="ra" datatype="double" unit="deg" ucd="POS_EQ_RA"/>
+      <FIELD name="dec" datatype="double" unit="deg" ucd="POS_EQ_DEC"/>
+      <FIELD name="otype" datatype="char"/>
+      <FIELD name="main_type" datatype="char"/>
+      <DATA><TABLEDATA>
+      </TABLEDATA></DATA>
+    </TABLE>
+  </RESOURCE>
+</VOTABLE>

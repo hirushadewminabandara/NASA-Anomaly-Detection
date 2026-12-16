@@ -37,6 +37,18 @@ catalogs:
     # Pre-registered catalog information weight for coverage utility.
     coverage_weight: 1.0
     dependency_group: null
+    # Phase 2 Option B (PoC) live mode - uncomment to query the live Gaia
+    # TAP (PHASE2_LIVE_CATALOG_SCOPE.md). The default "fixture" mode keeps
+    # the offline path (the 60 existing tests).
+    # mode: live
+    # live:
+    #   endpoint: https://gea.esac.esa.int/tap-server/tap
+    #   table: gaiadr4.gaia_source
+    #   release: DR4
+    #   rate_limit_per_s: 1.0      # parent 3.2 local safety budget
+    #   timeout_s: 30.0
+    #   max_attempts: 8
+    #   cache_ttl_s: 3600.0
   twomass:
     display_name: 2MASS
     required: true
@@ -72,6 +84,18 @@ catalogs:
     q_over_n: 2.0
     coverage_weight: 1.0
     aggregator: true
+    # Phase 2 Option B (PoC) live mode - uncomment to query the live SIMBAD
+    # TAP (PHASE2_LIVE_CATALOG_SCOPE.md).
+    # mode: live
+    # live:
+    #   endpoint: https://simbad.cds.unistra.fr/simbad/sim-tap
+    #   table: simbad.basic
+    #   release: simbad-live
+    #   rate_limit_per_s: 1.0      # parent 3.2: 1 query/s, single concurrency
+    #   timeout_s: 30.0
+    #   max_attempts: 8
+    #   cache_ttl_s: 3600.0
+    #   snapshot_max_age_h: 6.0    # parent 3.2 SIMBAD row
   mpc:
     display_name: MPC
     required: true

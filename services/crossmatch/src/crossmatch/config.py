@@ -21,6 +21,27 @@ SCHEMA_VERSION = "astra.crossmatch.config.v1"
 
 
 @dataclass(frozen=True)
+class LiveSettings:
+    """Per-catalog live-mode settings (Phase 2 Option B, PoC).
+
+    ``endpoint`` is the TAP base URL (parent section 3.2); the remaining
+    fields are the local safety budget + client behavior. Defaults follow
+    parent sections 3.2/3.3. Endpoints are configuration, never hardcoded
+    in adapters. See PHASE2_LIVE_CATALOG_SCOPE.md.
+    """
+
+    endpoint: str
+    table: str | None = None  # Gaia: gaiadr4.gaia_source; SIMBAD: simbad.basic
+    release: str | None = None  # release label for the cache key + result
+    rate_limit_per_s: float = 1.0  # parent 3.2 local safety budget
+    timeout_s: float = 30.0
+    max_attempts: int = 8  # parent 3.3
+    cache_ttl_s: float = 3600.0  # D3: per-candidate queries
+    snapshot_max_age_h: float = 6.0  # parent 3.2 SIMBAD row; used when a
+    # response carries a snapshot date (D6 STALE_SNAPSHOT)
+
+
+@dataclass(frozen=True)
 class CatalogConfig:
     key: str
     display_name: str
@@ -31,10 +52,14 @@ class CatalogConfig:
     coverage_weight: float = 1.0
     dependency_group: str | None = None
     aggregator: bool = False
-    # MPC-specific (ignored by other catalogs)
+    # MPC-only fields
     aperture_min_arcsec: float = 5.0
     aperture_max_arcsec: float = 300.0
     ephemeris_sky_sigma_arcsec: float = 1.0
+    # Phase 2 Option B (PoC): per-catalog mode + live settings. Default
+    # "fixture" keeps the offline path unchanged (the 60 existing tests).
+    mode: str = "fixture"
+    live: LiveSettings | None = None
 
 
 @dataclass(frozen=True)
@@ -90,6 +115,33 @@ class CrossmatchConfig:
             spec = catalogs_raw.get(key)
             if spec is None:
                 raise ValueError(f"required catalog {key!r} has no configuration entry")
+            mode = str(spec.get("mode", "fixture"))
+            if mode not in ("fixture", "live"):
+                raise ValueError(
+                    f"catalog {key!r}: mode must be 'fixture' or 'live', got {mode!r}"
+                )
+            live = None
+            live_raw = spec.get("live")
+            if live_raw is not None:
+                if not isinstance(live_raw, dict):
+                    raise ValueError(f"catalog {key!r}: live settings must be a mapping")
+                endpoint = live_raw.get("endpoint")
+                if not endpoint:
+                    raise ValueError(
+                        f"catalog {key!r}: live.endpoint is required when live settings are present"
+                    )
+                live = LiveSettings(
+                    endpoint=str(endpoint),
+                    table=live_raw.get("table"),
+                    release=live_raw.get("release"),
+                    rate_limit_per_s=float(live_raw.get("rate_limit_per_s", 1.0)),
+                    timeout_s=float(live_raw.get("timeout_s", 30.0)),
+                    max_attempts=int(live_raw.get("max_attempts", 8)),
+                    cache_ttl_s=float(live_raw.get("cache_ttl_s", 3600.0)),
+                    snapshot_max_age_h=float(live_raw.get("snapshot_max_age_h", 6.0)),
+                )
+            if mode == "live" and live is None:
+                raise ValueError(f"catalog {key!r}: mode 'live' requires a live settings block")
             catalogs[key] = CatalogConfig(
                 key=key,
                 display_name=str(spec.get("display_name", key)),
@@ -103,6 +155,8 @@ class CrossmatchConfig:
                 aperture_min_arcsec=float(spec.get("aperture_min_arcsec", 5.0)),
                 aperture_max_arcsec=float(spec.get("aperture_max_arcsec", 300.0)),
                 ephemeris_sky_sigma_arcsec=float(spec.get("ephemeris_sky_sigma_arcsec", 1.0)),
+                mode=mode,
+                live=live,
             )
 
         priors_raw = raw.get("hypothesis_priors") or {}

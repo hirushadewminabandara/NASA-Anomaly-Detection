@@ -127,3 +127,17 @@ result carries `query_manifest_uri` (`astra-fixture://<relative path>`) and
 
 See `TODO.md` for provisional constants, scaffold simplifications, and items
 deferred to calibration.
+
+## Live mode (Phase 2 Option B PoC)
+
+Per-catalog `mode: fixture | live` (default `fixture` — the offline path is
+unchanged; the 60 fixture-mode tests stay green). Live adapters
+(`src/crossmatch/live/`) query the catalog TAP service over HTTP under the
+parent §3.2 local safety budgets, with a token-bucket rate limiter, an
+in-memory TTL cache keyed by release+ADQL+region, and the §3.3 retry policy
+(full jitter, ≤ 8 attempts, Retry-After honored beyond the cap, circuit
+breaker 5 failures/60 s → half-open 60 s). The PoC covers Gaia DR4 + SIMBAD;
+the engine is mode-transparent (`build_adapters` selects the fixture or live
+adapter per catalog). Design decisions D1–D7 and the PoC boundaries live in
+`PHASE2_LIVE_CATALOG_SCOPE.md` (repo root). Tests run against an offline
+mock TAP server (`tests/live_mock.py`) — no real network at test time.

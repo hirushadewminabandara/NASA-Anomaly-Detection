@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.4">
+  <RESOURCE type="results">
+    <TABLE>
+      <FIELD name="source_id" datatype="char" ucd="ID_MAIN"/>
+      <FIELD name="ra" datatype="double" unit="deg" ucd="POS_EQ_RA"/>
+      <FIELD name="dec" datatype="double" unit="deg" ucd="POS_EQ_DEC"/>
+      <FIELD name="parallax" datatype="double" unit="mas" ucd="POS_PARALLAX"/>
+      <FIELD name="parallax_error" datatype="double" unit="mas"/>
+      <FIELD name="pmra" datatype="double" unit="mas/yr" ucd="POS_PM_RA"/>
+      <FIELD name="pmdec" datatype="double" unit="mas/yr" ucd="POS_PM_DEC"/>
+      <FIELD name="pmra_error" datatype="double" unit="mas/yr"/>
+      <FIELD name="pmdec_error" datatype="double" unit="mas/yr"/>
+      <FIELD name="phot_g_mean_mag" datatype="double" unit="mag" ucd="PHOT_GAIN_MEAN"/>
+      <FIELD name="ref_epoch" datatype="double" unit="yr" ucd="TIME_EPOCH"/>
+      <DATA><TABLEDATA>
+      </TABLEDATA></DATA>
+    </TABLE>
+  </RESOURCE>
+</VOTABLE>

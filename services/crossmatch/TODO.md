@@ -67,3 +67,46 @@ blocks Step 2; all are calibration/verification items for later phases.
     fixtures; they exercise the code paths, they are not acceptance values.
 13. `algorithm_version` is `astra.crossmatch.scaffold.v1`; bump when any
     scoring/propagation semantics change (evidence hashes depend on it).
+
+## Phase 2 Option B (live catalog PoC) follow-ups
+
+Recorded per AC8 (categorized; 0 invented-field workarounds — every live
+field is a `CatalogAdapter` protocol field, and documented defaults are
+grounded in config values):
+
+14. **VOTable BINARY2 deferred** — TABLEDATA parsing only (stdlib
+    `xml.etree`); BINARY2 (binary streams) needs a binary parser. Most TAP
+    sync queries return TABLEDATA or CSV. (scope note boundary 1)
+15. **Gaia/SIMBAD ADQL column names** — the PoC column sets follow the
+    parent §3.2 table descriptions; validate against the live services on
+    the first real run. A missing expected column → `QUERY_FAILED` (schema
+    drift), never coerced silently. (scope note boundary 2)
+16. **Async TAP field names** — submit/phase/results form fields follow
+    IVOA TAP 1.1 as implemented; first-live-run validation item. The
+    per-candidate path uses SYNC TAP (unambiguous). (scope note boundary 3)
+17. **Gaia per-source positional covariance** — the PoC uses the configured
+    `systematic_floor_arcsec` as a documented scaffold default (gaia_source
+    carries no per-source covariance columns in the PoC selection); parse
+    per-source uncertainties when live (parent §3.2 "include covariance").
+    (scope note boundary 4)
+18. **SIMBAD morphology mapping** — simple otype/main_type → GALAXY/POINT;
+    SIMBAD's richer type system is a follow-up refinement.
+    (scope note boundary 5)
+19. **STALE_SNAPSHOT activation** — requires a response-carried snapshot
+    date (PoC: `X-SIMBAD-Snapshot-Date` header); the release-manifest
+    endpoint check (parent §3.2's 24 h/6 h cadences) is a follow-up.
+    (scope note boundary 6)
+20. **OUTSIDE_FOOTPRINT / MASKED_OR_SHALLOW / BELOW_LOCAL_DEPTH live
+    detection deferred** — the states exist in the protocol; live detection
+    needs per-catalog footprint/depth/mask metadata (not yet sourced).
+21. **Critical health events (401/403)** — recorded on the adapter
+    (`critical_events` + hook); wiring into the live-ops health pipeline is
+    a follow-up (parent §3.3 "emit critical health event").
+22. **Disk cache persistence deferred** — in-memory TTL cache only.
+23. **Remaining 4 catalogs (2MASS, AllWISE, NED, MPC)** — follow the same
+    pattern in follow-up sessions (scope note D7). NED's published limits
+    (at most 1 query/s, one automated query at a time) are stricter than
+    the defaults; 2MASS/AllWISE use IRSA endpoints.
+24. **Per-catalog rate budget scoping** — the limiter/breaker are
+    per-adapter-instance (one instance per catalog per §3.2); a shared
+    per-process budget across catalogs is a live-ops design decision.

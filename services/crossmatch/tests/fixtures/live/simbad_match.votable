@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.4">
+  <RESOURCE type="results">
+    <TABLE>
+      <FIELD name="main_id" datatype="char" ucd="ID_MAIN"/>
+      <FIELD name="ra" datatype="double" unit="deg" ucd="POS_EQ_RA"/>
+      <FIELD name="dec" datatype="double" unit="deg" ucd="POS_EQ_DEC"/>
+      <FIELD name="otype" datatype="char"/>
+      <FIELD name="main_type" datatype="char"/>
+      <DATA><TABLEDATA>
+        <TR><TD>NAME ASASSN-2026ix</TD><TD>150.0002</TD><TD>2.00003</TD><TD>*</TD><TD>Star</TD></TR>
+        <TR><TD>NAME NGC 1234</TD><TD>150.0003</TD><TD>2.00007</TD><TD>G</TD><TD>Galaxy</TD></TR>
+        <TR><TD>NAME USNO-A2.0 0450-012345</TD><TD>150.02</TD><TD>2.02</TD><TD>*</TD><TD>Star</TD></TR>
+      </TABLEDATA></DATA>
+    </TABLE>
+  </RESOURCE>
+</VOTABLE>

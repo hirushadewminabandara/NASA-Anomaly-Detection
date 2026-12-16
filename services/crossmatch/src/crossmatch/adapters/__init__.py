@@ -216,10 +216,23 @@ _ADAPTER_TYPES: dict[str, type[FixtureCatalogAdapter]] = {
 }
 
 
-def build_adapters(config: CrossmatchConfig) -> dict[str, FixtureCatalogAdapter]:
-    """Instantiate one adapter per configured required catalog."""
-    return {
-        key: cls(config, config.catalogs[key])
-        for key, cls in _ADAPTER_TYPES.items()
-        if key in config.catalogs
-    }
+def build_adapters(config: CrossmatchConfig) -> dict[str, Any]:
+    """Instantiate one adapter per configured required catalog.
+
+    Phase 2 Option B (PoC): catalogs configured ``mode: live`` get their
+    live adapter (``crossmatch.live``); fixture mode is byte-for-byte
+    unchanged. Live adapters satisfy the same CatalogAdapter protocol
+    (structural typing), so the engine loop is mode-transparent.
+    """
+    adapters: dict[str, Any] = {}
+    for key, cls in _ADAPTER_TYPES.items():
+        if key not in config.catalogs:
+            continue
+        catalog_cfg = config.catalogs[key]
+        if catalog_cfg.mode == "live":
+            from crossmatch.live import build_live_adapter
+
+            adapters[key] = build_live_adapter(config, catalog_cfg)
+        else:
+            adapters[key] = cls(config, catalog_cfg)
+    return adapters
