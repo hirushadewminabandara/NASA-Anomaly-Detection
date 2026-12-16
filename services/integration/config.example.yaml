@@ -1,0 +1,84 @@
+# ASTRA Phase 1 integration harness - example configuration.
+#
+# All relative paths resolve against this file's directory (the sibling
+# convention). This file wires paths, the scenario and the outputs ONLY:
+# every threshold, version and boundary stays inside each sibling module's
+# own config (task R6 - the integration harness does not re-define them).
+# An invalid config raises IntegrationConfigError and the CLI exits 2.
+
+schema_version: astra.integration.config.v1
+
+# Deterministic scenario (task R2 step 5): every required catalog answers
+# NO_MATCH_WITHIN_COVERAGE, so the global known posterior stays at the
+# NO_COUNTERPART prior and triage routes the candidate to PENDING_REVIEW
+# with the gate ON. tests/test_pipeline_e2e.py asserts this outcome
+# against fixtures/ground_truth/expected_scenario.json.
+scenario: no_match_everywhere
+
+# Fixed run clock: every emitted timestamp (triage decision, candidate
+# record created_at/updated_at, evidence last-attempt) comes from here,
+# so the artifacts are byte-reproducible across runs (task R5).
+run_clock: "2026-12-16T00:00:00Z"
+
+# Each sibling module's own config (loaded as-is; see the two documented
+# wiring overrides below - no threshold is redefined anywhere).
+sibling_configs:
+  diffextract: ../diffextract/config.example.yaml
+  anomaly: ../anomaly/config.example.yaml
+  crossmatch: ../crossmatch/config.example.yaml
+  triage: ../triage/config.example.yaml
+
+fixtures:
+  # Vendored Avro schema: engine.run(avsc_path=...) round-trips every
+  # emitted DetectionRecord through fastavro against it (task R2 step 1 -
+  # diffextract's OWN validation, not a re-implementation).
+  avsc_schema: ../diffextract/tests/fixtures/schemas/astra.detection.v1.avsc
+  # Real fixture data, referenced by relative path - never copied into
+  # this package (task F5/R3: the next push stays text-only).
+  science: ../diffextract/tests/fixtures/exposures/cases/injected.fits
+  reference_stack: ../diffextract/tests/fixtures/exposures/stack_5
+  clean_science: ../diffextract/tests/fixtures/exposures/cases/clean.fits
+  # Committed no-match catalog fixtures for the deterministic candidate id
+  # (UUIDv5 derived from the detection id - see bridges/to_crossmatch.py).
+  catalog_dir: fixtures/catalogs/no_match
+  lightcurve_template: fixtures/lightcurves/baseline_template.json
+  ground_truth: fixtures/ground_truth/expected_scenario.json
+
+# Anomaly fixture overrides (task R2 step 3): anomaly's config exposes
+# fixtures.{models_dir,calibration_path,embeddings_path}; the harness
+# repoints models_dir + embeddings_path at its own runtime directory and
+# the anomaly_models bridge writes hash-keyed model fixtures + the
+# embedding reference there at run time. Calibration stays a committed
+# static fixture (the conformal quantile does not depend on the feature
+# hash). Anomaly is never patched.
+anomaly_fixture_overrides:
+  models_dir: out/anomaly_models
+  calibration_path: fixtures/anomaly_models/conformal_calibration.json
+  embeddings_path: out/anomaly_models/embeddings.json
+
+# Crossmatch wiring override: the sibling config is loaded as-is except
+# fixture_dir, repointed at the integration catalog fixtures (the sibling
+# loader resolves fixture_dir against its own config file's directory, so
+# the harness materializes a patched copy under out/ at run time).
+crossmatch_fixture_dir: fixtures/catalogs/no_match
+
+outputs:
+  dir: out
+  candidate: candidate_integrated.json
+  compatibility_report: compatibility_report.md
+  # Intermediate JSON artifacts. Each sibling loader consumes its own
+  # format from disk (task R1: call their engines/loaders, do not
+  # re-implement their parsing or validation):
+  crossmatch_candidate: crossmatch_candidate.json
+  triage_candidate: triage_candidate.json
+  triage_crossmatch: triage_crossmatch.json
+
+# Node/tsx invocation for the web zod-schema validation (task R9): the
+# committed script imports the REAL services/web/bff/src/schemas/
+# candidate.ts through tsx - never a copy, never a re-implementation.
+# If services/web/node_modules is absent, the validation tests skip with
+# a clear reason (npm install in services/web) - never silently.
+node:
+  executable: node
+  tsx: ../web/node_modules/tsx/dist/cli.mjs
+  validate_script: scripts/validate_candidate.mts

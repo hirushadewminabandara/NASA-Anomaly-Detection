@@ -1,0 +1,47 @@
+{
+  "scenario": "no_match_everywhere",
+  "science_fixture": "../diffextract/tests/fixtures/exposures/cases/injected.fits",
+  "reference_stack": "../diffextract/tests/fixtures/exposures/stack_5",
+  "expected": {
+    "n_detections": 1,
+    "detection_id": "d0b2e083-4ebf-5454-8336-8e34c2c114c6",
+    "candidate_id": "15eef39c-6556-5dcf-a0bb-14b035b5bb7c",
+    "triage": {
+      "next_state": "PENDING_REVIEW",
+      "queue_tier": "P2",
+      "priority_approx": 0.605,
+      "exploration_flag": false,
+      "transition_reason": "INELIGIBLE_COMPLETE_EVIDENCE",
+      "priority_verified": 0.605
+    },
+    "crossmatch": {
+      "maximum_identity_tier": "NO_MATCH",
+      "known_object_probability_max": 0.1,
+      "coverage_utility": 1.0,
+      "required_queries_terminal": true,
+      "solar_system_screen": "SCREENED_CLEAR",
+      "evidence_state": "COMPLETE"
+    },
+    "feature_hash": "27b3e4ec5c480547ace42eec57e731b205eac3bd49efb9da2e755fa2366195c1",
+    "evidence_hash": "5c411dec77a37ffc4c0f6ac1a42a8e456926e27c28c05f21c072e8a22b79625a",
+    "score": {
+      "real_probability": 0.97,
+      "anomaly_score": 0.85,
+      "ood_score": 0.15,
+      "abstained": false,
+      "conformal_set": [
+        "REAL"
+      ],
+      "priority_input_source": "config"
+    }
+  },
+  "notes": [
+    "detection_id is deterministic (UUIDv5 pinned in the diffextract identity module).",
+    "candidate_id is deterministic (UUIDv5, pinned namespace+prefix in bridges/to_crossmatch.py).",
+    "priority 0.605 = 0.30*0.85 (scenario anomaly fixture score) + 0.70*0.5 (anomaly config-default C/R/U/F/E).",
+    "exploration_flag is pinned after the first deterministic run (triage seed 20261215, rate 0.05).",
+    "Model fixture scores are synthesized scenario values, not calibrated (Appendix B.6 sign-off pending).",
+    "queue_tier P2 per the triage config boundaries (0.50 <= priority < p1 boundary).",
+    "exploration_flag/transition_reason/hashes/score pinned from the first deterministic run (2026-12-16); PENDING_REVIEW + P2 + 0.605 are the designed scenario outcome."
+  ]
+}

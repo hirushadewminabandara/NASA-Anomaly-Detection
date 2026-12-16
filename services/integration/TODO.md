@@ -1,0 +1,126 @@
+# services/integration - TODO / gap register
+
+Task R11 categorization. Every entry is one of:
+
+- **real parent-schema gap** - a mismatch between what a module emits and
+  what the next module, the §4.5 record, or the web zod schema expects,
+  with no clean Phase 1 resolution.
+- **deferred scope note** - an intentional Phase 1 simplification.
+- **invented-field workaround** - a field invented to paper over a gap.
+
+**Invented-field workarounds: 0** (task AC8). Every non-direct row in
+`out/compatibility_report.md` references one of the anchors below
+(`gap-N` / `deferred-N`); `tests/test_compatibility.py` checks every
+reference resolves here.
+
+## Real parent-schema gaps
+
+**gap-1**: `priority_inputs` / `queue_tier` / `config_hash` have no §4.5
+home (known from the web TODO). Carried in the candidate `extension`
+block with the exact module field names; the web zod extension contract
+validates the three-key subset.
+
+**gap-2**: `candidate_id` format. Parent §5.3 wants uuid candidate ids;
+the web mocks use string ids (`candidate_1`...). The integration record
+uses a pinned UUIDv5 derivation (namespace `NAMESPACE_OID`, prefix
+`astra-integration:candidate:v1:` + detection_id) - deterministic across
+runs, which also lets the committed catalog fixtures (keyed by
+`<catalog>_<candidate_id>.json`) match the runtime id.
+
+**gap-3**: `evidence_state` inside the §4.5 `crossmatch` block. §4.5 does
+not define it there (web TODO item 4); crossmatch emits it and triage
+consumes it, so the bridge keeps it in the block AND duplicates it at top
+level as the Phase 1 §4.2 evidence-state field.
+
+**gap-4**: anomaly's binary conformal set (`REAL`/`ARTIFACT`) has no §4.5
+home (web TODO item 9). Carried in `extension.anomaly_conformal_set`;
+the remaining ScoreResult extras (uncertainty, neighbors,
+embedding_reference_uri, priority_input_source) travel in the bundle.
+
+**gap-5**: §4.5 `provenance.model_versions` expects
+`{real_bogus, anomaly, classifier}`; anomaly emits
+`{real_bogus, anomaly, ood}`. `ood` has no §4.5 home (kept in
+`extension.model_versions`, exact module names); `classifier` is mapped
+to the deferred placeholder `"provisional-classifier-deferred"`.
+
+**gap-6**: `provenance.code_commit` / `container_digest` require a
+deployment pipeline that does not exist in Phase 1. Documented zero
+placeholders (`"0"*40`, `"sha256:" + "0"*64`); `run_id`,
+`model_versions`, `policy_version` are real.
+
+**gap-7**: `evidence.cutout_manifest_uri` - no cutout product exists in
+Phase 1 (the web SVG cutouts are a frontend mock). Placeholder URI
+`memory://astra-evidence/<candidate_id>/cutouts.json`; `feature_uri` and
+`replay_manifest_uri` are the real diffextract URIs.
+
+**gap-8**: the provisional classifier is NOT implemented in Phase 1
+(PHASE1_SPECIFICATION Appendix A). `provisional_classification` is an
+honest `UNKNOWN`/abstained placeholder (`confidence: 0.0`,
+`abstained: true`), never a fabricated score.
+
+**gap-9**: `internal_designation` - the designation tool is out of Phase
+1 scope (web TODO item 15). Provisional deterministic derivation:
+`ASTRA-2026-` + 6 digits from sha256(detection_id).
+
+**gap-10**: `detection_summary.survey` value divergence. The real module
+emits `"ROMAN-SIM"` (diffextract extension block); the web MOCKS used the
+literal `"ROMAN_SIMULATED"`. Value-level divergence, not a field-name
+mismatch - the real module value wins in the integration record.
+
+**gap-11**: the web zod `extension` schema carries only
+`{queue_tier, priority_inputs, config_hash}`. The integration extension
+adds documented extras (exact module field names); zod strips unknown
+keys on parse, so the record passes validation. A schema extension is
+deferred to a future web revision.
+
+**gap-12**: adapter -> diffextract boundary NOT wired.
+`rapid_replay_adapter` fixtures carry normalized alert packets
+(`.json`/`.jsonl`, `astra.alert.normalized.v1`), not FITS cutouts - 0
+`.fits` files exist in the ingest tree (verified 2026-12-16). The chain
+therefore starts at diffextract. Task SCOPE: do NOT fabricate FITS
+exposures just to fake the boundary.
+
+**gap-13**: crossmatch emits `catalog_results[].hypothesis: null` on
+NO_MATCH rows; the web zod schema's `.optional()` rejects explicit null
+(`string | undefined`). The bridge drops null-valued optional keys
+(`hypothesis`, `identity_tier`, `posterior`) - semantics-preserving
+(absent == no hypothesis). The web mocks' null hypothesis never hit
+`candidateSchema` because catalog matches load outside record
+validation. Discovered by the real zod run (first E2E execution).
+
+## Deferred scope notes
+
+**deferred-1**: bridge feature synthesis simplifications - `sharpness`
+(axis-ratio proxy), `fwhm_arcsec` (2 * a_arcsec approximation),
+`amplitude` (log10-scaled to fit the configured [0, 10] bound).
+Documented approximations, not engineered features.
+
+**deferred-2**: synthetic light curve - seeded perturbation (+-5% flux
+scaling + seeded gaussian noise) of the committed baseline template,
+keyed by detection_id. No real light-curve product exists in Phase 1.
+
+**deferred-3**: model-fixture injection - the realbogus/anomaly/ood
+fixture scores (0.97/0.85/0.15) are synthesized scenario values, not
+calibrated outputs. Appendix B.6 calibration-owner sign-off pending.
+
+**deferred-4**: catalog fixture fabrication - the no-match scenario
+fixtures are synthetic (integration-owned). crossmatch's own fixtures
+remain authoritative in its tests.
+
+**deferred-5**: single-exposure aggregation - `independent_exposures: 1`,
+`snr_by_exposure: [snr]`, `combined_snr: snr` (one detection -> one
+exposure in this chain). Multi-exposure aggregation happens at event
+level in a later phase.
+
+**deferred-6**: single-pass chain - anomaly runs BEFORE crossmatch (task
+chain order), so `known_but_anomalous` stays False in this pass. A
+two-pass refinement (re-score anomaly after crossmatch) is deferred.
+
+**deferred-7**: no persistence, no Kafka, no APIs (task R7). In-memory
+pipeline + `out/` artifacts only.
+
+**deferred-8**: one detection per candidate - the first detection is the
+primary; multi-detection batching into one event/candidate is deferred.
+
+**deferred-9**: fixed run clock (`run_clock` in config) for byte-
+reproducible artifacts. Production runs use the real time.

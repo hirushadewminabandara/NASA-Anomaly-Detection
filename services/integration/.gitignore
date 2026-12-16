@@ -1,0 +1,8 @@
+# Local to services/integration (root .gitignore is frozen - task F3).
+# Covers what the root file does not: the harness runtime output
+# directory and the per-project uv lockfile (the root tracks only the
+# repo-level uv.lock; service-local locks are not pushed, matching the
+# sibling-service convention).
+out/
+uv.lock
+.venv/
