@@ -107,6 +107,10 @@ export const candidateSchema = z.object({
     model_versions: z.object({
       real_bogus: z.string(),
       anomaly: z.string(),
+      // Parent §4.5 revision note 6 (Phase 2 Option A): the anomaly
+      // module's ood version is tracked at provenance level when present;
+      // optional so the Phase 1 web mocks (no ood) keep validating.
+      ood: z.string().optional(),
       classifier: z.string(),
     }),
     policy_version: z.string(),
@@ -138,11 +142,31 @@ export const candidateSchema = z.object({
   evidence_retry_count: z.number().int().min(0),
   evidence_last_attempt_at: z.string().nullable(),
   evidence_stale_reason: z.string().nullable(),
-  // scaffold extension (TODO.md):
+  // Extension block - Phase 2 Option A: parent §4.5 revision note 2 makes
+  // this contract normative. The three Phase 1 core keys stay required
+  // (emitted whenever triage has run); the ten module-carried extras are
+  // optional and typed exactly as the modules emit them (integration TODO
+  // gap-1/gap-11 resolved). Unknown keys are still stripped by zod.
   extension: z.object({
     queue_tier: z.enum(["P0", "P1", "P2", "P3"]),
     priority_inputs: priorityInputsSchema,
     config_hash: z.string().regex(/^[0-9a-f]{64}$/),
+    feature_hash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+    model_versions: z
+      .object({
+        real_bogus: z.string(),
+        anomaly: z.string(),
+        ood: z.string(),
+      })
+      .optional(),
+    module_config_hashes: z.record(z.string(), z.string()).optional(),
+    anomaly_conformal_set: z.array(z.string()).optional(),
+    known_but_anomalous: z.boolean().optional(),
+    crowded_field_ambiguity: z.boolean().nullable().optional(),
+    priority_input_source: z.string().optional(),
+    exploration_flag: z.boolean().optional(),
+    crossmatch_algorithm_version: z.string().optional(),
+    triage_transition_reason: z.string().optional(),
   }),
 });
 

@@ -162,3 +162,47 @@ hardcoded `None`; an EVIDENCE_STALE record now carries triage's own
 `transition_reason` (the §4.2 field exists for exactly this). Found by the
 R3.5 chain-recovery stress test; behavior-preserving for every non-stale
 scenario (existing tests unchanged and green).
+
+## Phase 2 Option A resolutions (2026-12-16)
+
+The parent §4.5/§4.1 revision (Appendix C of
+ASTRA_Implementation_Architecture.md) closes or specifies the gaps below.
+Original entries above are kept verbatim; this section records the
+disposition. Gap-8 (provisional classifier) remains deferred - its
+implementation is Phase 2+ work; the revision specifies the placeholder
+contract.
+
+- **gap-1**: RESOLVED in parent §4.5 revision note 2 (extension contract
+  normative; priority_inputs/queue_tier/config_hash homes specified).
+- **gap-2**: RESOLVED in parent §4.1 new bullet (candidate_id uuid
+  normative; string ids are display aliases; the integration's pinned
+  UUIDv5 derivation is the documented Phase 1 derivation).
+- **gap-3**: RESOLVED as documented duplication in parent §4.5 revision
+  note 3 (§4.2 top level normative; the crossmatch-block copy is
+  deliberate, same value).
+- **gap-4**: RESOLVED in parent §4.5 revision note 2
+  (anomaly_conformal_set is a normative optional extension key).
+- **gap-5**: RESOLVED in parent §4.5 revision note 6
+  (provenance.model_versions carries ood optional; extension.model_versions
+  keeps the exact anomaly triple; classifier placeholder contract
+  specified).
+- **gap-6**: RESOLVED in parent §4.2 ownership note (zero placeholders
+  documented until the §7.1 deployment pipeline).
+- **gap-7**: RESOLVED as product-specified in parent §4.5 revision note 8
+  (cutout manifest JSON of triplets; implementation deferred to the
+  evidence-persistence phase; the placeholder stays documented).
+- **gap-8**: DEFERRED (unchanged) - provisional classifier implementation
+  is Phase 2+ work; the placeholder contract is now specified in parent
+  §4.5 revision note 6.
+- **gap-9**: RESOLVED in parent §4.5 revision note 7 (§9.2 naming tool is
+  the normative source; the provisional derivation is documented as the
+  Phase 1 scaffold behavior).
+- **gap-10**: RESOLVED in parent §4.5 revision note 5 (ROMAN-SIM
+  normative; ROMAN_SIMULATED retired as a display alias).
+- **gap-11**: RESOLVED in parent §4.5 revision note 2 + the web zod
+  extension schema extended to the full 13-key contract (Step 2.2).
+- **gap-12**: SPECIFIED in PHASE2_FITS_BRIDGE_SCOPE.md (design/scope note;
+  implementation is Phase 2 engineering - not done in this phase).
+- **gap-13**: RESOLVED in parent §4.5 revision note 4 (optional-and-omitted,
+  never null; zod already aligned; the bridge's omission behavior is now
+  normative).
