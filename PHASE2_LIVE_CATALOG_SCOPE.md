@@ -97,11 +97,128 @@ breaker, and `retrieved_at` fully deterministic in tests.
 
 ## D7 — Scope boundary
 
-Proof of concept covers **Gaia DR4 + SIMBAD only**. The other 4 catalogs
-(2MASS, AllWISE, NED, MPC) follow the identical pattern in follow-up
-sessions — recorded in `services/crossmatch/TODO.md`. They share the same
-TAP/ADQL + cone-search shape; 2MASS/AllWISE/NED add IRSA/NED-specific
-endpoints and (NED) the published 1 query/s + single-automated-query limit.
+The Option B proof of concept now covers **all 6 required catalogs**:
+Gaia DR4 + SIMBAD (first PoC session) and 2MASS + AllWISE + NED + MPC
+(completion session, decisions D8–D11 below). The first PoC covered only
+Gaia DR4 + SIMBAD; the remaining 4 followed the identical pattern on the
+same live layer.
+
+## D8 — 2MASS live (completion session)
+
+- **Protocol:** IRSA TAP (cone search on the 2MASS PSC/XSC source table);
+  endpoint configurable (`live.endpoint`, example default
+  `https://irsa.ipac.caltech.edu/TAP`); table configurable
+  (`live.table`, example `twoimp` — **first-live-run validation item**,
+  same category as the Gaia/SIMBAD column names).
+- **Query:** cone search selecting `designation, ra, dec, j_m, h_m, k_m`;
+  required columns `designation, ra, dec` (missing → `QUERY_FAILED` schema
+  drift, never coerced). Match mapping: `mag = k_m` (band `K`), J/H in
+  `extra`; morphology POINT (2MASS PSC point sources); covariance =
+  systematic-floor scaffold default (same documented convention as Gaia).
+- **Rate limit:** 1 query/s (parent §3.2 local safety budget); concurrency
+  default 1.
+- **Cache TTL:** configurable (`live.cache_ttl_s`, default 3600 s).
+- **Failure states (per §3.3/§3.7):** timeout/429-exhausted/5xx/403 →
+  `QUERY_FAILED`; empty-in-coverage → `NO_MATCH_WITHIN_COVERAGE`;
+  response header `X-Footprint-Status: outside` → `OUTSIDE_FOOTPRINT`;
+  `X-Snapshot-Date` older than `snapshot_max_age_h` → `STALE_SNAPSHOT`
+  (conditional contracts — the live IRSA service's footprint/snapshot
+  metadata source is a follow-up, TODO).
+
+## D9 — AllWISE live (completion session)
+
+- **Protocol:** IRSA TAP (cone search on the AllWISE source table);
+  endpoint/table configurable (example table `allwise` — first-live-run
+  validation item).
+- **Query:** cone search selecting `designation, ra, dec, w1mpro, w2mpro`;
+  required `designation, ra, dec`; `mag = w1mpro` (band `W1`), W2 in
+  `extra`; W1/W2 blending + color/morphology flags are a follow-up
+  (parent §3.2 mentions blending; the PoC carries the mags only).
+- **Rate limit:** 1 query/s; concurrency default 1; cache TTL configurable.
+- **Failure states:** identical contract to D8 (same conditional
+  footprint/snapshot headers).
+
+## D10 — NED live (completion session)
+
+- **Protocol:** NED TAP/ADQL on `objdir` (parent §3.2); anonymous public
+  access; endpoint configurable (the exact NED TAP base URL is a
+  **first-live-run validation item** — the parent names the protocol and
+  table but not the URL; the config example carries a documented
+  placeholder).
+- **Query:** cone search selecting `designation, ra, dec, otype, redshift`;
+  required `designation, ra, dec`; morphology/diameter/aliases map into
+  `extra` when present (parent §3.2 field list); `otype` → morphology via
+  the same simple galaxy/point mapping as SIMBAD (richer NED morphology
+  codes are a follow-up).
+- **Rate limit (parent §3.2, stricter than the others):** **at most 1
+  query/s AND one automated query at a time** — enforced by the token
+  bucket (rate) plus a `ConcurrencyGuard` (`live.concurrency`, default 1)
+  around the in-flight query. A `concurrency > 1` setting for NED would
+  violate parent §3.2 (config comment warns).
+- **Aggregator rule (parent §3.7):** NED remains an aggregator — the
+  engine's `aggregator_suppressed` logic is NOT bypassed (no engine
+  change); verified by an engine-level test (NED contributes nothing to
+  the known logit when the underlying catalog already matched).
+- **Cache TTL:** configurable; snapshot staleness via the conditional
+  `X-Snapshot-Date` contract (NED publishes daily snapshot/version checks
+  per §3.2; the release-manifest check is a follow-up).
+
+## D11 — MPC live (completion session)
+
+- **Protocol:** MPC single-object API — `get-orb` JSON (parent §3.2:
+  `https://data.minorplanetcenter.net/api/get-orb`; base URL
+  configurable). The API is single-object and **NOT used per alert** in
+  production (parent §3.2); the PoC exercises the resolution path only.
+- **Query:** resolve the candidate object **by designation when
+  available** (`QueryConstraints.designation` — a new additive field; the
+  engine does not yet wire a designation from the candidate record, a
+  documented follow-up). Position-only queries without a designation
+  cannot resolve an ephemeris → `QUERY_FAILED` with reason → engine maps
+  to `SCREENING_UNAVAILABLE` — **never automatic clearance** (parent
+  §3.2).
+- **Ephemeris checks (parent §3.2):** missing orbital covariance in the
+  response → `QUERY_FAILED` (→ `SCREENING_UNAVAILABLE`); ephemeris epoch
+  (`elements.MJD`) older than `snapshot_max_age_h` (MPC example config
+  sets 24 h per the parent's daily refresh cadence) → `STALE_SNAPSHOT`
+  (→ `SCREENING_UNAVAILABLE`). A definitive 404 (object not in MPC) →
+  `NO_MATCH_WITHIN_COVERAGE` (→ `SCREENED_CLEAR`: a genuine no-match, not
+  a missing-covariance case).
+- **Never `SCREENED_CLEAR` without fresh ephemeris + covariance:**
+  enforced — only a resolved object with present covariance and a fresh
+  epoch yields `MATCHED` (hypothesis `KNOWN_SOLAR_SYSTEM_OBJECT` → engine
+  `POSSIBLE_MOVING_OBJECT`); every other path lands on a state the engine
+  maps to `SCREENING_UNAVAILABLE` or a genuine no-match. Verified by tests.
+- **Rate limit:** 1 req/s (local safety budget); concurrency 1
+  (`ConcurrencyGuard`).
+- **PoC simplifications (documented):** the resolved match carries the
+  candidate position (ephemeris position propagation via local
+  ASSIST/REBOUND is a follow-up — parent §3.2 names it); the response
+  JSON field contract (`objectName`, `elements.MJD`, `covariance`) is a
+  first-live-run validation item; the aperture formula mirrors the
+  fixture MPC adapter's parent §3.7 formula (dt = 0).
+- **No new HTTP layer needed:** `HttpClient.request` already returns raw
+  bytes; the MPC adapter parses JSON itself (no `tap_client` change).
+
+## Shared completion-session additions
+
+- `live/base.py` — `LiveQueryAdapterBase`: the shared per-catalog wiring
+  (limiter, TTL cache, breaker, `ConcurrencyGuard`, HTTP/TAP clients,
+  critical-event recording) and the shared failure/metadata helpers
+  (`_failed_result`, `_footprint_status`, `_stale_snapshot`, `_as_float`,
+  `_within_radius`). The 4 new adapters build on it; **gaia_dr4_live and
+  simbad_live stay untouched** (pushed, 103 tests green — zero regression
+  risk; refactoring them onto the base is a TODO cleanup).
+- `live/rate_limiter.py` — additive `ConcurrencyGuard` (semaphore-based
+  in-flight limit; NED/MPC `concurrency=1`).
+- `adapter_protocol.py` — additive `QueryConstraints.designation: str = ""`
+  (default keeps every existing construction valid; fixture adapters
+  ignore it).
+- `config.py` — additive `LiveSettings.concurrency: int = 1` (+ parsing,
+  validated ≥ 1).
+- Generic conditional response contracts for the 4 new catalogs:
+  `X-Footprint-Status: outside` → `OUTSIDE_FOOTPRINT`; `X-Snapshot-Date`
+  (ISO-8601) older than `snapshot_max_age_h` → `STALE_SNAPSHOT`. SIMBAD
+  keeps its own `X-SIMBAD-Snapshot-Date` contract (pushed, tested).
 
 ---
 

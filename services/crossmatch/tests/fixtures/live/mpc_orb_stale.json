@@ -1,0 +1,11 @@
+{
+  "objectName": "2024 CD34",
+  "designation": "2024 CD34",
+  "elements": {
+    "MJD": 61290.0,
+    "epoch": 2025.5,
+    "H": 19.2,
+    "G": 0.15
+  },
+  "covariance": [[1.0, 0.0], [0.0, 1.0]]
+}

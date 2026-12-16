@@ -103,10 +103,39 @@ grounded in config values):
     (`critical_events` + hook); wiring into the live-ops health pipeline is
     a follow-up (parent §3.3 "emit critical health event").
 22. **Disk cache persistence deferred** — in-memory TTL cache only.
-23. **Remaining 4 catalogs (2MASS, AllWISE, NED, MPC)** — follow the same
-    pattern in follow-up sessions (scope note D7). NED's published limits
-    (at most 1 query/s, one automated query at a time) are stricter than
-    the defaults; 2MASS/AllWISE use IRSA endpoints.
+23. **Remaining 4 catalogs (2MASS, AllWISE, NED, MPC)** — DONE
+    (2026-12-16, Option B completion): implemented on the shared
+    `LiveQueryAdapterBase` (scope note D8–D11). NED's stricter limits
+    (at most 1 query/s, one automated query at a time) enforced via the
+    token bucket + `ConcurrencyGuard` (concurrency=1); MPC uses the
+    single-object `get-orb` JSON path with SCREENING_UNAVAILABLE for
+    missing covariance / stale ephemeris (never automatic clearance).
+    Live mode now covers all 6 required catalogs.
 24. **Per-catalog rate budget scoping** — the limiter/breaker are
     per-adapter-instance (one instance per catalog per §3.2); a shared
     per-process budget across catalogs is a live-ops design decision.
+25. **Refactor gaia_dr4_live / simbad_live onto `LiveQueryAdapterBase`** —
+    cleanup, no behavior change (they predate the base; kept untouched to
+    avoid regression risk on the pushed PoC tests).
+26. **Wire `QueryConstraints.designation` from the candidate record** —
+    the MPC live path resolves by designation; the engine currently passes
+    "" (the candidate record carries an internal designation, not an MPC
+    target designation — wire when the upstream schema provides one).
+27. **MPC ephemeris position propagation** — the resolved match carries
+    the candidate position (PoC); local ASSIST/REBOUND propagation +
+    candidate-vs-SSO position check is a follow-up (parent §3.2).
+28. **IRSA/NED footprint + snapshot metadata sources** — OUTSIDE_FOOTPRINT
+    / STALE_SNAPSHOT currently activate only from conditional response
+    headers (`X-Footprint-Status`, `X-Snapshot-Date`); the live services'
+    footprint/snapshot metadata endpoints are the follow-up (scope note
+    D8/D10).
+29. **First-live-run validation items (completion session)** — NED TAP
+    endpoint URL (parent names protocol + table, not URL); 2MASS/AllWISE
+    table names (`twoimp`/`allwise` placeholders); MPC get-orb JSON field
+    contract (`objectName`, `elements.MJD`, `covariance`). Same category
+    as items 15/16; a missing expected column/field → QUERY_FAILED (schema
+    drift), never coerced silently.
+30. **MPC snapshot staleness** — uses `elements.MJD` age vs
+    `snapshot_max_age_h` (24 h example, the parent's daily-refresh
+    cadence); the daily MPC mirror / release-manifest check (§3.2) is a
+    follow-up.

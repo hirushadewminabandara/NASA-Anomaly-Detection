@@ -1,0 +1,11 @@
+{
+  "objectName": "2024 EF56",
+  "designation": "2024 EF56",
+  "elements": {
+    "MJD": 61390.0,
+    "epoch": 2026.0,
+    "H": 20.1,
+    "G": 0.15
+  },
+  "covariance": null
+}

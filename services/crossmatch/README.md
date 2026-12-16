@@ -136,8 +136,14 @@ unchanged; the 60 fixture-mode tests stay green). Live adapters
 parent §3.2 local safety budgets, with a token-bucket rate limiter, an
 in-memory TTL cache keyed by release+ADQL+region, and the §3.3 retry policy
 (full jitter, ≤ 8 attempts, Retry-After honored beyond the cap, circuit
-breaker 5 failures/60 s → half-open 60 s). The PoC covers Gaia DR4 + SIMBAD;
-the engine is mode-transparent (`build_adapters` selects the fixture or live
-adapter per catalog). Design decisions D1–D7 and the PoC boundaries live in
-`PHASE2_LIVE_CATALOG_SCOPE.md` (repo root). Tests run against an offline
-mock TAP server (`tests/live_mock.py`) — no real network at test time.
+breaker 5 failures/60 s → half-open 60 s). **All 6 required catalogs are
+implemented**: Gaia DR4 + SIMBAD first (PoC), then 2MASS + AllWISE (IRSA
+TAP), NED (TAP `objdir`, strict 1 query/s AND single-automated-query
+concurrency=1), and MPC (single-object `get-orb` JSON; missing covariance
+or stale ephemeris → SCREENING_UNAVAILABLE, never automatic clearance).
+The 4 completion-session adapters share `live/base.py`
+(`LiveQueryAdapterBase`); gaia/simbad predate it and stay untouched. The
+engine is mode-transparent (`build_adapters` selects the fixture or live
+adapter per catalog). Design decisions D1–D11 and the PoC boundaries live
+in `PHASE2_LIVE_CATALOG_SCOPE.md` (repo root). Tests run against an offline
+mock TAP/HTTP server (`tests/live_mock.py`) — no real network at test time.

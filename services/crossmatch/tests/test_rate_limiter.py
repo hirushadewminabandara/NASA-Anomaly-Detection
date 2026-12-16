@@ -6,9 +6,11 @@ Parent section 3.2 local safety budgets: Gaia DR4 / SIMBAD default to
 
 from __future__ import annotations
 
+import threading
+
 import pytest
 
-from crossmatch.live.rate_limiter import TokenBucket
+from crossmatch.live.rate_limiter import ConcurrencyGuard, TokenBucket
 
 
 class FakeClock:
@@ -70,3 +72,59 @@ def test_invalid_rate_raises() -> None:
         TokenBucket(0.0)
     with pytest.raises(ValueError):
         TokenBucket(1.0, capacity=0.0)
+
+
+# ------------------------------------------------------- ConcurrencyGuard
+# Parent 3.2 single-automated-query mandates (NED "one automated query at a
+# time", MPC single-object path): the guard serializes in-flight queries.
+
+
+def test_concurrency_guard_serializes_in_flight() -> None:
+    guard = ConcurrencyGuard(1)
+    hold = threading.Event()
+    release = threading.Event()
+    entered_b = threading.Event()
+    order: list[str] = []
+
+    def worker_a() -> None:
+        with guard.slot():
+            order.append("a_in")
+            hold.set()
+            release.wait(timeout=5)
+            order.append("a_out")
+
+    def worker_b() -> None:
+        with guard.slot():
+            order.append("b_in")
+            entered_b.set()
+
+    ta = threading.Thread(target=worker_a)
+    ta.start()
+    assert hold.wait(timeout=5)
+    tb = threading.Thread(target=worker_b)
+    tb.start()
+    # B is blocked while A holds the single slot.
+    assert not entered_b.wait(timeout=0.3)
+    assert guard.in_flight == 1
+    release.set()
+    ta.join(timeout=5)
+    tb.join(timeout=5)
+    assert entered_b.is_set()
+    assert order == ["a_in", "a_out", "b_in"]
+    assert guard.in_flight == 0
+
+
+def test_concurrency_guard_in_flight_counter() -> None:
+    guard = ConcurrencyGuard(2)
+    assert guard.limit == 2
+    with guard.slot():
+        assert guard.in_flight == 1
+        with guard.slot():
+            assert guard.in_flight == 2
+        assert guard.in_flight == 1
+    assert guard.in_flight == 0
+
+
+def test_concurrency_guard_invalid_limit() -> None:
+    with pytest.raises(ValueError):
+        ConcurrencyGuard(0)

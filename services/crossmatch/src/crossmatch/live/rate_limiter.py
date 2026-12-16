@@ -8,8 +8,42 @@ deterministic). Gaia DR4 / SIMBAD default to 1 query/s per parent 3.2.
 
 from __future__ import annotations
 
+import threading
 import time
-from typing import Callable
+from contextlib import contextmanager
+from typing import Callable, Iterator
+
+
+class ConcurrencyGuard:
+    """Limits concurrent in-flight queries (parent 3.2 single-automated-query
+    mandates: NED "one automated query at a time", MPC single-object path).
+
+    Semaphore-based: ``limit=1`` serializes in-flight queries. Complements
+    the token bucket (which limits rate, not concurrency). The in-flight
+    counter is observable for tests/reports.
+    """
+
+    def __init__(self, limit: int = 1) -> None:
+        if limit < 1:
+            raise ValueError(f"concurrency limit must be >= 1, got {limit}")
+        self._semaphore = threading.Semaphore(limit)
+        self._limit = limit
+        self.in_flight = 0
+
+    @property
+    def limit(self) -> int:
+        return self._limit
+
+    @contextmanager
+    def slot(self) -> Iterator[None]:
+        """Hold one in-flight slot for the duration of the block."""
+        self._semaphore.acquire()
+        self.in_flight += 1
+        try:
+            yield
+        finally:
+            self.in_flight -= 1
+            self._semaphore.release()
 
 
 class TokenBucket:

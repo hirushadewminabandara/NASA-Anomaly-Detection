@@ -116,11 +116,18 @@ class CandidatePosition:
 @dataclass(frozen=True)
 class QueryConstraints:
     """Optional query constraints. Phase 1 uses bands/filters plus the
-    candidate id (fixture addressing: <catalog>_<candidate_id>.json)."""
+    candidate id (fixture addressing: <catalog>_<candidate_id>.json).
+
+    ``designation`` is additive (Phase 2 Option B): the MPC live adapter
+    resolves the candidate object by designation when available (parent
+    3.2 single-object API). The default keeps every existing construction
+    valid; fixture adapters ignore it; the engine does not yet wire a
+    designation from the candidate record (documented follow-up)."""
 
     filters: tuple[str, ...] = ()
     max_results: int | None = None
     candidate_id: str = ""
+    designation: str = ""
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.4">
+  <RESOURCE type="results">
+    <TABLE>
+      <FIELD name="designation" datatype="char" ucd="ID_MAIN"/>
+      <FIELD name="ra" datatype="double" unit="deg" ucd="POS_EQ_RA"/>
+      <FIELD name="dec" datatype="double" unit="deg" ucd="POS_EQ_DEC"/>
+      <FIELD name="j_m" datatype="double" unit="mag"/>
+      <FIELD name="h_m" datatype="double" unit="mag"/>
+      <FIELD name="k_m" datatype="double" unit="mag"/>
+      <DATA><TABLEDATA>
+      </TABLEDATA></DATA>
+    </TABLE>
+  </RESOURCE>
+</VOTABLE>

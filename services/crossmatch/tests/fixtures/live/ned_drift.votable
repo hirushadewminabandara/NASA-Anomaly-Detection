@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Schema drift fixture: the "ra" column is missing (required by the live
+     adapter) -> QUERY_FAILED with reason. -->
+<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.4">
+  <RESOURCE type="results">
+    <TABLE>
+      <FIELD name="designation" datatype="char" ucd="ID_MAIN"/>
+      <FIELD name="dec" datatype="double" unit="deg" ucd="POS_EQ_DEC"/>
+      <FIELD name="otype" datatype="char"/>
+      <DATA><TABLEDATA>
+        <TR><TD>NGC 1234</TD><TD>2.00003</TD><TD>G</TD></TR>
+      </TABLEDATA></DATA>
+    </TABLE>
+  </RESOURCE>
+</VOTABLE>

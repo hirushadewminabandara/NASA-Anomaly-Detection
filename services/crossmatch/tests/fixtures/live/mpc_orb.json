@@ -1,0 +1,11 @@
+{
+  "objectName": "2024 AB12",
+  "designation": "2024 AB12",
+  "elements": {
+    "MJD": 61390.0,
+    "epoch": 2026.0,
+    "H": 18.5,
+    "G": 0.15
+  },
+  "covariance": [[1.0, 0.0], [0.0, 1.0]]
+}

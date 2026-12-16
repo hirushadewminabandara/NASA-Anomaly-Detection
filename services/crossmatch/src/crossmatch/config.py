@@ -34,6 +34,8 @@ class LiveSettings:
     table: str | None = None  # Gaia: gaiadr4.gaia_source; SIMBAD: simbad.basic
     release: str | None = None  # release label for the cache key + result
     rate_limit_per_s: float = 1.0  # parent 3.2 local safety budget
+    concurrency: int = 1  # in-flight query limit (parent 3.2: NED/MPC
+    # "one automated query at a time"; >1 for NED would violate 3.2)
     timeout_s: float = 30.0
     max_attempts: int = 8  # parent 3.3
     cache_ttl_s: float = 3600.0  # D3: per-candidate queries
@@ -130,11 +132,17 @@ class CrossmatchConfig:
                     raise ValueError(
                         f"catalog {key!r}: live.endpoint is required when live settings are present"
                     )
+                concurrency = int(live_raw.get("concurrency", 1))
+                if concurrency < 1:
+                    raise ValueError(
+                        f"catalog {key!r}: live.concurrency must be >= 1, got {concurrency}"
+                    )
                 live = LiveSettings(
                     endpoint=str(endpoint),
                     table=live_raw.get("table"),
                     release=live_raw.get("release"),
                     rate_limit_per_s=float(live_raw.get("rate_limit_per_s", 1.0)),
+                    concurrency=concurrency,
                     timeout_s=float(live_raw.get("timeout_s", 30.0)),
                     max_attempts=int(live_raw.get("max_attempts", 8)),
                     cache_ttl_s=float(live_raw.get("cache_ttl_s", 3600.0)),

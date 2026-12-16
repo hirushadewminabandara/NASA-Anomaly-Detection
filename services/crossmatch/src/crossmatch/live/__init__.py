@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from crossmatch.config import CatalogConfig, CrossmatchConfig
+from crossmatch.live.base import LiveQueryAdapterBase, SchemaDriftError
 from crossmatch.live.cache import TTLCache, normalize_key
 from crossmatch.live.http_client import (
     CircuitBreaker,
@@ -24,15 +25,18 @@ from crossmatch.live.http_client import (
     HttpError,
     HttpResponse,
 )
-from crossmatch.live.rate_limiter import TokenBucket
+from crossmatch.live.rate_limiter import ConcurrencyGuard, TokenBucket
 from crossmatch.live.tap_client import TapClient, TapError, TapResult, parse_votable
 
 __all__ = [
     "CircuitBreaker",
     "CircuitOpenError",
+    "ConcurrencyGuard",
     "HttpClient",
     "HttpError",
     "HttpResponse",
+    "LiveQueryAdapterBase",
+    "SchemaDriftError",
     "TapClient",
     "TapError",
     "TapResult",
@@ -43,7 +47,7 @@ __all__ = [
     "parse_votable",
 ]
 
-_LIVE_ADAPTER_KEYS = ("gaia_dr4", "simbad")
+_LIVE_ADAPTER_KEYS = ("gaia_dr4", "simbad", "twomass", "allwise", "ned", "mpc")
 
 
 def build_live_adapter(
@@ -55,6 +59,9 @@ def build_live_adapter(
 
     ``injection`` (clock/wall_clock/sleep/http/tap) exists for tests;
     production callers pass nothing and get the real urllib transport.
+    All 6 required catalogs are implemented (Phase 2 Option B completion:
+    gaia_dr4 + simbad PoC, then twomass/allwise/ned/mpc on the shared
+    ``LiveQueryAdapterBase``).
     """
     if catalog_cfg.live is None:
         raise ValueError(
@@ -69,8 +76,23 @@ def build_live_adapter(
         from crossmatch.live.simbad_live import SimbadLiveAdapter
 
         return SimbadLiveAdapter(config, catalog_cfg, **injection)
+    if catalog_cfg.key == "twomass":
+        from crossmatch.live.twomass_live import TwoMassLiveAdapter
+
+        return TwoMassLiveAdapter(config, catalog_cfg, **injection)
+    if catalog_cfg.key == "allwise":
+        from crossmatch.live.allwise_live import AllwiseLiveAdapter
+
+        return AllwiseLiveAdapter(config, catalog_cfg, **injection)
+    if catalog_cfg.key == "ned":
+        from crossmatch.live.ned_live import NedLiveAdapter
+
+        return NedLiveAdapter(config, catalog_cfg, **injection)
+    if catalog_cfg.key == "mpc":
+        from crossmatch.live.mpc_live import MpcLiveAdapter
+
+        return MpcLiveAdapter(config, catalog_cfg, **injection)
     raise ValueError(
         f"no live adapter implemented for catalog {catalog_cfg.key!r} "
-        "(PoC covers gaia_dr4 + simbad; the other 4 catalogs follow the "
-        "same pattern - see services/crossmatch/TODO.md)"
+        f"(known live catalogs: {_LIVE_ADAPTER_KEYS})"
     )
