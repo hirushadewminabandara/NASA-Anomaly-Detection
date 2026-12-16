@@ -124,3 +124,41 @@ primary; multi-detection batching into one event/candidate is deferred.
 
 **deferred-9**: fixed run clock (`run_clock` in config) for byte-
 reproducible artifacts. Production runs use the real time.
+
+## Phase 2 validation additions (2026-12-16)
+
+New findings from the catalog-completeness + concurrency/recovery stress
+tests (task R2/R3), categorized per the register above. No invented-field
+workarounds were introduced (count stays 0).
+
+**deferred-10**: stress-test finding - the task's expected assertion
+`required_queries_terminal == False` for a QUERY_FAILED catalog contradicts
+both crossmatch and parent §3.7: QUERY_FAILED is a TERMINAL coverage state
+(TERMINAL_COVERAGE_STATES = every state except NOT_QUERIED; adapter_protocol
+docstring: "QUERY_FAILED is terminal but blocks unidentified eligibility").
+The blocking semantics are enforced via evidence_state (QUERY_FAILED) +
+eligibility condition 2 + triage routing step 3, NOT via the terminal flag.
+`tests/test_catalog_completeness.py::test_scenario_1_query_failed` asserts
+the module's actual behavior; the finding is recorded here, not "fixed".
+
+**deferred-11**: stress-test finding - MASKED_OR_SHALLOW gets no special
+treatment in crossmatch tiers.py: it is terminal + non-informative
+(coverage-utility weight only). It blocks crossmatch's own eligibility
+condition 3 (scaffold: any MASKED_OR_SHALLOW blocks), but triage re-checks
+its own six thresholds and does not consume crossmatch's eligibility
+evaluation, so a masked catalog with utility >= floor still routes to
+PENDING_REVIEW (the single-exposure chain is ineligible regardless).
+Documented in test_catalog_completeness.py scenario 3.
+
+**deferred-12**: the assembled §4.5 record's `evidence_retry_count` (0)
+and `evidence_last_attempt_at` (run clock) are the record's own Phase 1
+single-pass values; they do not echo a triage input's synthetic cap values
+used by the recovery stress tests. The persistence layer (later phase)
+owns carrying retry/attempt state onto the record.
+
+**Change made during Phase 2 validation (not a gap)**:
+`src/integration/bridges/to_candidate.py` - `evidence_stale_reason` was
+hardcoded `None`; an EVIDENCE_STALE record now carries triage's own
+`transition_reason` (the §4.2 field exists for exactly this). Found by the
+R3.5 chain-recovery stress test; behavior-preserving for every non-stale
+scenario (existing tests unchanged and green).

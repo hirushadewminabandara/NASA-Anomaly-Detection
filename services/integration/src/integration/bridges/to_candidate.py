@@ -226,7 +226,16 @@ def assemble_candidate_record(
         "evidence_state": crossmatch_result.evidence_state,
         "evidence_retry_count": 0,
         "evidence_last_attempt_at": run_clock_iso,
-        "evidence_stale_reason": None,
+        # B.1 recovery: a stale decision carries its cap reason in the
+        # record's section 4.2 evidence_stale_reason field. The stress
+        # tests surfaced the hardcoded None (an EVIDENCE_STALE record
+        # without its reason is internally inconsistent); the mapping uses
+        # triage's own transition_reason string - never an invented value.
+        "evidence_stale_reason": (
+            decision.transition_reason
+            if decision.next_state == "EVIDENCE_STALE"
+            else None
+        ),
         # --- extension block (exact module field names) ---------------------------
         "extension": {
             "queue_tier": decision.queue_tier,
