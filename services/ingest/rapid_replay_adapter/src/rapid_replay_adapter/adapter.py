@@ -20,6 +20,11 @@ from rapid_replay_adapter.models import (
     ReplayResult,
     SyntheticAlert,
 )
+from rapid_replay_adapter.cutouts import (
+    build_manifest_entry,
+    generate_cutouts_for_alert,
+    write_cutout_manifest,
+)
 from rapid_replay_adapter.quarantine import QuarantineWriter
 from rapid_replay_adapter.replay import ReplayParseError, iter_alert_payloads, iter_replay_files
 from rapid_replay_adapter.schema import SchemaContract
@@ -236,6 +241,12 @@ class RapidReplayAdapter:
                 self.quarantine.path,
             }:
                 output.unlink(missing_ok=True)
+            if self.config.emit_cutouts:
+                cutout_dir = self.config.resolved_cutout_dir
+                cutout_dir.mkdir(parents=True, exist_ok=True)
+                for stale in sorted(cutout_dir.glob("*.fits")):
+                    stale.unlink()
+                (cutout_dir / "cutout_manifest.json").unlink(missing_ok=True)
         elif resume:
             self._checkpoint = self.checkpoint_store.restore()
 
@@ -247,6 +258,7 @@ class RapidReplayAdapter:
         quarantined = 0
         skipped = 0
         self._reasons = {}
+        cutout_entries: list[dict[str, Any]] = []
 
         descriptors = [
             ReplayDescriptor(
@@ -273,10 +285,36 @@ class RapidReplayAdapter:
                     stream.flush()
                     valid += 1
                     self.checkpoint_store.save(self._checkpoint)
+                    # Phase 2 FITS bridge (Option A): emit deterministic
+                    # science+reference cutouts for every normalized alert
+                    # (resolved default Q4: no DIFFERENCE product -
+                    # diffextract computes the difference). Generation is
+                    # additive; the normalized record and Avro contract are
+                    # untouched (the cutout references live in the companion
+                    # manifest, not in the pinned parent schema).
+                    if self.config.emit_cutouts and raw.native_alert is not None:
+                        products = generate_cutouts_for_alert(
+                            raw.native_alert,
+                            self.config.resolved_cutout_dir,
+                            shape=self.config.cutout_shape_pix,
+                        )
+                        cutout_entries.append(
+                            build_manifest_entry(
+                                raw.native_alert,
+                                products,
+                                triggering_detection_id=record["triggering_detection_id"],
+                            )
+                        )
                 after_quarantine = self._reason_count()
                 quarantined += after_quarantine - before_quarantine
                 self._checkpoint.mark_file_complete(descriptor.path.name)
                 self.checkpoint_store.save(self._checkpoint)
+
+        manifest_path = self.config.resolved_cutout_dir / "cutout_manifest.json"
+        if self.config.emit_cutouts and (
+            cutout_entries or manifest_path.exists()
+        ):
+            write_cutout_manifest(manifest_path, cutout_entries)
 
         return ReplayResult(
             valid_records=valid,

@@ -13,3 +13,18 @@
 6. **Synthetic product references are not byte-verified.** The adapter validates product reference shape and required kinds, but does not open or hash product files because FITS/cutout loading belongs to the next science module. Product URI and SHA-256 truth must be validated downstream.
 
 7. **UUID namespace is URL-based and deterministic, but not centrally registered.** UUIDv5 names use `uuid.NAMESPACE_URL` with an `astra://...` name. The parent does not define an ASTRA namespace registry entry. This is deterministic for Phase 1 but should be standardized before cross-service identity is relied upon.
+
+## Phase 2 FITS bridge status (2026-12-16)
+
+The adapter now emits deterministic science+reference FITS cutout products
+per normalized alert (`src/rapid_replay_adapter/cutouts.py`), referenced in
+the companion `cutout_manifest.json` (URI + sha256 + header contract
+`HDRVER=astra-cutout-v1`). The pinned parent Avro contract is unchanged.
+Committed fixtures: `tests/fixtures/cutouts/` (2 x 69,120 B, regenerable
+byte-identically via `scripts/regenerate_cutouts.py`). Tests:
+`tests/test_cutouts.py` (5 new; the 39 original tests unchanged and green).
+No new contract gaps: items 1-7 above stand. Item 6 (product references
+not byte-verified) is now partially addressed DOWNSTREAM: the integration
+bridge verifies every cutout sha256 before loading
+(`services/integration/src/integration/bridges/adapter_to_diffextract.py`);
+the adapter itself still does not open product bytes (replay mode).

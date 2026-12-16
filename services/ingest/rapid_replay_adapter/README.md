@@ -11,6 +11,22 @@ Deterministic, offline replay adapter for the ASTRA Phase 1 Roman RAPID ingestio
 - Quarantines malformed JSON, unknown schema versions, missing products, and missing required fields.
 - Persists an atomic JSON checkpoint and supports resume.
 - Provides the parent-style full-jitter retry decorator for future network calls.
+- Phase 2 FITS bridge (Option A): emits deterministic science+reference FITS cutout products per normalized alert, referenced (URI + sha256 + header contract) in the companion `cutout_manifest.json` - the pinned parent Avro contract is unchanged (pixels never enter the envelope; parent §4.1).
+
+### Phase 2 FITS bridge cutouts (Option A)
+
+Each valid alert produces two deterministic FITS cutouts (science with an
+injected Gaussian source, reference noise-only; 128x128 float32) plus a
+companion `cutout_manifest.json` (per-alert entries: triggering_detection_id,
+product URIs, sha256, header contract `HDRVER=astra-cutout-v1`, provenance
+keys SPID/NID/CKIN). The manifest is the bridge contract consumed by
+`services/integration/src/integration/bridges/adapter_to_diffextract.py`
+(sha256-verified); no DIFFERENCE product is emitted (resolved default Q4 -
+diffextract computes the difference, parent §3.4). Config keys: `cutout_dir`
+(default `<output_dir>/cutouts`), `cutout_shape_pix` (32..128), `emit_cutouts`.
+Committed fixtures: `tests/fixtures/cutouts/` - regenerate byte-identically
+with `uv run python scripts/regenerate_cutouts.py`. Design and resolved
+defaults: `PHASE2_FITS_BRIDGE_SCOPE.md` (repo root).
 
 ## Install in a fresh environment
 

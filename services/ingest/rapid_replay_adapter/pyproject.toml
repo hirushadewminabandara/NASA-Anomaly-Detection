@@ -12,6 +12,9 @@ dependencies = [
   "fastavro>=1.9,<2",
   "pydantic>=2.6,<3",
   "PyYAML>=6.0,<7",
+  # Phase 2 FITS bridge (Option A): deterministic synthetic cutout products.
+  "astropy>=6,<9",
+  "numpy>=1.26,<3",
 ]
 
 [project.optional-dependencies]

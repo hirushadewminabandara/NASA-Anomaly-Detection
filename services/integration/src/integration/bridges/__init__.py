@@ -39,8 +39,15 @@ from integration.bridges.to_triage import (
     build_triage_candidate,
     build_triage_crossmatch,
 )
+from integration.bridges.adapter_to_diffextract import (
+    AdapterAlertExposures,
+    AdapterStepResult,
+    load_alert_exposures,
+)
 
 __all__ = [
+    "AdapterAlertExposures",
+    "AdapterStepResult",
     "BridgeError",
     "CANDIDATE_ID_PREFIX",
     "SCENARIO_SCORES",
@@ -55,6 +62,7 @@ __all__ = [
     "compute_evidence_hash",
     "ensure_catalog_fixtures",
     "lightcurve_summary",
+    "load_alert_exposures",
     "materialize_catalog_fixtures",
     "synthesize_lightcurve",
     "write_embeddings",

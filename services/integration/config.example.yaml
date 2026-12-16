@@ -20,6 +20,19 @@ scenario: no_match_everywhere
 # so the artifacts are byte-reproducible across runs (task R5).
 run_clock: "2026-12-16T00:00:00Z"
 
+# Phase 2 FITS bridge (Option A): where the chain starts. The default
+# "diffextract_fixture" keeps the pinned baseline (diffextract's own FITS
+# fixtures, referenced below); "adapter" runs the replay adapter as step 0
+# and feeds diffextract from its deterministic FITS cutouts
+# (PHASE2_FITS_BRIDGE_SCOPE.md). The adapter section is optional; these
+# defaults point at the sibling adapter package (Windows venv path in the
+# example - the loader's built-in default is platform-aware).
+chain_entry: diffextract_fixture
+adapter:
+  config: ../ingest/rapid_replay_adapter/config.example.yaml
+  replay_dir: ../ingest/rapid_replay_adapter/tests/fixtures
+  venv_python: ../ingest/rapid_replay_adapter/.venv/Scripts/python.exe
+
 # Each sibling module's own config (loaded as-is; see the two documented
 # wiring overrides below - no threshold is redefined anywhere).
 sibling_configs:

@@ -194,19 +194,50 @@ the implementation session's task scope, not this phase.
    synthetic (deterministic, documented). Should the synthetic cutout header
    contract match the eventual real Roman headers exactly, or be versioned
    separately and migrated when live archive integration lands?
+   **RESOLVED (implemented 2026-12-16):** versioned separately and migrated
+   later. Synthetic headers carry Roman-WFI-like keys (TAN WCS CTYPE/CRVAL/
+   CDELT/CRPIX, MJD-TDB, EXPTIME, FILTER, BANDPASS, SATURATE, PSFSIGMA,
+   NOISEADU) versioned via the `HDRVER` keyword = `astra-cutout-v1` (FITS
+   keywords are limited to 8 characters, so the `ASTRA-HDR-VER` example is
+   realized as `HDRVER`; provenance keys `SPID`/`NID`/`CKIN` are likewise
+   8-char-safe). Real Roman headers migrate when live archive integration
+   lands; the header contract is versioned, never silently changed.
 2. **Binary fixture push handling:** base64 via `GITHUB_COMMIT_MULTIPLE_FILES`
    (established precedent) vs git-lfs vs object-store reference only.
    Recommended: base64 with a <= 256 KB committed budget + the regeneration
    script; confirm.
+   **RESOLVED (implemented 2026-12-16):** base64 via the established path.
+   Committed fixtures: 2 cutouts at 128x128 float32 = 69,120 B each,
+   138,240 B total (well under the 1 MB budget and the 256 KB recommendation
+   was relaxed to 1 MB by the task - actual usage is below both).
+   Regeneration script: `services/ingest/rapid_replay_adapter/scripts/
+   regenerate_cutouts.py` (byte-identical output verified across runs).
 3. **Cutout bytes location in Phase 1:** adapter `out/` directory (file://,
    gitignored) referenced by manifest hashes, vs a new object-store stub.
    Recommended: file:// under `out/` for Phase 1; S3 per §4.1 in production.
+   **RESOLVED (implemented 2026-12-16):** adapter-owned directories.
+   Runtime cutouts go to the configured `cutout_dir` (adapter
+   `config.example.yaml`: `.local/cutouts`, gitignored; the integration
+   step 0 repoints it under `out/adapter_step0/cutouts` via the wiring
+   override). Committed fixtures live under
+   `services/ingest/rapid_replay_adapter/tests/fixtures/cutouts/` and are
+   referenced by the manifest via `file://` URIs + sha256 (the bridge
+   verifies the hash before loading). S3 per parent §4.1 in production.
 4. **DIFFERENCE product provenance:** Roman RAPID delivers pre-computed
    difference images; should the adapter pass through a provider-supplied
    DIFFERENCE cutout when the packet declares one, or should diffextract
    always compute the difference (§3.4) and the adapter emit only
    SCIENCE/REFERENCE? Recommended: pass-through when declared, compute
    otherwise - confirm.
+   **RESOLVED (implemented 2026-12-16):** the adapter emits **science +
+   reference only** - no DIFFERENCE product is generated (the task's
+   Step 2.1 default wins over the scope note's original recommendation:
+   the Phase 1 synthetic packets declare DIFFERENCE references with no
+   bytes behind them, and diffextract computes the difference per §3.4).
+   The bridge requires both CUTOUT_SCIENCE and CUTOUT_REFERENCE per entry
+   and raises a typed BridgeError otherwise; provider-supplied DIFFERENCE
+   pass-through is a live-integration concern (recorded for Phase 2
+   Option B), not a Phase 1 bridge feature.
 
 ## Follow-ups (frozen-sibling needs recorded per task F3/E2)
 

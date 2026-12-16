@@ -42,6 +42,8 @@ field carries the documented outcome.
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -63,6 +65,11 @@ from triage.models import load_candidate as load_triage_candidate
 from triage.models import load_crossmatch as load_triage_crossmatch
 
 from integration.bridges import anomaly_models, diff_to_anomaly, to_candidate, to_crossmatch, to_triage
+from integration.bridges.adapter_to_diffextract import (
+    AdapterStepResult,
+    BridgeError as AdapterBridgeError,
+    load_alert_exposures,
+)
 from integration.compatibility import build_report, render_markdown
 from integration.config import IntegrationConfig
 from integration.validate_zod import NodeToolchainUnavailable, validate_record
@@ -148,6 +155,90 @@ def _load_crossmatch_config(
     return CrossmatchConfig.load(patched), original_hash
 
 
+def _clean_subprocess_env() -> dict[str, str]:
+    """Strip the kernel's PYTHONPATH/VIRTUAL_ENV leak (recorded pitfall:
+    a cp314 numpy wheel in the inherited path breaks a 3.13 venv)."""
+    return {
+        k: v
+        for k, v in os.environ.items()
+        if not k.upper().startswith(("PYTHON", "VIRTUAL_ENV", "CONDA"))
+    }
+
+
+def _run_adapter_step0(cfg: IntegrationConfig, out: Path) -> AdapterStepResult:
+    """Step 0: run the replay adapter as a subprocess (wiring-override
+    config under out/adapter_step0), then bridge its cutout manifest to
+    diffextract ExposureInputs via diffextract's OWN loader. Only called
+    when cfg.chain_entry == "adapter" (PHASE2_FITS_BRIDGE_SCOPE.md
+    Option A; diffextract is never modified)."""
+    if (
+        cfg.adapter_config is None
+        or cfg.adapter_replay_dir is None
+        or cfg.adapter_venv_python is None
+    ):
+        raise IntegrationError(
+            "chain_entry=adapter requires the adapter wiring (config load "
+            "validates it; a direct dataclasses.replace must supply it)"
+        )
+    work = out / "adapter_step0"
+    work.mkdir(parents=True, exist_ok=True)
+    # Wiring override: the adapter's own config with ONLY the output paths
+    # repointed under work/ (the harness convention: patch wiring keys only,
+    # never thresholds). schema_path is made absolute because the patched
+    # config lives outside the adapter package tree.
+    src = yaml.safe_load(Path(cfg.adapter_config).read_text(encoding="utf-8"))
+    if not isinstance(src, dict):
+        raise IntegrationError(f"adapter config is not a mapping: {cfg.adapter_config}")
+    src_base = Path(cfg.adapter_config).resolve().parent
+    schema_path = src.get("schema_path")
+    if isinstance(schema_path, str) and not Path(schema_path).is_absolute():
+        src["schema_path"] = str((src_base / schema_path).resolve())
+    src["replay_dir"] = str(cfg.adapter_replay_dir)
+    src["output_dir"] = str(work / "normalized")
+    src["quarantine_dir"] = str(work / "quarantine")
+    src["checkpoint_path"] = str(work / "checkpoint.json")
+    src["cutout_dir"] = str(work / "cutouts")
+    patched = work / "adapter_config.yaml"
+    patched.write_text(yaml.safe_dump(src, sort_keys=False), encoding="utf-8")
+
+    python = Path(cfg.adapter_venv_python)
+    if not python.is_file():
+        raise IntegrationError(
+            f"adapter venv python not found: {python} - run `uv sync` in "
+            "services/ingest/rapid_replay_adapter"
+        )
+    proc = subprocess.run(
+        [
+            str(python),
+            "-m",
+            "rapid_replay_adapter",
+            "--config",
+            str(patched),
+            "--reset",
+            "--summary-only",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        env=_clean_subprocess_env(),
+    )
+    if proc.returncode != 0:
+        raise IntegrationError(
+            f"adapter step 0 failed (exit {proc.returncode}): {proc.stderr[-400:]}"
+        )
+    try:
+        summary = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise IntegrationError(f"adapter step 0 printed no JSON summary: {exc}") from exc
+    manifest = work / "cutouts" / "cutout_manifest.json"
+    if not summary.get("valid_records"):
+        return AdapterStepResult(alerts=[], manifest_path=manifest)
+    try:
+        return load_alert_exposures(manifest)
+    except AdapterBridgeError as exc:
+        raise IntegrationError(f"adapter step 0 bridge failed: {exc}") from exc
+
+
 def run_pipeline(
     cfg: IntegrationConfig,
     *,
@@ -189,22 +280,52 @@ def run_pipeline(
     triage_candidate_path = out / cfg.triage_candidate_out.name
     triage_crossmatch_path = out / cfg.triage_crossmatch_out.name
 
+    # ---- step 0 (optional): adapter -> diffextract FITS bridge -----------
+    # chain_entry == "adapter": run the replay adapter as a subprocess and
+    # feed diffextract from its FITS cutouts via diffextract's OWN loader
+    # (PHASE2_FITS_BRIDGE_SCOPE.md Option A; diffextract is never modified).
+    # The baseline (diffextract_fixture) path is unchanged below.
+    step0_note: str | None = None
+    adapter_mode = cfg.chain_entry == "adapter"
+    step0_alerts = []
+    if adapter_mode:
+        step0 = _run_adapter_step0(cfg, out)
+        step0_alerts = step0.alerts
+        if step0_alerts:
+            step0_note = (
+                f"chain_entry=adapter: {len(step0_alerts)} alert(s) replayed; "
+                "the first alert's cutouts fed diffextract"
+            )
+        else:
+            step0_note = "chain_entry=adapter: no valid alerts - empty chain"
+
     # ---- step 1: diffextract on the real fixtures ----------------------
     dxcfg = _load_diffextract_config(cfg)
-    science_exposure = fixture_images.load_exposure(science_path)
-    stack = fixture_images.load_reference_stack(stack_path)
-    extraction = run_diffextract(
-        science_exposure,
-        dxcfg,
-        stack=stack,
-        avsc_path=cfg.avsc_schema,  # diffextract's OWN Avro validation (R2.1)
-    )
-    if extraction.region_rejected:
-        raise IntegrationError(
-            f"diffextract rejected the region ({extraction.rejection_reason}) - "
-            "science/stack fixtures are incompatible"
+    if adapter_mode and not step0_alerts:
+        # No valid alerts: nothing to extract; the clean/empty path below
+        # documents the outcome (zod skipped, exit 0).
+        detections = []
+    else:
+        if adapter_mode:
+            # Phase 1: one detection per candidate (deferred-8) - the first
+            # alert's paired science+reference cutouts feed diffextract.
+            science_exposure = step0_alerts[0].science
+            stack = [step0_alerts[0].reference]
+        else:
+            science_exposure = fixture_images.load_exposure(science_path)
+            stack = fixture_images.load_reference_stack(stack_path)
+        extraction = run_diffextract(
+            science_exposure,
+            dxcfg,
+            stack=stack,
+            avsc_path=cfg.avsc_schema,  # diffextract's OWN Avro validation (R2.1)
         )
-    detections = list(extraction.detections)
+        if extraction.region_rejected:
+            raise IntegrationError(
+                f"diffextract rejected the region ({extraction.rejection_reason}) - "
+                "science/stack fixtures are incompatible"
+            )
+        detections = list(extraction.detections)
 
     config_hashes = {"diffextract": dxcfg.config_hash}
 
@@ -215,6 +336,8 @@ def run_pipeline(
             "empty candidate list (documented clean-path outcome, task R5); "
             "zod validation skipped because there is no record to validate"
         )
+        if step0_note:
+            note = f"{note} [{step0_note}]"
         bundle: dict[str, Any] = {
             "scenario": cfg.scenario,
             "run_clock": run_clock_iso,

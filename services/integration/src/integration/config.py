@@ -12,6 +12,7 @@ defaults).
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -24,6 +25,12 @@ SCHEMA_VERSION = "astra.integration.config.v1"
 #: The only deterministic scenario the harness implements (task R2 step
 #: 5: pick one, document it, assert the expected triage outcome).
 VALID_SCENARIOS = ("no_match_everywhere",)
+
+#: Phase 2 FITS bridge (Option A): where the chain starts. The default
+#: keeps the pinned baseline (diffextract's own FITS fixtures); "adapter"
+#: runs the replay adapter as step 0 and feeds diffextract from its
+#: deterministic FITS cutouts (PHASE2_FITS_BRIDGE_SCOPE.md).
+VALID_CHAIN_ENTRIES = ("diffextract_fixture", "adapter")
 
 
 class IntegrationConfigError(ValueError):
@@ -62,6 +69,15 @@ class IntegrationConfig:
     node_tsx: Path
     validate_script: Path
     raw: dict[str, Any]
+    # Phase 2 FITS bridge (Option A): chain-entry selection + adapter
+    # wiring. Defaults keep the pinned baseline behavior; load_config
+    # populates the adapter paths (defaults point at the sibling adapter
+    # package). They are required (non-None) when chain_entry == "adapter"
+    # (validated at load time).
+    chain_entry: str = "diffextract_fixture"
+    adapter_config: Path | None = None
+    adapter_replay_dir: Path | None = None
+    adapter_venv_python: Path | None = None
 
     @property
     def config_hash(self) -> str:
@@ -174,6 +190,47 @@ def load_config(path: str | Path) -> IntegrationConfig:
     node_tsx = rp("node", "tsx")
     validate_script = rp("node", "validate_script")
 
+    # Phase 2 FITS bridge (Option A): chain entry + adapter wiring. The
+    # adapter section is OPTIONAL (defaults point at the sibling adapter
+    # package); chain_entry defaults to the pinned baseline.
+    chain_entry = raw.get("chain_entry", "diffextract_fixture")
+    if chain_entry not in VALID_CHAIN_ENTRIES:
+        errors.append(f"chain_entry: must be one of {VALID_CHAIN_ENTRIES}, got {chain_entry!r}")
+        chain_entry = None
+    adapter_section = raw.get("adapter")
+    if adapter_section is None:
+        adapter_section = {}
+    if not isinstance(adapter_section, dict):
+        errors.append("adapter: must be a mapping when present")
+        adapter_section = {}
+
+    def rp_adapter(key: str) -> Path | None:
+        value = adapter_section.get(key)
+        if value is None:
+            return None
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"adapter.{key}: must be a non-empty path string when present")
+            return None
+        p = Path(value.strip())
+        return p if p.is_absolute() else (base_dir / p).resolve()
+
+    adapter_root = base_dir.parent / "ingest" / "rapid_replay_adapter"
+    venv_default = (
+        adapter_root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    )
+    adapter_config = rp_adapter("config") or (adapter_root / "config.example.yaml")
+    adapter_replay_dir = rp_adapter("replay_dir") or (adapter_root / "tests" / "fixtures")
+    adapter_venv_python = rp_adapter("venv_python") or venv_default
+
+    if chain_entry == "adapter":
+        for name, p in (
+            ("adapter.config", adapter_config),
+            ("adapter.replay_dir", adapter_replay_dir),
+            ("adapter.venv_python", adapter_venv_python),
+        ):
+            if p is None or not Path(p).exists():
+                errors.append(f"{name}: must exist when chain_entry is 'adapter' (got {p})")
+
     if errors:
         raise IntegrationConfigError(
             "invalid integration configuration:\n- " + "\n- ".join(dict.fromkeys(errors))
@@ -215,4 +272,8 @@ def load_config(path: str | Path) -> IntegrationConfig:
         node_tsx=_need(node_tsx, "node.tsx"),
         validate_script=_need(validate_script, "node.validate_script"),
         raw=raw,
+        chain_entry=str(chain_entry),
+        adapter_config=adapter_config,
+        adapter_replay_dir=adapter_replay_dir,
+        adapter_venv_python=adapter_venv_python,
     )

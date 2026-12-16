@@ -12,3 +12,9 @@ checkpoint_path: .local/checkpoint.json
 code_commit: phase1-scaffold-pending
 container_digest: phase1-scaffold-pending
 required_product_kinds: [SCIENCE, REFERENCE, DIFFERENCE]
+# Phase 2 FITS bridge (Option A): deterministic science+reference cutouts per
+# normalized alert (resolved defaults Q1-Q4 in PHASE2_FITS_BRIDGE_SCOPE.md).
+# cutout_dir defaults to <output_dir>/cutouts when omitted.
+cutout_dir: .local/cutouts
+cutout_shape_pix: 128
+emit_cutouts: true

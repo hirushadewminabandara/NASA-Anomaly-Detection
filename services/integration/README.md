@@ -169,6 +169,24 @@ array, and exits 0 (all valid) / 1 (invalid; zod issues printed) / 2
   `config.example.yaml` and never copied here (the next push stays
   text-only).
 
+## Adapter entry (Phase 2 FITS bridge, Option A)
+
+`chain_entry` selects where the chain starts (the default
+`diffextract_fixture` keeps the pinned baseline):
+
+- `diffextract_fixture`: diffextract's own FITS fixtures (the baseline;
+  unchanged behavior).
+- `adapter`: step 0 runs the `rapid_replay_adapter` CLI as a subprocess with
+  a wiring-override config under `out/adapter_step0/`, bridges its
+  `cutout_manifest.json` to ExposureInputs via diffextract's OWN loader
+  (sha256-verified; `bridges/adapter_to_diffextract.py`), and feeds the
+  first alert's paired science+reference cutouts to diffextract. The adapter
+  emits deterministic 128x128 float32 cutouts (`HDRVER=astra-cutout-v1`);
+  no DIFFERENCE product (diffextract computes the difference, parent §3.4).
+  Design and resolved defaults: `PHASE2_FITS_BRIDGE_SCOPE.md` (repo root).
+  The empty path (no valid alerts) completes with the documented clean
+  outcome (zod skipped, exit 0).
+
 ## Design notes (task R7)
 
 The sibling contracts are frozen dataclasses with strict E2-style

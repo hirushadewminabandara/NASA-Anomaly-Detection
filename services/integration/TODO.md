@@ -206,3 +206,29 @@ contract.
 - **gap-13**: RESOLVED in parent §4.5 revision note 4 (optional-and-omitted,
   never null; zod already aligned; the bridge's omission behavior is now
   normative).
+
+## Phase 2 FITS bridge notes (2026-12-16)
+
+**deferred-13**: the adapter's cutout products are referenced in a
+companion manifest JSON (`cutout_manifest.json`), NOT inside the normalized
+alert envelope. The pinned parent Avro contract
+(`astra.alert.normalized.v1`) is unchanged by the bridge; if the parent
+later wants product references inside the envelope, the Avro contract needs
+a version bump + migration (the adapter's `expected_schema_sha256` pin
+follows the contract). The companion-manifest choice keeps Phase 1
+text-push-safe and schema-stable.
+
+**deferred-14**: cutout headers carry the packet's observation values
+verbatim (`SURVEY=ROMAN_SIMULATED` from the synthetic packet); the candidate
+record's `detection_summary.survey` comes from diffextract's engine config
+(`ROMAN-SIM`), so there is NO record-level vocabulary divergence - the
+header value is provenance only. Noted for the survey-vocabulary revision
+(parent §4.5 revision note 5) when real packets arrive.
+
+**Bridge implementation note**: step 0 (`chain_entry: adapter`) runs the
+adapter as a subprocess with a wiring-override config under
+`out/adapter_step0/`, bridges its manifest to ExposureInputs via diffextract's
+OWN loader (sha256-verified; `bridges/adapter_to_diffextract.py`), and feeds
+the FIRST alert's paired cutouts to diffextract (multi-alert batching stays
+deferred-8). Baseline (`diffextract_fixture`) behavior is unchanged; 61
+integration tests green (56 existing + 5 new).
