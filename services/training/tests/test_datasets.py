@@ -61,3 +61,21 @@ def test_to_torch_requires_torch_or_converts():
     t_imgs, t_labels = datasets.to_torch(imgs, labels, "cpu")
     assert isinstance(t_imgs, torch.Tensor) and t_imgs.shape == (48, 1, 16, 16)
     assert t_labels.dtype == torch.long
+
+
+
+def test_to_torch_bugfix_labels_dtype():
+    """Regression (Prompt E Phase 2): to_torch called numpy.long() and raised
+    AttributeError. Latent until the first real training run (every torch path
+    was test-skipped without the train extra). Skips without torch, exactly
+    like the other train-extra tests."""
+    import pytest
+    torch = pytest.importorskip(
+        "torch", reason="torch is an optional train extra (uv sync --extra train)")
+    import numpy as np
+    from training.datasets import to_torch
+    images = np.zeros((4, 1, 8, 8), dtype=np.float32)
+    labels = np.array([0, 1, 0, 1], dtype=np.int8)
+    imgs, lbls = to_torch(images, labels, "cpu")
+    assert imgs.dtype == torch.float32 and tuple(imgs.shape) == (4, 1, 8, 8)
+    assert lbls.dtype == torch.long and lbls.tolist() == [0, 1, 0, 1]

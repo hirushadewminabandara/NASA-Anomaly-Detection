@@ -140,10 +140,19 @@ class RealDatasetInterface:
 
 
 def to_torch(images: np.ndarray, labels: np.ndarray, device: str = "cpu"):
-    """Convert numpy arrays to torch tensors on ``device``. Requires torch."""
+    """Convert numpy arrays to torch tensors on ``device``. Requires torch.
+
+    Bug fix (Prompt E Phase 2): the previous ``labels.long()`` called the torch
+    Tensor method on a NUMPY array (AttributeError: 'numpy.ndarray' object has
+    no attribute 'long'). numpy has no ``.long()``; use torch.as_tensor with an
+    explicit dtype. The bug was latent because every torch path was test-skipped
+    without the train extra; it surfaced on the first real training run (the
+    real/bogus CNN). Regression test: test_datasets.py::test_to_torch_bugfix.
+    """
     import torch  # local import: torch is an optional extra
 
-    return torch.from_numpy(images).to(device), torch.from_numpy(labels.long()).to(device)
+    return (torch.as_tensor(images, dtype=torch.float32).to(device),
+            torch.as_tensor(labels, dtype=torch.long).to(device))
 
 
 # ============================================================================

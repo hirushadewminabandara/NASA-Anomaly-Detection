@@ -151,17 +151,44 @@ def train_autoencoder(cfg: dict[str, Any], device: str = "auto",
 
 
 def run_training(config: dict[str, Any], out_dir: str | Path = "out") -> dict[str, Any]:
-    """Dispatch on config; train each requested model; return combined metrics."""
+    """Train the requested models; write a combined metrics JSON.
+
+    Model-config shape (bug fix, Prompt E Phase 2): the trainers
+    (``train_real_bogus`` / ``train_autoencoder``) consume a FLAT model-
+    hyperparameter dict via ``cfg["model"]``, but ``config.example.yaml`` nests
+    them per model (``model.real_bogus`` / ``model.anomaly_autoencoder``). The
+    old dispatch keyed on the nested names yet still handed the whole nested
+    dict to the flat trainer, so with a nested config nothing trained correctly
+    and with a flat config (what ``test_run_training_writes_metrics`` uses) the
+    dispatch never fired at all. Latent until torch was installed (the loop
+    tests were skip-gated). Fix: normalize to the flat shape each trainer
+    expects; a nested config trains the models it names, a flat hyperparameter
+    dict trains both.
+    """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     device = config.get("device", "auto")
     results: dict[str, Any] = {"device_requested": device}
-    if "real_bogus" in config.get("model", {}):
+    model_cfg = config.get("model", {}) or {}
+    nested = any(k in model_cfg for k in
+                 ("real_bogus", "anomaly_autoencoder", "vetting_mlp"))
+
+    def _flat_model(key: str) -> dict:
+        sub = model_cfg.get(key)
+        return sub if isinstance(sub, dict) else model_cfg
+
+    rb_wanted = ("real_bogus" in model_cfg) if nested else True
+    ae_wanted = ("anomaly_autoencoder" in model_cfg) if nested else True
+    if rb_wanted:
         ckpt = out / "checkpoints" / "real_bogus.pt"
-        results["real_bogus"] = train_real_bogus(config, device=device, checkpoint_path=ckpt)
-    if "anomaly_autoencoder" in config.get("model", {}):
+        results["real_bogus"] = train_real_bogus(
+            {**config, "model": _flat_model("real_bogus")},
+            device=device, checkpoint_path=ckpt)
+    if ae_wanted:
         ckpt = out / "checkpoints" / "anomaly_autoencoder.pt"
-        results["anomaly_autoencoder"] = train_autoencoder(config, device=device, checkpoint_path=ckpt)
+        results["anomaly_autoencoder"] = train_autoencoder(
+            {**config, "model": _flat_model("anomaly_autoencoder")},
+            device=device, checkpoint_path=ckpt)
     metrics_path = out / "metrics.json"
     metrics_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
     results["metrics_path"] = str(metrics_path)

@@ -197,6 +197,7 @@ Each item: what it needs, who can do it, what must happen first.
    gap-8, still deferred). All fixture-backed today. Needs: labeled
    training corpora + GPU compute; the scaffold's score-combination rule is
    a documented identity until then.
+   **→ Initial training on public datasets complete (2026-12-17; acquisition+loaders commit 98a866a4, training report ML_TRAINING_REPORT.md added in this commit): exoplanet vetting MLP trained on REAL Kepler KOI (val AUC 0.811 on 1,143 held-out rows); real/bogus CNN + anomaly autoencoder ran on the synthetic generators as bounded pipeline demos (ZTF SNAD / PLAsTiCC corpora not acquired); transient classifier NOT trained (no corpus). CPU-only (torch 2.15.0+cpu; the RTX 5050 sm_120 needs a cu128 build). Production training, calibration sign-off, and blind validation still pending. Two latent scaffold torch bugs fixed at the root (to_torch, run_training) with regression tests; suite 51 passed.**
 3. **First-live-run validation.** Gaia DR4 / SIMBAD / 2MASS / AllWISE / NED
    / MPC real-endpoint validation: ADQL column names, async TAP field
    contract, snapshot headers, the MPC get-orb JSON contract, BINARY2
