@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { loginViaMockIdp } from "./helpers/auth";
 
 /**
  * Phase 2 Option C E2E smoke test:
@@ -17,12 +18,9 @@ import { expect, test } from "@playwright/test";
 test("OIDC login -> list -> detail -> confirm -> state change", async ({
   page,
 }) => {
-  // Start the OIDC login. The BFF (oidc mode) 302s to the mock IdP
-  // /authorize (auto-approve), which 302s back to the BFF /callback (sets
-  // the HttpOnly session cookie), which 302s to the frontend /candidates.
-  // Playwright follows the whole chain.
-  await page.goto("http://localhost:4000/api/v1/auth/login");
-  await page.waitForURL("**/candidates", { timeout: 30_000 });
+  // Start the OIDC login via the shared mock-IdP helper (302 chain:
+  // BFF -> IdP auto-approve -> callback -> session cookie -> /candidates).
+  await loginViaMockIdp(page);
 
   // Five candidate rows (the session is active).
   const rows = page.locator('[data-testid^="candidate-row-"]');

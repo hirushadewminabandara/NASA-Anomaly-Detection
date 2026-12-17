@@ -232,6 +232,27 @@ The audit trail records the session actor (`review.last_action.actor`).
   stop stale listeners (PowerShell):
   `Get-NetTCPConnection -State Listen -LocalPort 4000,3000,4100 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`
 
+## Accessibility (Phase 2 Tract 3 — WCAG 2.1 AA)
+
+The web app is audited against WCAG 2.1 AA with axe-core at two levels
+(parent §11.d). Target tags: `wcag2a`, `wcag2aa`, `wcag21aa`; no rules are
+disabled.
+
+- **Component audits** (jest-axe + Vitest/jsdom): every component is rendered
+  with representative props and asserted violation-free —
+  `frontend/tests/axe-components.test.tsx` (runs under `npm run test`).
+- **Page audits** (@axe-core/playwright + Playwright/Chromium): the live
+  /candidates list, detail, and signed-out states are scanned after the shared
+  mock-IdP login — `e2e/a11y.spec.ts` (`npx playwright test a11y.spec.ts`, or
+  `npm run test:e2e -w e2e`).
+
+Automated axe covers only ~30–40% of WCAG success criteria (Deque guidance);
+screen-reader, keyboard-only, cognitive/plain-language, 200% zoom reflow and
+motion/timing checks remain **human-only** and are not claimed as pass. jsdom
+cannot compute color-contrast, so contrast is verified at page level only.
+Full before/after numbers, the fixes applied, and the honest coverage boundary:
+`PHASE2_WCAG_AUDIT.md` (repo root).
+
 ## Notes
 
 - The BFF keeps all state in memory: restarting it resets review mutations

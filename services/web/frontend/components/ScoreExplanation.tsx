@@ -43,11 +43,15 @@ function ScoreRow({
           {value.toFixed(3)}
         </Typography>
       </Box>
+      {/* Redundant visual - the adjacent label + numeric value carry the
+          meaning as text (never color-only), so the bar is hidden from AT
+          (clears axe aria-progressbar-name; Tract 3). */}
       <LinearProgress
         variant="determinate"
         value={Math.round(value * 100)}
         color={color}
         sx={{ height: 6, borderRadius: 3 }}
+        aria-hidden="true"
       />
     </Box>
   );
@@ -116,10 +120,13 @@ export default function ScoreExplanation({
           <Typography variant="caption" sx={{ width: 170 }}>
             {label}
           </Typography>
+          {/* Redundant visual - label + value carry the meaning as text;
+              bar hidden from AT (axe aria-progressbar-name; Tract 3). */}
           <LinearProgress
             variant="determinate"
             value={Math.round(priorityInputs[key] * 100)}
             sx={{ height: 5, borderRadius: 3, flex: 1 }}
+            aria-hidden="true"
           />
           <Typography variant="caption" fontFamily="monospace" sx={{ width: 40 }}>
             {priorityInputs[key].toFixed(2)}

@@ -83,10 +83,19 @@ workarounds**.
 22. **Full caching policy** (11.4: private/no-store matrix, CDN edge caching,
     stale-while-revalidate). The BFF sets `cache-control: no-store` on every
     response; the rest is deferred.
-23. **Accessibility audit beyond the scaffold.** Phase 1 spec 6 requires
-    axe-clean + WCAG AA + screen-reader passes in production validation. The
-    scaffold uses semantic tables, labeled controls, text status labels (never
-    color-only), and MUI default focus states.
+23. **~~Accessibility audit beyond the scaffold~~** RESOLVED in Tract 3
+    (automated scope). Phase 1 spec 6 required axe-clean + WCAG AA; an
+    axe-core WCAG 2.1 AA audit now runs in the web suite — jest-axe component
+    audits (9 components) + @axe-core/playwright page audits (list / detail /
+    signed-out), tags wcag2a/wcag2aa/wcag21aa, zero violations after fixing 7
+    unnamed progressbars (aria-hidden where redundant with adjacent text,
+    aria-label where the spinner is sole content) and lightening the primary
+    token #6366f1 to #818cf8 for AA 4.5:1 contrast. See PHASE2_WCAG_AUDIT.md.
+    STILL HUMAN-ONLY (deferred, never automated): screen-reader user test
+    (NVDA/VoiceOver/JAWS), keyboard-only review flow, cognitive / plain-language
+    checks, 200% zoom reflow, motion / timing — PHASE2_WCAG_AUDIT.md §5 + §9
+    sign-off block. The scaffold's semantic tables, labeled controls, and
+    text status labels (never color-only) are retained.
 24. **`lint` is `tsc --noEmit`** (strict typecheck). ESLint + typescript-eslint
     + react-hooks/a11y plugins are deferred; the task requires the script to
     exist and pass, and typecheck is the static gate that does.

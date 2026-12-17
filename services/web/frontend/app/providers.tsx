@@ -16,7 +16,10 @@ const theme = createTheme({
   palette: {
     mode: "dark",
     background: { default: "#0b1220", paper: "#111a2e" },
-    primary: { main: "#6366f1" }, // indigo: loading / primary actions
+    // indigo: loading / primary actions. Lightened #6366f1 -> #818cf8
+    // (indigo-400) so primary-colored text/borders clear WCAG AA 4.5:1 on
+    // the dark paper background (Tract 3; same hue family, semantics intact).
+    primary: { main: "#818cf8" },
     success: { main: "#10b981" }, // emerald: committed actions
     info: { main: "#f59e0b" }, // amber: stale-evidence notices
     error: { main: "#f43f5e" }, // rose: API errors, 409s

@@ -56,7 +56,8 @@ export default function CandidateDetail({
         alignItems="center"
         gap={1}
       >
-        <CircularProgress size={18} />
+        {/* Redundant with the adjacent text; hidden from AT (Tract 3). */}
+        <CircularProgress size={18} aria-hidden="true" />
         <Typography variant="body2">Loading candidate...</Typography>
       </Box>
     );

@@ -57,9 +57,11 @@ export default function CandidateList() {
   if (query.isPending) {
     return (
       <Box data-testid="candidate-list-loading">
-        <LinearProgress data-testid="list-loading-bar" />
+        {/* Loading indicators are redundant with the adjacent text, so they
+            are hidden from AT (axe aria-progressbar-name; Tract 3). */}
+        <LinearProgress data-testid="list-loading-bar" aria-hidden="true" />
         <Box display="flex" alignItems="center" gap={1} mt={2}>
-          <CircularProgress size={18} />
+          <CircularProgress size={18} aria-hidden="true" />
           <Typography variant="body2">Loading candidates...</Typography>
         </Box>
       </Box>

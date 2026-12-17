@@ -22,7 +22,9 @@ export default function AuthBar() {
   if (sessionQuery.isPending) {
     return (
       <Box display="flex" alignItems="center" data-testid="auth-loading">
-        <CircularProgress size={16} />
+        {/* Sole content of the loading state, so it carries an accessible
+            name rather than being hidden (axe aria-progressbar-name; Tract 3). */}
+        <CircularProgress size={16} aria-label="Loading session" />
       </Box>
     );
   }

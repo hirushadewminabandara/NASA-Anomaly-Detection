@@ -183,7 +183,9 @@ export default function ReviewActionBar({
           onClick={() => mutation.mutate("CONFIRM_UNIDENTIFIED")}
           startIcon={
             mutation.isPending ? (
-              <CircularProgress size={16} color="inherit" />
+              // Decorative startIcon: the button text is the accessible name
+              // (axe aria-progressbar-name; Tract 3).
+              <CircularProgress size={16} color="inherit" aria-hidden="true" />
             ) : undefined
           }
         >
