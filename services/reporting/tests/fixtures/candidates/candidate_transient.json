@@ -1,0 +1,125 @@
+{
+  "schema_version": "astra.candidate.v1",
+  "candidate_id": "019b20b2-7356-7f4c-9bd3-35c1d10c812f",
+  "object_id": "019b20b2-70c4-7ac2-a91c-b8981d7f194e",
+  "assertion_version": 3,
+  "internal_designation": "ASTRA-2026-000001",
+  "status": "PENDING_REVIEW",
+  "position": {
+    "ra_icrs_deg": 150.113245,
+    "dec_icrs_deg": 2.214831,
+    "covariance_arcsec2": [0.0025, 0.0002, 0.0021],
+    "epoch_mjd_tdb": 61021.375,
+    "healpix_nside64": 913457812
+  },
+  "detection_summary": {
+    "survey": "ROMAN-SIM",
+    "filters": ["F158", "F184"],
+    "independent_exposures": 2,
+    "snr_by_exposure": [7.8, 6.9],
+    "combined_snr": 10.42,
+    "negative_residual": false,
+    "quality_flags": []
+  },
+  "crossmatch": {
+    "maximum_identity_tier": "NO_MATCH",
+    "known_object_probability": 0.031,
+    "coverage_utility": 0.93,
+    "required_queries_terminal": true,
+    "solar_system_screen": "SCREENED_CLEAR",
+    "catalog_results": [
+      {
+        "catalog": "Gaia",
+        "release": "DR4",
+        "status": "NO_MATCH_WITHIN_COVERAGE",
+        "search_radius_arcsec": 1.5,
+        "query_manifest_uri": "s3://astra-evidence/xmatch/019b20b2/gaia-dr4.json",
+        "response_sha256": "4b4e34e69ce23f7e433cbf9a22eb6c5f57a3ddc6d13ab8e03a94a94c299d71f7"
+      },
+      {
+        "catalog": "NED",
+        "release": "2026-12-13-snapshot",
+        "status": "MATCHED",
+        "hypothesis": "HOST_OR_RELATED_OBJECT",
+        "identity_tier": "NO_MATCH",
+        "posterior": 0.018
+      }
+    ]
+  },
+  "scores": {
+    "real_probability": 0.982,
+    "anomaly_score": 0.91,
+    "ood_score": 0.87,
+    "priority": 0.88,
+    "score_semantics_version": "triage-policy-2026.12.1"
+  },
+  "provisional_classification": {
+    "label": "UNKNOWN",
+    "conformal_set": ["SN_LIKE", "TDE_LIKE", "UNKNOWN"],
+    "confidence": 0.61,
+    "abstained": true,
+    "model_uri": "models:/provisional-classifier/17"
+  },
+  "evidence": {
+    "evidence_hash": "a7b98a8590a6f80f38a20f7c5321f4237c4d2a472d0a05ec98b87b826e95e183",
+    "evidence_complete": true,
+    "cutout_manifest_uri": "s3://astra-evidence/candidates/019b20b2/cutouts.json",
+    "feature_uri": "s3://astra-features/candidates/019b20b2/v3.parquet",
+    "replay_manifest_uri": "s3://astra-replay/candidates/019b20b2/v3.json"
+  },
+  "evidence_state": "COMPLETE",
+  "evidence_retry_count": 0,
+  "evidence_last_attempt_at": "2026-12-14T04:33:09.811Z",
+  "evidence_stale_reason": null,
+  "provenance": {
+    "run_id": "019b20b3-0f4e-7a42-a6f1-8468c002c730",
+    "code_commit": "97f8bbe2fa1977bcf731af1aad792d6b648b336a",
+    "container_digest": "sha256:4e7060f4bda2d8b2e50a8ee4e89364323af234c984f2c1ce272a28c2ab31d3",
+    "model_versions": {
+      "real_bogus": "rb-convnext-12",
+      "anomaly": "anomaly-stack-8",
+      "ood": "ood-mse-5",
+      "classifier": "lc-transformer-17"
+    },
+    "policy_version": "triage-policy-2026.12.1"
+  },
+  "review": {
+    "entity_version": 3,
+    "lease_expires_at": null,
+    "last_action": null,
+    "audit_cursor": "audit:0000000000048129"
+  },
+  "extension": {
+    "queue_tier": "P2",
+    "priority_inputs": {
+      "class_utility": 0.5,
+      "rarity": 0.5,
+      "urgency": 0.5,
+      "feasibility": 0.5,
+      "evidence_quality": 0.5
+    },
+    "config_hash": "3f7c9e2a1b4d6f8a9c0e2b4d6f8a9c0e2b4d6f8a9c0e2b4d6f8a9c0e2b4d6f80",
+    "feature_hash": "27b3e4ec5c480547ace42eec57e731b205eac3bd49efb9da2e755fa2366195c1",
+    "model_versions": {
+      "real_bogus": "rb-convnext-12",
+      "anomaly": "anomaly-stack-8",
+      "ood": "ood-mse-5"
+    },
+    "module_config_hashes": {
+      "diffextract": "6fd6184f3685f4aa0e1b2c3d4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+      "anomaly": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "crossmatch": "b2c3d4e5f6a70819203b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091",
+      "triage": "c3d4e5f6a7b809203a4b5c6a7b809203a4b5c6a7b809203a4b5c6a7b809203a",
+      "integration": "d4e5f6a7b8c90a314b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f901234"
+    },
+    "anomaly_conformal_set": ["REAL"],
+    "known_but_anomalous": false,
+    "crowded_field_ambiguity": null,
+    "priority_input_source": "config",
+    "exploration_flag": false,
+    "crossmatch_algorithm_version": "crossmatch-engine-0.1.0",
+    "triage_transition_reason": "INELIGIBLE_COMPLETE_EVIDENCE"
+  },
+  "created_at": "2026-12-14T04:31:22.183Z",
+  "updated_at": "2026-12-14T04:33:09.811Z"
+}

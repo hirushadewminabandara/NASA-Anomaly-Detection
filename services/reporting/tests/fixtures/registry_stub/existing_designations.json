@@ -1,0 +1,25 @@
+{
+  "existing_designations": [
+    {
+      "designation": "ASTRA-2026-000001",
+      "source": "astra-internal",
+      "posterior": null,
+      "note": "§4.5/§4.6 example designation (fixture candidate)"
+    },
+    {
+      "designation": "ASTRA-2026-000002",
+      "source": "TNS",
+      "posterior": 0.97
+    },
+    {
+      "designation": "ASTRA-2026-000004",
+      "source": "NED",
+      "posterior": 0.42
+    },
+    {
+      "designation": "ASTRA-2025-000007",
+      "source": "SIMBAD",
+      "posterior": 0.88
+    }
+  ]
+}

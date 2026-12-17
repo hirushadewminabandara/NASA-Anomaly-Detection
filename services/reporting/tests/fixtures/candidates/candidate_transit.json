@@ -1,0 +1,57 @@
+{
+  "schema_version": "astra.transit-candidate.v1",
+  "candidate_id": "4bd58fd5-ae5f-538b-b66e-574138934326",
+  "assertion_version": 1,
+  "target": {
+    "target_id": "TIC 000000001",
+    "tic_id": "000000001",
+    "ra_icrs_deg": 84.29121,
+    "dec_icrs_deg": -71.3132,
+    "position_uncertainty_arcsec": 0.04,
+    "mission": "TESS",
+    "sectors": [
+      1
+    ],
+    "author": "SPOC",
+    "cadence_seconds": 119.99999284744263
+  },
+  "search": {
+    "period_days": 3.143745191587457,
+    "period_error_days": 0.0006936174750385064,
+    "epoch_bjd_tdb": 2459000.1467671134,
+    "epoch_error_days": 0.0006936174750385064,
+    "depth_ppm": 951.3719605874771,
+    "depth_error_ppm": 57.78520948116921,
+    "duration_hours": 3.001481481481482,
+    "duration_error_hours": 0.15007407407407408,
+    "bls_depth_snr": 16.463935479848107,
+    "bls_sde": 18.18897278583685,
+    "tls_sde": 16.517908533177387,
+    "transit_count": 5,
+    "periodogram_uri": "s3://astra-exoplanet/candidates/4bd58fd5/bls-tls.parquet",
+    "folded_lightcurve_uri": "s3://astra-exoplanet/candidates/4bd58fd5/folded.parquet"
+  },
+  "vetting": {
+    "disposition": "PLANET_CANDIDATE",
+    "planet_candidate_probability": 0.85,
+    "odd_even_depth_difference_ppm": 228.862,
+    "odd_even_significance": 1.982,
+    "secondary_eclipse_significance": -0.4696,
+    "centroid_shift_significance": 0.1001,
+    "centroid_method": "moments_in_out_and_difference_image",
+    "centroid_manifest_uri": "s3://astra-exoplanet/candidates/4bd58fd5/centroids.json",
+    "contamination_ratio": null,
+    "hard_gates_passed": true,
+    "model_version": "transit-vetter-6"
+  },
+  "registry": {
+    "confirmed_planet_match_posterior": 0.0,
+    "tess_eb_match_posterior": 0.0,
+    "toi_koi_match": null,
+    "exoplanet_archive_query_manifest": "s3://astra-evidence/registries/4bd58fd5/nexsci.json",
+    "tess_eb_query_manifest": "s3://astra-evidence/registries/4bd58fd5/tess-eb.json"
+  },
+  "evidence_hash": "eaa08ed1d04424db77aad1a556660918da8373dd977a10a5118cde51c0adeb4a",
+  "replay_manifest_uri": "s3://astra-replay/transits/4bd58fd5/v1.json",
+  "status": "PENDING_REVIEW"
+}

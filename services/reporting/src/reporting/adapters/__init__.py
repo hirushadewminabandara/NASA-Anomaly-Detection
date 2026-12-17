@@ -1,0 +1,1 @@
+"""Fixture adapters (offline; no network - R11)."""

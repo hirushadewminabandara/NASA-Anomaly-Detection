@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "astra-reporting"
+version = "0.1.0"
+description = "ASTRA Phase 2 discovery-report, export, and naming scaffold: 4.6 report schema, canonical JSON + package_sha256 (Appendix B.3), JSON/VOEvent 2.0/minimal-PDF exports, 9.2 naming tool, 2.9 report state machine, two-step sign-off (parent 4.6 / 9)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "PyYAML>=6.0,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0,<9",
+]
+
+[project.scripts]
+reporting = "reporting.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"

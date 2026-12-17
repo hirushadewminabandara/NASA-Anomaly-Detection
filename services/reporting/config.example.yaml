@@ -1,0 +1,44 @@
+# ASTRA reporting — example configuration (R14: every path/value lives here;
+# nothing is hardcoded in modules). Parent-fixed §4.6 schema strings and the
+# Appendix B.3 canonical-JSON rules are NOT configurable (they are spec, not
+# policy). The VOEvent authority below is a configured FIXTURE placeholder —
+# production requires a registered IVOA authority (TODO.md).
+
+schema_version: astra.reporting.config.v1
+
+paths:
+  fixtures_dir: tests/fixtures
+  registry_stub: tests/fixtures/registry_stub/existing_designations.json
+  out_dir: out
+
+report:
+  # §4.6 defines exactly one report_type value; the only §4.6 example value.
+  report_type: DISCOVERY_CANDIDATE
+  # §4.6 discovery_or_rediscovery vocabulary (UNRESOLVED until the registry
+  # check; REDISCOVERY for TOI/KOI matches per Tract 5 D8 / parent 9.2).
+  discovery_or_rediscovery_pending: UNRESOLVED_PENDING_REGISTRY_CHECK
+  discovery_or_rediscovery_rediscovery: REDISCOVERY
+  # Report-level metadata defaults (the §4.5/§4.8 records do not carry these;
+  # §4.6 example values used as fixture defaults).
+  defaults:
+    observatory: Roman simulated validation product
+    instrument: WFI
+    observer_program: ASTRA science validation
+
+voevent:
+  # §9.4: ivorn uses a registered/configured IVOA authority; role=test until
+  # production approval. FIXTURE PLACEHOLDER - registration deferred (TODO).
+  authority: ivo://astra.example.fixture
+  role: TEST
+
+naming:
+  # §9.2: ASTRA-YYYY-NNNNNN; the width is a minimum, not a cap.
+  default_year: 2026
+  min_sequence_width: 6
+
+pdf:
+  # Minimal single-page PDF (D5); production target is 9.4 Playwright rendering.
+  page_width_pt: 612
+  page_height_pt: 792
+  font_size_pt: 10
+  margin_pt: 54

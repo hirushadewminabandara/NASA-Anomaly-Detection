@@ -1,0 +1,64 @@
+assertion_version: 3
+candidate_id: 019b20b2-7356-7f4c-9bd3-35c1d10c812f
+catalog_crossmatches:
+- catalog: Gaia
+  identity_result: NO_MATCH_WITHIN_COVERAGE
+  query_manifest_uri: s3://astra-evidence/xmatch/019b20b2/gaia-dr4.json
+  release: DR4
+- catalog: NED
+  hypothesis: HOST_OR_RELATED_OBJECT
+  identity_result: NO_MATCH
+  release: 2026-12-13-snapshot
+discovery:
+  discovery_or_rediscovery: UNRESOLVED_PENDING_REGISTRY_CHECK
+  first_detection_mjd_tdb: 61021.375
+  instrument: WFI
+  observatory: Roman simulated validation product
+  observer_program: ASTRA science validation
+evidence_hash: a7b98a8590a6f80f38a20f7c5321f4237c4d2a472d0a05ec98b87b826e95e183
+exports:
+  json_uri: null
+  pdf_uri: null
+  voevent_uri: null
+identifiers:
+  internal_designation: ASTRA-2026-000001
+  official_designation: null
+  registry_object_id: null
+  report_correlation_id: astra-2026-000001-v3
+machine_analysis:
+  anomaly_score: 0.91
+  model_versions:
+    anomaly: anomaly-stack-8
+    classifier: lc-transformer-17
+    real_bogus: rb-convnext-12
+  provisional_class: UNKNOWN
+  real_probability: 0.982
+package_sha256: null
+photometry: []
+position:
+  dec_deg: 2.214831
+  frame: ICRS
+  ra_deg: 150.113245
+  uncertainty_ellipse_arcsec:
+    major: 0.0508216756166
+    minor: 0.0449127742132
+    position_angle_deg: 22.5
+provenance:
+  audit_root: null
+  replay_manifest_uri: s3://astra-replay/candidates/019b20b2/v3.json
+recommended_followup: []
+registry_submission:
+  acknowledged_at: null
+  receipt_uri: null
+  state: NOT_SUBMITTED
+  submitted_at: null
+report_id: 1e612cb5-7406-58ad-957c-9887cbf1320a
+report_type: DISCOVERY_CANDIDATE
+schema_version: astra.discovery-report.v1
+sign_off:
+  pi_approver: null
+  pi_signed_package_sha256: null
+  reviewer: null
+  reviewer_signed_evidence_hash: null
+spectra: []
+status: DRAFT
