@@ -1,0 +1,55 @@
+# ASTRA training scaffold - example config (copy to config.yaml and edit).
+# Synthetic-only: no labeled corpora exist yet (PHASE2_TRAINING_SCOPE.md D1).
+# Every value here is a scaffold default, not a calibrated production choice.
+
+seed: 20261217            # deterministic seeding (train loop + data gen)
+device: auto              # auto | cpu | cuda | mps  (auto = cuda > mps > cpu)
+
+dataset:
+  kind: synthetic         # synthetic | real (real = documented interface only)
+  n_real: 512             # synthetic "real" images
+  n_bogus: 512            # synthetic "bogus" images (injected artifacts)
+  image_size: 32          # square images (channels inferred: 1 gray / 3 rgb)
+  channels: 1
+  anomaly_features: 64    # dim of the anomaly feature dataset
+  injection_rates:        # bogus-source artifact mixing rates
+    source_halo: 0.5
+    diffraction_spike: 0.3
+    cosmic_ray: 0.4
+    noise_spike: 0.6
+
+model:
+  real_bogus:
+    kind: convnext_style  # small ConvNeXt-style CNN (depthwise-separable blocks)
+    in_channels: 1
+    width: 32
+    depth: 4
+    num_classes: 2
+  anomaly_autoencoder:
+    kind: autoencoder
+    in_dim: 64
+    hidden: 16
+    latent: 4
+  vetting_mlp:
+    kind: mlp
+    in_dim: 16
+    hidden: 16
+    num_classes: 3        # vetting classes (e.g. planet / false positive / variable)
+
+training:
+  epochs: 3
+  batch_size: 32
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  val_split: 0.2
+  checkpoint_dir: out/checkpoints
+  metrics_path: out/metrics.json
+
+calibration:
+  method: temperature     # temperature | conformal
+  temperature_init: 1.0
+  conformal_alpha: 0.1    # miscoverage for conformal sets
+
+export:
+  artifact_dir: out/artifacts
+  manifest_path: out/artifacts/manifest.json
