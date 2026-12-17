@@ -1,0 +1,18 @@
+{
+  "candidate_id": "01887c62-0000-7000-8000-000000000001",
+  "object_id": "01887c62-0000-7000-8000-000000000002",
+  "internal_designation": "ASTRA-2026-000001",
+  "current_version": 1,
+  "current_evidence_hash": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2",
+  "state": "INGESTED",
+  "ra_icrs_deg": 123.456,
+  "dec_icrs_deg": -6.789,
+  "healpix_nside64": 123456789,
+  "known_object_probability": 0.01,
+  "anomaly_score": 0.92,
+  "priority": 0.75,
+  "evidence_complete": true,
+  "supersedes_candidate_id": null,
+  "created_at": "2026-01-01T00:00:00+00:00",
+  "updated_at": "2026-01-01T00:00:00+00:00"
+}

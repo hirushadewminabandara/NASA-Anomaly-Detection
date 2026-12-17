@@ -1,0 +1,24 @@
+# ASTRA persistence layer configuration (Phase 2 Tract 6, parent section 4.7).
+# SQLite scaffold store; the PostgreSQL migration path is deferred
+# (PHASE2_PERSISTENCE_SCOPE.md D1/D9). Relative paths resolve against the
+# directory containing this file. No hardcoded paths (R12).
+
+schema_version: astra.persistence.config.v1
+
+database:
+  # SQLite file path. ":memory:" gives an ephemeral in-process database
+  # (used by the fast tests). A real path gives a file-backed store.
+  path: persistence.sqlite3
+
+migrations:
+  # Directory of numbered SQL migrations, applied in order, idempotently
+  # (tracked in a schema_migrations table).
+  dir: migrations
+
+# SQLite pragmas applied on every connection. foreign_keys MUST be on for the
+# section 4.7 FOREIGN KEY constraints to be enforced. journal_mode /
+# synchronous are performance knobs (WAL + NORMAL suit the scaffold).
+pragmas:
+  foreign_keys: true
+  journal_mode: WAL
+  synchronous: NORMAL
