@@ -190,6 +190,7 @@ Each item: what it needs, who can do it, what must happen first.
    additional provisional constants in their own TODO.md files - the
    calibration owner should collect all of them. Needs: an assigned
    astronomer owner + target date (PHASE1_EXIT_REVIEW.md §8 decision 3).
+   **→ Sign-off package: `CALIBRATION_SIGNOFF_PACKAGE.md` (consolidates the 86-row Phase-1 checklist + the exoplanet/reporting/persistence/live-catalog constants).**
 2. **Real ML model training.** ConvNeXt real/bogus ensemble, isolation
    forest, MAE, RealNVP, calibrated stacking (anomaly); the exoplanet
    vetting classifier; the Phase-1 provisional classifier (integration
@@ -206,6 +207,7 @@ Each item: what it needs, who can do it, what must happen first.
 4. **Blind science validation (parent §8.5).** Real data, no hints,
    astronomer judgment. Needs: real survey access + an astronomer; follows
    calibration sign-off (item 1).
+   **→ Validation plan: `BLIND_VALIDATION_PLAN.md` (parent §8.5 protocol).**
 5. **Live MAST/Lightkurve run.** Real TESS/Kepler/K2 products; the
    exoplanet track is fixture-backed only (MAST adapter is a documented
    boundary). Needs: MAST access + network; the exoplanet suite must stay
@@ -220,11 +222,13 @@ Each item: what it needs, who can do it, what must happen first.
    accounts and review. The reporting scaffold builds the payload and
    reconciliation state but never submits (by design, Tract 7 D11). Needs:
    confirmed candidates + account holders.
+   **→ Runbook: `REGISTRY_SUBMISSION_RUNBOOK.md`.**
 8. **Screen-reader / keyboard-only user test.** The automated WCAG audit is
    not a substitute (PHASE2_WCAG_AUDIT.md §5/§9): NVDA/VoiceOver/JAWS user
    test, keyboard-only review flow, cognitive/plain-language checks, 200%
    zoom reflow, motion/timing. Needs: human auditors + the sign-off block
    in that document.
+   **→ Checklist: `WCAG_MANUAL_AUDIT_CHECKLIST.md` (the manual half of §5/§9).**
 9. **Reference MP4 publication decision.** Stays local-only (4,651,928 B,
    excluded from every push by design). Whether to publish it as a release
    asset is a human call (PHASE1_EXIT_REVIEW.md §8 decision 6).
@@ -233,6 +237,7 @@ Each item: what it needs, who can do it, what must happen first.
     report field gaps, transit-catalog crossmatch vocabulary,
     report_signoffs column mapping, report_version. Needs: a parent-doc
     revision decision.
+   **→ Proposal: `PARENT_SCHEMA_AMENDMENT_PROPOSAL.md` (A1–A6, proposal only).**
 11. **.gitignore gaps.** The 2 uncovered web artifacts
     (services/web/frontend/next-env.d.ts, tsconfig.tsbuildinfo) and
     .ruff_cache/ are not in .gitignore; the root .gitignore was intentionally
@@ -294,6 +299,17 @@ Each item: what it needs, who can do it, what must happen first.
     parsing only; a BINARY2/BINARY response raises QUERY_FAILED with a
     reason (never a silent zero). Most TAP sync queries return TABLEDATA;
     if the first live run sees BINARY2, implement the full IVOA decoder.
+
+### Sign-off packages
+
+The five human sign-off packages (added post-queue) instrument the human-only
+items above. Each consolidates the relevant sources without inventing values:
+
+1. Calibration sign-off (item 1) → `CALIBRATION_SIGNOFF_PACKAGE.md`
+2. WCAG manual audit (item 8) → `WCAG_MANUAL_AUDIT_CHECKLIST.md`
+3. Blind science validation (item 4) → `BLIND_VALIDATION_PLAN.md`
+4. Registry submissions (item 7) → `REGISTRY_SUBMISSION_RUNBOOK.md`
+5. Parent-schema amendments (item 10) → `PARENT_SCHEMA_AMENDMENT_PROPOSAL.md`
 
 ## 7. Known limitations (from all TODO.md files, by theme)
 
