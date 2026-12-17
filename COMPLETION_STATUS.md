@@ -237,12 +237,24 @@ Each item: what it needs, who can do it, what must happen first.
     (services/web/frontend/next-env.d.ts, tsconfig.tsbuildinfo) and
     .ruff_cache/ are not in .gitignore; the root .gitignore was intentionally
     frozen in every tract. A human should decide whether to add them.
-12. **Integration Windows-absolute path deps.**
-    services/integration/pyproject.toml pins
-    file:///E:/AI%20PROJECT/NASA/services/... path deps - non-portable;
-    the integration Dockerfile recreates that literal path inside the image
-    as a documented workaround. A human should decide the pyproject cleanup
-    (published wheels or a monorepo-aware build kit).
+12. **Integration Windows-absolute path deps - RESOLVED (2026-12-17 CI fix
+    commit, post-queue).** The GitHub Actions integration job failed with
+    `error: Distribution not found at: file:///E:/AI%20PROJECT/NASA/services/diffextract`
+    (the absolute Windows file:// deps cannot resolve on Linux runners; all
+    other 9 CI jobs passed). Fixed: services/integration/pyproject.toml now
+    declares the four siblings via `[tool.uv.sources]` relative paths - uv's
+    portable form (relative PEP 508 direct references, both `file://../x`
+    and bare `../x`, fail wheel-metadata resolution with "relative path
+    without a working directory" - verified in a scratch project before
+    touching the real one). Evidence: uv lock resolves 23 packages; uv sync
+    + pytest 61 passed locally in the exact CI shape; the five-package
+    `uv pip install --prefix` Dockerfile shape verified locally. The
+    Dockerfile now installs the five packages together under
+    /build/services with a pinned uv (the /E:/... in-image path workaround
+    is retired). CI actions bumped to Node-24 majors (checkout@v7,
+    setup-node@v7, setup-uv@v10.4.2 - setup-uv has no v10 major tag,
+    git/ref returns 404). Remaining optional future work: published wheels
+    or a monorepo build kit.
 13. **BFF has no /health route.** K8s uses a TCP socket probe on 4000
     instead. A human could add /api/v1/health (the §5.2 dashboard endpoint
     requires auth, so it is not probe-friendly).
@@ -294,9 +306,10 @@ Each item: what it needs, who can do it, what must happen first.
   live run** (crossmatch TODO 15/16/19/29/30).
 - **Reporting schema gaps** (5 items, §6.10) incl. the covariance-ordering
   convention.
-- **Integration pyproject Windows-absolute deps** (§6.12); single-exposure
-  aggregation, one-detection-per-candidate, and fixed run clock are
-  documented scaffold simplifications (integration deferred-5/8/9).
+- **Integration path deps: RESOLVED** - portable `[tool.uv.sources]`
+  relative paths replaced the Windows-absolute file:// deps (§6.12);
+  single-exposure aggregation, one-detection-per-candidate, and fixed run
+  clock remain documented scaffold simplifications (integration deferred-5/8/9).
 - **.gitignore gaps + root README live counter**: the counter is now
   removed from the README (this tract); the .gitignore gaps remain for a
   human (§6.11).

@@ -8,16 +8,28 @@ version = "0.1.0"
 description = "ASTRA Phase 1 integration harness: wires diffextract -> anomaly -> crossmatch -> triage -> web zod-schema validation on real fixtures (mock-free, read-only siblings)"
 requires-python = ">=3.11,<3.14"
 # Sibling services are imported as path dependencies (task R8): each
-# package is installed from its source tree under services/. PEP 508
-# direct references work with both pip and uv; spaces in the path are
-# URL-encoded. The harness never modifies them (task F1).
+# package is installed from its source tree under services/. Declared via
+# [tool.uv.sources] path entries - uv's portable form: resolved relative to
+# this pyproject on any OS, recorded portably in uv.lock. (The previous
+# absolute file:///E:/... PEP 508 direct references broke uv sync on
+# non-Windows CI runners - GitHub Actions 2026-12-17: "Distribution not
+# found at: file:///E:/AI%20PROJECT/NASA/services/diffextract"; relative
+# file:// and bare-relative direct references both fail wheel-metadata
+# resolution, so tool.uv.sources is the supported form.) The harness never
+# modifies the siblings (task F1).
 dependencies = [
-  "astra-diffextract @ file:///E:/AI%20PROJECT/NASA/services/diffextract",
-  "astra-anomaly @ file:///E:/AI%20PROJECT/NASA/services/anomaly",
-  "astra-crossmatch @ file:///E:/AI%20PROJECT/NASA/services/crossmatch",
-  "astra-triage @ file:///E:/AI%20PROJECT/NASA/services/triage",
+  "astra-diffextract",
+  "astra-anomaly",
+  "astra-crossmatch",
+  "astra-triage",
   "pyyaml>=6.0,<7",
 ]
+
+[tool.uv.sources]
+astra-diffextract = { path = "../diffextract" }
+astra-anomaly = { path = "../anomaly" }
+astra-crossmatch = { path = "../crossmatch" }
+astra-triage = { path = "../triage" }
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0,<9"]

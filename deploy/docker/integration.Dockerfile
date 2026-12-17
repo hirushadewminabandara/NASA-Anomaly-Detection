@@ -1,16 +1,14 @@
-# ASTRA integration harness scaffold image (Phase 2 Tract 8).
-# BUILD CONTEXT: REPO ROOT - the read-only integration pyproject pins
-# Windows-absolute file:// path dependencies on siblings:
-#   astra-diffextract @ file:///E:/AI%20PROJECT/NASA/services/diffextract
-#   (plus anomaly, crossmatch, triage - see services/integration/pyproject.toml)
-# Build from the repo root:
+# ASTRA integration harness scaffold image (Phase 2 Tract 8; portability
+# fix 2026-12-17: the sibling deps are now [tool.uv.sources] relative paths,
+# so the image no longer recreates the old Windows-absolute /E:/... layout).
+# BUILD CONTEXT: REPO ROOT.
 #   docker build -f deploy/docker/integration.Dockerfile .
-# The image recreates that literal path under /E:/AI PROJECT/NASA/services/
-# so pip resolves the deps WITHOUT modifying the read-only pyproject (F3).
-# Destinations contain spaces -> JSON-array COPY form (unambiguous for every
-# builder; dockerfile-utils flags the plain quoted form).
-# Production builds need a monorepo-aware dependency strategy (published
-# wheels or a build kit) - recorded gap, PHASE2_DEPLOYMENT_SCOPE D3/D4.
+# The harness imports its four sibling services as path dependencies.
+# services/integration/pyproject.toml declares them via [tool.uv.sources]
+# relative paths (portable on any OS). `uv pip install` does not apply
+# tool.uv.sources (that is a uv-project setting for uv sync/lock/run), so
+# the five packages are installed together in one explicit command - the
+# siblings satisfy the harness's plain-name deps from the co-install set.
 # Base: python:3.13-slim (integration requires-python >=3.11,<3.14).
 # Multi-stage; non-root runtime; no secrets baked in (D8). Build needs network.
 # Entrypoint read from the service README (no console script declared):
@@ -18,26 +16,28 @@
 FROM python:3.13-slim AS build
 WORKDIR /build
 
-# Sibling path-dependency targets at their literal pinned locations.
-COPY ["services/diffextract/pyproject.toml", "/E:/AI PROJECT/NASA/services/diffextract/pyproject.toml"]
-COPY ["services/diffextract/README.md", "/E:/AI PROJECT/NASA/services/diffextract/README.md"]
-COPY ["services/diffextract/src", "/E:/AI PROJECT/NASA/services/diffextract/src"]
-COPY ["services/anomaly/pyproject.toml", "/E:/AI PROJECT/NASA/services/anomaly/pyproject.toml"]
-COPY ["services/anomaly/README.md", "/E:/AI PROJECT/NASA/services/anomaly/README.md"]
-COPY ["services/anomaly/src", "/E:/AI PROJECT/NASA/services/anomaly/src"]
-COPY ["services/crossmatch/pyproject.toml", "/E:/AI PROJECT/NASA/services/crossmatch/pyproject.toml"]
-COPY ["services/crossmatch/README.md", "/E:/AI PROJECT/NASA/services/crossmatch/README.md"]
-COPY ["services/crossmatch/src", "/E:/AI PROJECT/NASA/services/crossmatch/src"]
-COPY ["services/triage/pyproject.toml", "/E:/AI PROJECT/NASA/services/triage/pyproject.toml"]
-COPY ["services/triage/README.md", "/E:/AI PROJECT/NASA/services/triage/README.md"]
-COPY ["services/triage/src", "/E:/AI PROJECT/NASA/services/triage/src"]
+# Sibling path dependencies + the harness itself, in the relative layout
+# the [tool.uv.sources] entries expect (../<sibling> next to integration).
+COPY services/diffextract/pyproject.toml services/diffextract/README.md /build/services/diffextract/
+COPY services/diffextract/src /build/services/diffextract/src
+COPY services/anomaly/pyproject.toml services/anomaly/README.md /build/services/anomaly/
+COPY services/anomaly/src /build/services/anomaly/src
+COPY services/crossmatch/pyproject.toml services/crossmatch/README.md /build/services/crossmatch/
+COPY services/crossmatch/src /build/services/crossmatch/src
+COPY services/triage/pyproject.toml services/triage/README.md /build/services/triage/
+COPY services/triage/src /build/services/triage/src
+COPY services/integration/pyproject.toml services/integration/README.md /build/services/integration/
+COPY services/integration/src /build/services/integration/src
 
-# The harness itself.
-COPY ["services/integration/pyproject.toml", "/E:/AI PROJECT/NASA/services/integration/pyproject.toml"]
-COPY ["services/integration/README.md", "/E:/AI PROJECT/NASA/services/integration/README.md"]
-COPY ["services/integration/src", "/E:/AI PROJECT/NASA/services/integration/src"]
-
-RUN pip install --no-cache-dir --prefix=/install "/E:/AI PROJECT/NASA/services/integration"
+# uv pinned to the version verified locally (uv 0.12.7); one install command
+# for all five packages so the plain-name sibling deps resolve in-image.
+RUN pip install --no-cache-dir uv==0.12.7 \
+ && uv pip install --prefix=/install \
+      /build/services/diffextract \
+      /build/services/anomaly \
+      /build/services/crossmatch \
+      /build/services/triage \
+      /build/services/integration
 
 FROM python:3.13-slim
 LABEL org.opencontainers.image.title="astra-integration" \

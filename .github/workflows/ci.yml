@@ -1,9 +1,18 @@
-# ASTRA CI (Phase 2 Tract 8, D6).
+# ASTRA CI (Phase 2 Tract 8, D6; portability + Node-24 fix 2026-12-17).
 # No secrets required (R4/AC6). Triggers: push + pull_request on main.
 # Concurrency guard per D9 (cancel-in-progress on the same ref).
 # "no network at test time" applies to the TESTS (all offline, fixture-backed);
 # dependency installation (uv sync / npm ci) needs network - that is fine.
-# NOT executed in this tract (no runner contact); authored + YAML-validated.
+#
+# Action versions (Node-24-runtime majors; the v4/v6 majors are Node 20 and
+# trigger the runners' deprecation warning - GitHub forces them onto Node 24
+# until bumped, per the 2025-09-19 changelog):
+#   actions/checkout@v7        (major tag verified via the git/ref API)
+#   astral-sh/setup-uv@v10.4.2 (exact stable tag: setup-uv has NO v10 major
+#                               tag - git/ref/tags/v10 returns 404; the v10.x
+#                               line is the Node-24-native one)
+#   actions/setup-node@v7      (major tag verified; v5.0.0 started the
+#                               node24 migration, v7 is current)
 
 name: CI
 
@@ -38,10 +47,10 @@ jobs:
           - reporting
           - integration
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -54,10 +63,12 @@ jobs:
           # <3.14 (uv picks 3.13); the rest require >=3.11.
           # Per-package deps install from each package's own pyproject/lock:
           # exoplanet numpy, reporting/integration PyYAML, diffextract FITS
-          # toolchain. integration's file:// sibling deps resolve inside the
-          # checkout (repo-root layout matches the pinned paths on runners
-          # only if the checkout root equals the pinned drive path - the
-          # harness tests use relative fixture paths; see scope note D6).
+          # toolchain. integration's four sibling deps resolve inside the
+          # checkout via [tool.uv.sources] relative paths - portable on every
+          # runner (the earlier Windows-absolute file:///E:/... direct
+          # references broke non-Windows uv sync with "Distribution not found
+          # at: file:///E:/..."; fixed 2026-12-17, verified locally in CI
+          # shape: uv lock + uv sync + 61 passed).
 
   web:
     name: web (bff + frontend vitest)
@@ -66,11 +77,16 @@ jobs:
       run:
         working-directory: services/web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: "20" # no engines field in any web package.json (gap, D2)
+          # Project runtime: node 20 LTS - no engines field exists in any
+          # web package.json (gap, D2). Node 20 hit EOL 2026-04, so 22 is
+          # the candidate once the project declares engines; the ACTION
+          # runtime (setup-node@v7) is Node 24 regardless - that is the
+          # deprecation-warning fix, the installed version is the project's.
+          node-version: "20"
           cache: npm
           cache-dependency-path: services/web/package-lock.json
 
@@ -95,8 +111,8 @@ jobs:
   #     run:
   #       working-directory: services/web
   #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-node@v4
+  #     - uses: actions/checkout@v7
+  #     - uses: actions/setup-node@v7
   #       with:
   #         node-version: "20"
   #         cache: npm

@@ -25,7 +25,7 @@ deploy/
     persistence.Dockerfile
     exoplanet.Dockerfile
     reporting.Dockerfile
-    integration.Dockerfile   context: REPO ROOT (file:// sibling path deps)
+    integration.Dockerfile   context: REPO ROOT (uv-sources sibling path deps)
     web-bff.Dockerfile       context: REPO ROOT (npm workspaces)
     web-frontend.Dockerfile  context: REPO ROOT (npm ci + next build)
     mock-idp.Dockerfile      context: REPO ROOT (dev-only OIDC mock)
@@ -51,10 +51,12 @@ Standalone Python packages build from their own directory:
 docker build -f deploy/docker/crossmatch.Dockerfile services/crossmatch
 ```
 
-**integration builds from the REPO ROOT** — its read-only pyproject pins
-Windows-absolute `file:///E:/AI%20PROJECT/NASA/services/...` path deps; the
-Dockerfile recreates that literal path inside the image so pip resolves
-without editing the pyproject:
+**integration builds from the REPO ROOT** — its pyproject declares the four
+sibling services via `[tool.uv.sources]` relative paths (portable on any OS;
+the earlier Windows-absolute `file:///E:/...` direct references broke
+non-Windows `uv sync` in CI and were replaced 2026-12-17), so the Dockerfile
+places the five packages under `/build/services/` — the layout the relative
+resolution expects — and installs them together with a pinned uv:
 
 ```bash
 docker build -f deploy/docker/integration.Dockerfile .
