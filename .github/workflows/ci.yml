@@ -54,6 +54,34 @@ jobs:
         with:
           enable-cache: true
 
+      # Integration-only prerequisites (the harness hard-errors or loudly
+      # skips without them - task R9 "never silently skip"; on a dev machine
+      # both exist already, on a fresh runner they do not):
+      #  - services/web/node_modules: the harness validates the assembled
+      #    §4.5 record with zod via tsx from the web workspace (error text:
+      #    "tsx toolchain incomplete ... run npm install in services/web
+      #    first"). 15 tests error + 9 skip without it.
+      #  - services/ingest/rapid_replay_adapter/.venv: test_adapter_entry
+      #    runs the adapter as a subprocess from its own venv (2 tests skip
+      #    without it).
+      - name: Set up Node (integration only)
+        if: matrix.package == 'integration'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: services/web/package-lock.json
+
+      - name: npm ci in services/web (integration only)
+        if: matrix.package == 'integration'
+        run: npm ci
+        working-directory: services/web
+
+      - name: uv sync ingest adapter venv (integration only)
+        if: matrix.package == 'integration'
+        run: uv sync
+        working-directory: services/ingest/rapid_replay_adapter
+
       - name: Sync + test
         working-directory: services/${{ matrix.package }}
         run: |

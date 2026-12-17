@@ -126,13 +126,21 @@ values, not load-tested. The integration Job runs
 - Triggers: push + pull_request on `main`; concurrency group per ref
   (cancel-in-progress); `permissions: contents: read`; **no secrets**.
 - `python` job: matrix over the 9 packages — each does `uv sync --extra dev`
-  + `uv run --extra dev pytest -q` in its own directory (astral-sh/setup-uv@v6,
-  built-in cache). uv resolves Python per package (diffextract/integration
-  <3.14 → 3.13). integration's `file://` sibling deps resolve inside the
-  checkout.
+  + `uv run --extra dev pytest -q` in its own directory
+  (astral-sh/setup-uv@v10.4.2, built-in cache; setup-uv has no v10 major
+  tag, so the exact stable tag is pinned). uv resolves Python per package
+  (diffextract/integration <3.14 → 3.13). integration's sibling deps resolve
+  inside the checkout via `[tool.uv.sources]` relative paths (portable on
+  every runner).
+- integration-only prerequisite steps (conditional on the matrix entry):
+  `npm ci` in `services/web` (the harness validates the §4.5 record with zod
+  via tsx from `services/web/node_modules`) + `uv sync` in
+  `services/ingest/rapid_replay_adapter` (test_adapter_entry runs the adapter
+  from its own venv). The suite skips loudly (R9) when they are absent.
 - `web` job: `npm ci` + `npm run test` in `services/web` (root script = bff +
-  frontend vitest; e2e NOT included) via actions/setup-node@v4 (node 20, npm
-  cache).
+  frontend vitest; e2e NOT included) via actions/setup-node@v7 (node 20, npm
+  cache). checkout is @v7 throughout (Node-24 action runtime; the v4/v6
+  majors trigger the runners' Node-20 deprecation warning).
 - **e2e excluded by choice** (disclosed): the Playwright suite is offline,
   but `playwright install chromium` downloads browsers and the suite needs
   the three webServers (4100/4000/3000). A commented job body shows how to

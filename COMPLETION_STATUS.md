@@ -253,8 +253,18 @@ Each item: what it needs, who can do it, what must happen first.
     /build/services with a pinned uv (the /E:/... in-image path workaround
     is retired). CI actions bumped to Node-24 majors (checkout@v7,
     setup-node@v7, setup-uv@v10.4.2 - setup-uv has no v10 major tag,
-    git/ref returns 404). Remaining optional future work: published wheels
-    or a monorepo build kit.
+    git/ref returns 404). Second-layer CI finding (same fix series): with
+    the path deps fixed, uv sync succeeded and pytest ran, but on the runner
+    15 tests errored + 9 skipped + 2 skipped - the harness validates the
+    assembled §4.5 record with zod via tsx from `services/web/node_modules`
+    (hard error "tsx toolchain incomplete ... run npm install in
+    services/web first") and test_adapter_entry runs the ingest adapter from
+    its own venv; both exist on a dev machine, not on a fresh runner. The
+    integration matrix entry now runs `npm ci` in services/web + `uv sync`
+    in services/ingest/rapid_replay_adapter as conditional steps (the suite's
+    R9 design skips loudly when they are absent; with them, all 61 are
+    expected to run). Remaining optional future work: published wheels or a
+    monorepo build kit.
 13. **BFF has no /health route.** K8s uses a TCP socket probe on 4000
     instead. A human could add /api/v1/health (the §5.2 dashboard endpoint
     requires auth, so it is not probe-friendly).
