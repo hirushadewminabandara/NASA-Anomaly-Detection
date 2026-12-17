@@ -20,9 +20,13 @@ dependencies = [
 train = [
     "torch>=2.2",
     "scikit-learn>=1.4",
+    # astropy: FITS I/O for the real-data loaders (Prompt E). train needs it
+    # for production FITS loading; dev needs it for the offline loader tests.
+    "astropy>=5.0",
 ]
 dev = [
     "pytest>=8.0,<9",
+    "astropy>=5.0",
 ]
 
 [tool.setuptools.packages.find]

@@ -1,0 +1,76 @@
+{
+  "generated_utc": "2026-12-17T22:27:41+00:00",
+  "data_root": "E:\\AI PROJECT\\ml-data",
+  "free_gb_at_run": 26.22,
+  "small_only_policy": true,
+  "min_free_gb_full": 50.0,
+  "datasets": {
+    "kepler_koi": {
+      "dataset": "kepler_koi",
+      "source": "NASA Exoplanet Archive TAP",
+      "source_url": "https://exoplanetarchive.ipac.caltech.edu/TAP/",
+      "license": "public domain (NASA/Caltech)",
+      "notes": "TAP table 'cumulative'; 9564 rows; CONFIRMED/FALSE POSITIVE/CANDIDATE dispositions present (loader drops CANDIDATE)",
+      "tap_table": "cumulative",
+      "files": [
+        "raw\\kepler_koi\\cumulative.csv"
+      ],
+      "bytes": 851615,
+      "sha256": "c9df0681be6974387627806255a7d696e8c2806fbd4ecd0e1cc224424ae33bf1",
+      "rows": 9564,
+      "status": "downloaded"
+    },
+    "tess_eb": {
+      "dataset": "tess_eb",
+      "source": "TESS EB HLSP",
+      "source_url": "https://archive.stsci.edu/hlsps/tess-ebs/hlsp_tess-ebs_tess_lcf-ffi_s0001-s0026_tess_v1.0_cat.csv",
+      "license": "see HLSP page (public)",
+      "files": [
+        "raw\\tess_eb\\tess_eb_cat.csv"
+      ],
+      "bytes": 1898138,
+      "sha256": "97e81f6c01716a431379ab6bd37d1182b611a485107110e0eba830f817ba7a8f",
+      "status": "downloaded",
+      "notes": "TESS EB catalog CSV (ECLIPSING_BINARY examples / negatives)"
+    },
+    "ztf_snad": {
+      "dataset": "ztf_snad",
+      "source": "Zenodo (ZTF SNAD artefacts/nominals)",
+      "license": "see Zenodo record",
+      "status": "not_acquired",
+      "notes": "Zenodo title search (4 variants incl. the exact task title) surfaced SNAD papers/tools but NOT the artefact/nominal FITS cutout record; not acquired this session - the real/bogus CNN falls back to the synthetic generator until the corpus is located"
+    },
+    "plasticc": {
+      "dataset": "plasticc",
+      "source": "Zenodo PLAsTiCC",
+      "source_url": "https://zenodo.org/records/2539456",
+      "license": "see Zenodo record",
+      "status": "skipped",
+      "notes": "PLAsTiCC light curves are large (hundreds of MB+); disk free 26.2 GB < 50 GB full-acquisition threshold, so only small datasets were fetched (task disk policy)"
+    },
+    "hourglass": {
+      "dataset": "hourglass",
+      "source": "Zenodo Hourglass",
+      "source_url": "https://doi.org/10.5281/zenodo.14262943",
+      "license": "see Zenodo record",
+      "status": "skipped",
+      "notes": "Hourglass Roman sims are large; disk free 26.2 GB < 50 GB full-acquisition threshold, so only small datasets were fetched (task disk policy)"
+    },
+    "openuniverse2024": {
+      "dataset": "openuniverse2024",
+      "source": "OpenUniverse2024 (anonymous S3)",
+      "source_url": "s3://nasa-irsa-simulations/openuniverse2024/",
+      "license": "public (NASA/IRSA simulations)",
+      "sampled": "no",
+      "status": "skipped",
+      "notes": "OU24 full catalog is ~1 PB (never); an S3 small-sample fetch was not completed this session - recorded as 'sampled: no' per the task"
+    },
+    "ztf_dr3_snad_anomaly": {
+      "dataset": "ztf_dr3_snad_anomaly",
+      "source": "ZTF DR3 SNAD anomaly-detection table",
+      "license": "unknown",
+      "status": "not_acquired",
+      "notes": "no public direct download identified this session; PLAsTiCC unlabelled + SNAD nominals serve as the background distribution instead"
+    }
+  }
+}

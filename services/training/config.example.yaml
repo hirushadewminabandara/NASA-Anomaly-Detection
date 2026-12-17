@@ -4,6 +4,9 @@
 
 seed: 20261217            # deterministic seeding (train loop + data gen)
 device: auto              # auto | cpu | cuda | mps  (auto = cuda > mps > cpu)
+data_root: ../ml-data            # ML_DATA_ROOT (OUTSIDE the git working copy;
+                                 # see PHASE2_ML_DATA_SCOPE.md). Relative dataset
+                                 # paths below resolve against data_root.
 
 dataset:
   kind: synthetic         # synthetic | real (real = documented interface only)
@@ -17,6 +20,47 @@ dataset:
     diffraction_spike: 0.3
     cosmic_ray: 0.4
     noise_spike: 0.6
+
+# ---------------------------------------------------------------------------
+# Real-dataset acquisition + loader config (Prompt E, Phase 1). Paths are
+# relative to data_root unless absolute. `enabled` flips a loader on once the
+# dataset is downloaded (status tracked in data_manifest.json, NOT committed).
+# Split fractions + seed drive the deterministic hash-fold split (machine-
+# independent). sample caps bound the scaffold runs. No absolute paths in code.
+# ---------------------------------------------------------------------------
+data:
+  splits:
+    train: 0.70
+    val: 0.15
+    calib: 0.15
+    seed: 20261217
+  num_workers: 0            # 0 = in-process (offline tests); raise for GPU training
+  real_bogus:               # ZTF SNAD artefacts/nominal FITS cutouts
+    enabled: false
+    root: raw/ztf_snad
+    normalize: minmax       # minmax | standard | none
+  transit:                  # PLAsTiCC transient light curves (classifier)
+    enabled: false
+    csv: raw/plasticc/train_set.csv
+    max_objects: null       # cap for bounded runs (null = all)
+    drop_labels: []         # e.g. [Unidentified] if a class must be excluded
+  exoplanet_vetting:        # Kepler KOI cumulative table (vetting classifier)
+    enabled: false
+    csv: raw/kepler_koi/cumulative.csv
+    tess_eb_csv: null       # optional TESS EB catalog (explicit label mapping)
+    drop_candidate: true    # CANDIDATE rows dropped from training (task rule)
+    max_rows: null
+  anomaly_background:       # PLAsTiCC unlabelled features (autoencoder background)
+    enabled: false
+    transit_csv: raw/plasticc/train_set.csv
+    max_objects: null
+  roman_sample:             # OpenUniverse2024 small sample (OPTIONAL; full ~1 PB)
+    enabled: false
+    root: raw/openuniverse2024_sample
+    normalize: minmax
+  sample_caps:
+    max_fits_per_dataset: 5000
+    max_objects_per_class: 2000
 
 model:
   real_bogus:
