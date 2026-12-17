@@ -110,6 +110,29 @@ def _need(value: _T | None, name: str) -> _T:
     return value
 
 
+def _platform_venv_python(p: Path | None) -> Path | None:
+    """Re-base a configured venv interpreter path onto the current OS.
+
+    config.example.yaml's default adapter ``venv_python`` is a WINDOWS path
+    (``../ingest/rapid_replay_adapter/.venv/Scripts/python.exe`` - the file's
+    own comment notes this). ``uv sync`` on POSIX runners creates
+    ``.venv/bin/python`` instead, so the configured value must be re-based per
+    platform or the adapter pipeline step fails on Linux with "adapter venv
+    python not found" (CI run #6, 2026-12-17). The venv DIRECTORY is the
+    stable part; only the interpreter suffix is OS-specific.
+    """
+    if p is None:
+        return None
+    path = Path(p)
+    if os.name == "nt":
+        if path.parent.name == "bin" and path.name == "python":
+            return path.parent.parent / "Scripts" / "python.exe"
+        return path
+    if path.parent.name == "Scripts" and path.name == "python.exe":
+        return path.parent.parent / "bin" / "python"
+    return path
+
+
 def load_config(path: str | Path) -> IntegrationConfig:
     """Load and validate the integration config. Raises
     :class:`IntegrationConfigError` listing every problem at once."""
@@ -220,7 +243,7 @@ def load_config(path: str | Path) -> IntegrationConfig:
     )
     adapter_config = rp_adapter("config") or (adapter_root / "config.example.yaml")
     adapter_replay_dir = rp_adapter("replay_dir") or (adapter_root / "tests" / "fixtures")
-    adapter_venv_python = rp_adapter("venv_python") or venv_default
+    adapter_venv_python = _platform_venv_python(rp_adapter("venv_python") or venv_default)
 
     if chain_entry == "adapter":
         for name, p in (

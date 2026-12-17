@@ -68,7 +68,7 @@ jobs:
         if: matrix.package == 'integration'
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: services/web/package-lock.json
 
@@ -109,12 +109,11 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          # Project runtime: node 20 LTS - no engines field exists in any
-          # web package.json (gap, D2). Node 20 hit EOL 2026-04, so 22 is
-          # the candidate once the project declares engines; the ACTION
-          # runtime (setup-node@v7) is Node 24 regardless - that is the
-          # deprecation-warning fix, the installed version is the project's.
-          node-version: "20"
+          # Project runtime: node 22 (bumped 2026-12-17 from 20 - EBADENGINE:
+          # @axe-core/playwright wants >=22.12 and cookie wants >=22; the root
+          # + e2e package.json engines now declare >=22). Node 20 hit EOL
+          # 2026-04. The ACTION runtime (setup-node@v7) is Node 24 regardless.
+          node-version: "22"
           cache: npm
           cache-dependency-path: services/web/package-lock.json
 
@@ -141,7 +140,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: services/web/package-lock.json
       - run: npm ci

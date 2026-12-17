@@ -232,3 +232,40 @@ OWN loader (sha256-verified; `bridges/adapter_to_diffextract.py`), and feeds
 the FIRST alert's paired cutouts to diffextract (multi-alert batching stays
 deferred-8). Baseline (`diffextract_fixture`) behavior is unchanged; 61
 integration tests green (56 existing + 5 new).
+
+
+## CI determinism fix (2026-12-17)
+
+**Root cause (CI run #6, commit 144bbc3f):** `test_determinism_pinned_hashes`
+computed `evidence_hash 449f7308...` on the Linux runner vs the pinned
+`fe4db48e...` (Windows). The evidence payload hashes
+`CrossMatchResult.to_dict()`, whose `query_manifest_uri` is built by
+`crossmatch/fixture_uri.py` from `Path(__file__)`-derived anchors. From the
+repo source tree those anchors resolve repo-root-relative; from a venv WHEEL
+they resolve against the venv location - and on Linux (site-packages sits one
+directory deeper, `.venv/lib/pythonX.Y/site-packages`) BOTH anchors miss, so
+the ABSOLUTE checkout path leaked into the URI. Windows happened to get a
+relative form (its venv anchors landed on `services/integration`), so the two
+OSes hashed different payloads.
+
+**Fix (integration-side, this package):** `bridges/to_candidate.py` now builds
+the evidence payload through `build_evidence_payload()`, which canonicalizes
+every catalog row's `query_manifest_uri` via `canonical_fixture_uri()`:
+absolute remainders (drive letter or leading slash) are reduced to the stable
+tail beginning at the last `fixtures/` component (separators normalized to
+POSIX first). Relative remainders pass through unchanged - so the Windows
+payload (and the pinned `fe4db48e...`) is untouched, and Linux collapses onto
+the same string. Only the HASH payload is canonicalized; the stored candidate
+record keeps crossmatch's display form.
+
+**Regression test:**
+`tests/test_pipeline_e2e.py::test_evidence_payload_fixture_uri_canonical_machine_invariant`
+asserts all four machine/checkout forms of one fixture URI collapse to a
+single string and the built payload carries no backslash / drive letter /
+absolute path.
+
+**Upstream note (crossmatch, not changed here):** `fixture_uri.py`'s
+`__file__`-derived anchors are wheel-fragile. The integration-side
+canonicalization makes the evidence hash immune to it; a cleaner upstream fix
+(anchors that survive site-packages installation) would belong in
+`services/crossmatch/src/crossmatch/fixture_uri.py`.

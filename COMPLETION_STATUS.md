@@ -241,7 +241,7 @@ Each item: what it needs, who can do it, what must happen first.
 11. **.gitignore gaps.** The 2 uncovered web artifacts
     (services/web/frontend/next-env.d.ts, tsconfig.tsbuildinfo) and
     .ruff_cache/ are not in .gitignore; the root .gitignore was intentionally
-    frozen in every tract. A human should decide whether to add them.
+    frozen in every tract. A human should decide whether to add them. **RESOLVED post-queue (2026-12-17, commit 38766d9f):** Prompt A added all three entries to the root .gitignore (next-env.d.ts, tsconfig.tsbuildinfo, .ruff_cache/); the gap is closed.
 12. **Integration Windows-absolute path deps - RESOLVED (2026-12-17 CI fix
     commit, post-queue).** The GitHub Actions integration job failed with
     `error: Distribution not found at: file:///E:/AI%20PROJECT/NASA/services/diffextract`

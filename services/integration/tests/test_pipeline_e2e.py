@@ -4,6 +4,7 @@ determinism via the pinned hashes."""
 
 from __future__ import annotations
 
+import re
 import json
 
 import pytest
@@ -116,3 +117,69 @@ def test_clean_path_documented_outcome(cfg, tmp_path):
     bundle = json.loads(result.out_paths["candidate"].read_text(encoding="utf-8"))
     assert bundle["detection_count"] == 0
     assert "zero detections" in bundle["note"]
+
+
+def test_evidence_payload_fixture_uri_canonical_machine_invariant():
+    """Regression (2026-12-17 CI determinism failure, run #6 on 144bbc3f):
+    the wheel-installed crossmatch resolved its fixture-URI anchors against
+    the venv location; on Linux (site-packages one directory deeper) both
+    anchors missed and the ABSOLUTE checkout path leaked into
+    query_manifest_uri, so the runner computed evidence_hash 449f7308...
+    instead of the pinned fe4db48e.... canonical_fixture_uri must collapse
+    every machine/checkout form of the same fixture to ONE string, and the
+    built evidence payload must contain no backslash / drive letter /
+    absolute path."""
+    from integration.bridges.to_candidate import (
+        build_evidence_payload,
+        canonical_fixture_uri,
+    )
+
+    cid = "15eef39c-6556-5dcf-a0bb-14b035b5bb7c"
+    tail = f"fixtures/catalogs/no_match/gaia_dr4_{cid}.json"
+    canonical = f"astra-fixture://{tail}"
+    forms = [
+        canonical,  # repo-source / Windows-venv relative form
+        f"astra-fixture://E:/AI PROJECT/NASA/services/integration/{tail}",
+        "astra-fixture://C:\\Users\\dev\\NASA\\services\\integration\\"
+        + tail.replace("/", "\\"),
+        "astra-fixture:///home/runner/work/NASA-Anomaly-Detection/"
+        "NASA-Anomaly-Detection/services/integration/" + tail,
+    ]
+    canon = {canonical_fixture_uri(f) for f in forms}
+    assert canon == {canonical}, f"machine forms did not collapse to one: {canon}"
+    # non-fixture URIs pass through untouched
+    assert canonical_fixture_uri("memory://diffextract/r/features") == "memory://diffextract/r/features"
+
+    class _Rec:
+        detection_id = "d0b2e083-4ebf-5454-8336-8e34c2c114c6"
+
+        def to_avro_dict(self):
+            return {
+                "features_uri": "memory://diffextract/r/features",
+                "run_manifest_uri": "memory://diffextract/r/manifest",
+            }
+
+    class _Score:
+        feature_hash = "fh"
+        real_probability = 0.97
+        anomaly_score = 0.85
+        ood_score = 0.15
+
+    class _XM:
+        def to_dict(self):
+            return {
+                "catalog_results": [
+                    {"catalog": "Gaia", "query_manifest_uri": forms[0]},
+                    {"catalog": "NED", "query_manifest_uri": forms[3]},
+                ]
+            }
+
+    payload = build_evidence_payload(
+        record=_Rec(), score_result=_Score(), crossmatch_result=_XM()
+    )
+    blob = json.dumps(payload, default=str)
+    assert "\\" not in blob, "backslash survived into the canonical payload"
+    assert not re.search(r"\b[A-Z]:[\\/]", blob), "drive letter in canonical payload"
+    assert "/home/" not in blob and "AI PROJECT" not in blob
+    assert payload["crossmatch"]["catalog_results"][0]["query_manifest_uri"] == canonical
+    assert payload["crossmatch"]["catalog_results"][1]["query_manifest_uri"] == canonical

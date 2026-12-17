@@ -43,6 +43,8 @@ Documented bridge decisions (compatibility report + TODO.md):
 
 from __future__ import annotations
 
+import copy
+import re
 import hashlib
 from typing import Any
 
@@ -59,6 +61,77 @@ CANDIDATE_SCHEMA_VERSION = "astra.candidate.v1"
 CLASSIFIER_DEFERRED_URI = "models:/provisional-classifier/deferred"
 
 
+# --- machine-independent evidence canonicalization (2026-12-17 CI fix) -------
+# The display path crossmatch emits for a fixture depends on how the package
+# was installed: from the repo source tree, crossmatch/fixture_uri.py resolves
+# repo-root-relative; from a venv WHEEL its __file__-derived anchors resolve
+# against the venv location - and on Linux (site-packages sits one directory
+# deeper: .venv/lib/pythonX.Y/site-packages) BOTH anchors miss, so the ABSOLUTE
+# checkout path leaks into query_manifest_uri. That made the evidence_hash
+# machine-dependent (runner 449f7308... vs pinned fe4db48e..., CI run #6).
+# The hash payload must not see any of that: every absolute remainder is
+# reduced to its stable tail beginning at the last "fixtures/" path component
+# - identical for every machine/checkout form of the same file. Relative
+# remainders are already canonical and pass through unchanged. ONLY the hash
+# payload is canonicalized; the stored candidate record keeps the display form.
+
+_FIXTURE_TAIL_MARKER = "fixtures/"
+_FIXTURE_SCHEME = "astra-fixture://"
+
+
+def canonical_fixture_uri(uri: str) -> str:
+    """Canonical machine-independent form of an astra-fixture:// URI.
+
+    Absolute remainders (drive letter or leading slash) are reduced to the
+    tail starting at the last "fixtures/" component; separators normalize to
+    POSIX. Non-astra-fixture URIs pass through unchanged.
+    """
+    if not uri.startswith(_FIXTURE_SCHEME):
+        return uri
+    rest = uri[len(_FIXTURE_SCHEME):]
+    is_absolute = bool(re.match(r"^[A-Za-z]:[\\/]", rest)) or rest.startswith("/")
+    rest = rest.replace("\\", "/")  # normalize separators BEFORE the marker search
+    if is_absolute:
+        idx = rest.rfind(_FIXTURE_TAIL_MARKER)
+        if idx != -1:
+            rest = rest[idx:]
+    return _FIXTURE_SCHEME + rest
+
+
+def _canonicalize_crossmatch_dict(xm: dict) -> dict:
+    """Deep-copy a CrossMatchResult.to_dict() and canonicalize every catalog
+    row's query_manifest_uri (see canonical_fixture_uri)."""
+    out = copy.deepcopy(xm)
+    for row in out.get("catalog_results") or []:
+        if isinstance(row, dict):
+            uri = row.get("query_manifest_uri")
+            if isinstance(uri, str):
+                row["query_manifest_uri"] = canonical_fixture_uri(uri)
+    return out
+
+
+def build_evidence_payload(
+    *,
+    record: DetectionRecord,
+    score_result: ScoreResult,
+    crossmatch_result: CrossMatchResult,
+) -> dict:
+    """The documented evidence payload (compute_evidence_hash input) with the
+    crossmatch fixture URIs canonicalized so the hash is checkout-independent.
+    Extracted as a named function so the regression test can inspect it."""
+    return {
+        "detection_id": record.detection_id,
+        "feature_hash": score_result.feature_hash,
+        "detection": record.to_avro_dict(),
+        "crossmatch": _canonicalize_crossmatch_dict(crossmatch_result.to_dict()),
+        "scores": {
+            "real_probability": score_result.real_probability,
+            "anomaly_score": score_result.anomaly_score,
+            "ood_score": score_result.ood_score,
+        },
+    }
+
+
 def compute_evidence_hash(
     *,
     record: DetectionRecord,
@@ -68,18 +141,13 @@ def compute_evidence_hash(
     """Canonical SHA-256 over the documented evidence payload (Appendix
     B.3 canonicalization via anomaly's own hasher). Deterministic: the
     same detection + scores + crossmatch result always hash identically."""
-    payload = {
-        "detection_id": record.detection_id,
-        "feature_hash": score_result.feature_hash,
-        "detection": record.to_avro_dict(),
-        "crossmatch": crossmatch_result.to_dict(),
-        "scores": {
-            "real_probability": score_result.real_probability,
-            "anomaly_score": score_result.anomaly_score,
-            "ood_score": score_result.ood_score,
-        },
-    }
-    return canonical_sha256(payload)
+    return canonical_sha256(
+        build_evidence_payload(
+            record=record,
+            score_result=score_result,
+            crossmatch_result=crossmatch_result,
+        )
+    )
 
 
 def _provisional_designation(detection_id: str) -> str:
