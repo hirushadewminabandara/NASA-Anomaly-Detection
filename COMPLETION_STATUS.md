@@ -1,0 +1,347 @@
+# ASTRA Completion Status
+
+| Document control | Value |
+|---|---|
+| Version | 1.0 |
+| Date | 2026-12-17 |
+| Status | Autonomous tract queue complete; human-only items remain |
+| Scope | Whole project |
+| Working copy | E:\AI PROJECT\NASA |
+| Normative language | "shall" = requirement; "should" = strong default |
+
+## 1. Summary
+
+ASTRA (Autonomous Survey Triage, Review, and Analysis) is an autonomous
+astronomical survey anomaly-detection and human-confirmed discovery system:
+ingest a survey alert, extract the difference and cutouts, crossmatch six
+catalogs, score it, triage it, and - only through a human gate - turn it
+into a discovery report, export package, and designation. As of this
+document the **autonomous tract queue is COMPLETE and CLOSED**: 10 service
+packages (9 Python + web) with **1,064 passing tests**, the Phase 1
+foundation (7 services + validation report + calibration checklist + exit
+review), the Phase 2 scope options A/B/C plus Tracts 1-9 (live catalogs,
+OIDC, WCAG audit, cleanup, exoplanet transit track, persistence scaffold,
+reporting scaffold, deployment scaffold, this status document), 8 scope
+notes + the WCAG audit report at the repo root, and the parent architecture
+doc revised (Appendix C, 14 themes). Every milestone below was verified
+against the remote commit chain, not reconstructed from memory. What is NOT
+done is listed in §6 with reasons: calibration sign-off, real ML training,
+first-live-run validation, blind science validation, live MAST run,
+production deployment + a real OIDC IdP, registry submissions, the
+screen-reader test, the MP4 publication decision, and a set of small
+cleanups. All of it is human-only or needs infrastructure not present in
+this environment; no further autonomous tract is recommended.
+
+## 2. Milestone history (verified from the remote commit chain)
+
+Walked 2026-12-17 via GITHUB_GET_COMMIT_OBJECT + GITHUB_GET_A_TREE from
+HEAD `d4b060bc32b1183882ccb09c27f872040572df79` back to the initial commit
+(22 commits; per-commit file counts from consecutive recursive tree diffs).
+"files" = added/changed/removed paths; "blobs" = cumulative remote file
+count at that commit.
+
+| Commit | Message | Date | Files | Blobs | Notes |
+|---|---|---|---|---|---|
+| `b286e08` | Initial commit | 2026-12-14T13:40:54Z | +1 | 1 | repo init (README only) |
+| `6c37b77` | Add validated ASTRA and exoplanet architecture | 2026-12-14T13:43:11Z | +62/~1 | 63 | the initial 63-file push; parent architecture + exoplanet track design |
+| `d5fb63e` | Add Phase 1 build plan, specification, and RAPID replay adapter | 2026-12-15T04:20:52Z | +27/~1 | 90 | Phase 1 docs + ingest service |
+| `7975f78` | Add cross-match service and native_detection_id spec fix | 2026-12-15T06:15:02Z | +57/~1 | 147 | crossmatch |
+| `1b0c721` | Add triage service and parent state-name note | 2026-12-15T07:56:21Z | +40/~1 | 187 | triage + parent §2.9 state-name note |
+| `1f3ca90` | Add anomaly scoring service | 2026-12-15T22:38:17Z | +93 | 280 | anomaly |
+| `e0c7280` | Add diffextract service | 2026-12-16T00:26:26Z | +46 | 326 | diffextract |
+| `04270dc` | Add Phase 1 web application | 2026-12-16T02:21:54Z | +65 | 391 | web (bff + frontend + e2e) |
+| `4252cec` | Add Phase 1 integration harness | 2026-12-16T03:29:58Z | +34 | 425 | integration |
+| `ec4324f` | Add Phase 1 validation wrap-up and calibration checklist | 2026-12-16T04:16:22Z | +34/~3 | 459 | validation report + calibration checklist |
+| `648f02d` | Add Phase 1 exit review | 2026-12-16T04:33:28Z | +1 | 460 | exit review |
+| `2684cd7` | Apply Phase 2 Option A parent-doc revision and schema alignment | 2026-12-16T05:06:32Z | +1/~3 | 461 | Option A: Appendix C, 14 themes |
+| `818b73e` | Add adapter-to-diffextract FITS bridge (Phase 2 Option A) | 2026-12-16T06:12:50Z | +7/~14 | 468 | FITS bridge; integration gap-12 resolved |
+| `d5c7dfc` | Add live Gaia DR4 and SIMBAD catalog adapters (Phase 2 Option B) | 2026-12-16T07:04:58Z | +23/~5 | 491 | Option B PoC |
+| `481cba9` | Complete live catalog adapters for 2MASS, AllWISE, NED, and MPC (Phase 2 Option B) | 2026-12-16T07:43:26Z | +22/~9 | 513 | Option B completion = **Tract 1** |
+| `e55a538` | Add OIDC authentication, session and CSRF to web (Phase 2 Option C) | 2026-12-16T09:11:17Z | +11/~20 | 524 | Option C = **Tract 2** |
+| `411cbe6` | Add WCAG 2.1 AA audit and accessibility fixes (Phase 2 Tract 3) | 2026-12-17T00:19:15Z | +4/~12 | 528 | **Tract 3**: 32 violation nodes -> 0 |
+| `ea81cce` | Refactor gaia/simbad onto LiveQueryAdapterBase + document BINARY2 boundary (Phase 2 Tract 4) | 2026-12-17T00:51:31Z | +1/~7 | 529 | **Tract 4** cleanup |
+| `eec597f` | Add persistence layer scaffold (Phase 2 Tract 6) | 2026-12-17T02:19:07Z | +40 | 569 | **Tract 6** (pushed before Tract 5) |
+| `b1e3781` | Add exoplanet transit discovery track scaffold (Phase 2 Tract 5) | 2026-12-17T05:36:07Z | +39 | 608 | **Tract 5** |
+| `de910a2` | Add discovery report, export, and naming scaffold (Phase 2 Tract 7) | 2026-12-17T06:46:09Z | +36 | 644 | **Tract 7** |
+| `d4b060b` | Add deployment scaffold (Phase 2 Tract 8) | 2026-12-17T08:20:33Z | +24 | 668 | **Tract 8** |
+
+Tract 9 (this document + the root README Status refresh) lands as the next
+commit on top of `d4b060b` (668 -> 669).
+
+## 3. Autonomous tract results (Tracts 1-9)
+
+Tract numbering follows the Phase 2 scope notes. The pre-tract Phase 2
+work (Option A parent-doc revision `2684cd7`, FITS bridge `818b73e`,
+Option B PoC `d5c7dfc`) is recorded in §2. Tract 6 was pushed before
+Tract 5 (scope-note numbers reflect planning order, not push order).
+
+| Tract | Scope | Status | Commit | Test delta | Files | Notes |
+|---|---|---|---|---|---|---|
+| 1 | 2MASS/AllWISE/NED/MPC live adapters | COMPLETE | `481cba9` (513 blobs) | crossmatch 60 -> 146 (+86 across PoC `d5c7dfc` + completion, per last verified runs) | +22/~9 | all 6 catalogs live-capable on `LiveQueryAdapterBase`; offline mock-server tested |
+| 2 | OIDC + session/CSRF (web) | COMPLETE | `e55a538` (524) | web suite grew (exact split per last verified runs; final 78 after Tract 3) | +11/~20 | Authorization Code + PKCE, HttpOnly sessions, per-session CSRF, RBAC fail-closed |
+| 3 | WCAG 2.1 AA audit | COMPLETE | `411cbe6` (528) | web final 78 (bff 50, frontend 24, e2e 4) per Tract 3 re-audit | +4/~12 | axe component (9) + page (3) audits; 32 violation nodes -> 0; no rule disabled |
+| 4 | Cleanup (gaia/simbad on base, BINARY2 boundary, root README) | COMPLETE | `ea81cce` (529) | none (refactor; 146 crossmatch green, zero test edits) | +1/~7 | BINARY2 = documented boundary (option B): raises QUERY_FAILED, never silent zero |
+| 5 | Exoplanet transit track scaffold | COMPLETE | `b1e3781` (608) | +100 (new package, own run) | +39 | BLS/TLS, vetting, classifier scaffold, registry, §4.8-verbatim schema; fixture-backed |
+| 6 | Persistence layer scaffold | COMPLETE | `eec597f` (569) | +118 (new package, own run) | +40 | §4.7 9-table migration, 8 repos, CAS, audit hash chain, transactional outbox |
+| 7 | Discovery report/export/naming scaffold | COMPLETE | `de910a2` (644) | +148 (new package, own run) | +36 | §4.6-verbatim schema; JSON/VOEvent/PDF export; naming; state machine; two-step sign-off |
+| 8 | Deployment scaffold | COMPLETE | `d4b060b` (668) | none (scaffold; no service code touched) | +24 | 12 Dockerfiles, compose, 7 K8s YAMLs, CI matrix; YAML-validated; no daemon/cluster |
+| 9 | COMPLETION_STATUS.md + README Status fix | COMPLETE | this commit (669) | none (docs only) | +1/~1 | this document; root README Status paragraph |
+
+## 4. Full test sweep
+
+Current counts (1,064 across 10 packages), each from its package's last
+verified run - not asserted fresh:
+
+| Package | Tests | Source of the count |
+|---|---|---|
+| services/ingest/rapid_replay_adapter | 44 | FITS-bridge session (39 Phase 1 + 5 cutout tests) |
+| services/crossmatch | 146 | Option B PoC + completion; re-verified green in Tract 4 (zero-diff sweep) |
+| services/triage | 92 | Phase 1 validation sweep; no code changed since |
+| services/anomaly | 146 | Phase 1 validation sweep; no code changed since |
+| services/diffextract | 131 | Phase 1 validation sweep; no code changed since |
+| services/persistence | 118 | Tract 6 own run |
+| services/exoplanet | 100 | Tract 5 own run |
+| services/reporting | 148 | Tract 7 own run |
+| services/integration | 61 | FITS-bridge session (56 Phase 1 + 5 bridge tests); re-verified green in Tracts 5-7 sweeps |
+| services/web | 78 (bff 50, frontend 24, e2e 4) | Tract 3 re-audit |
+| **Total** | **1,064** | |
+
+Context: the Phase 1 exit sweep was 566 (PHASE1_VALIDATION_REPORT.md §2:
+ingest 39, crossmatch 60, triage 92, anomaly 146, diffextract 131,
+integration 56, web 42). Growth since: +86 crossmatch (live catalogs),
++5 ingest (FITS cutouts), +5 integration (bridge), +36 web (OIDC + WCAG),
++118/+100/+148 (the three new packages). All suites are offline at test
+time; dependency installation is the only network use.
+
+## 5. What is DONE and verified
+
+- **10 service packages** (9 Python + web) with test suites; 1,064 tests
+  green at their last verified runs (§4).
+- **Live catalog adapters for all 6 catalogs** (Gaia DR4, SIMBAD, 2MASS,
+  AllWISE, NED, MPC): fixture-mode default, live-mode config-driven,
+  shared `LiveQueryAdapterBase` (rate limiter, TTL cache, circuit breaker,
+  concurrency guard, footprint/stale-metadata checks, critical-event
+  recording); offline mock-server tested. First-live-run items recorded,
+  not guessed (§6.3).
+- **Adapter -> diffextract FITS bridge**: the ingest adapter emits
+  deterministic science+reference FITS cutout products per normalized
+  alert (companion `cutout_manifest.json`; pinned Avro contract unchanged);
+  the integration bridge sha256-verifies every cutout before loading; the
+  chain now starts at the adapter (gap-12 resolved).
+- **Exoplanet transit track** (Tract 5): BLS + TLS, two-pass
+  preprocessing, vetting (odd/even, secondary eclipse, V-shape, centroid,
+  contamination), classifier scaffold with mandatory human confirmation,
+  registry reconciliation, §4.8-verbatim `TransitCandidate` schema;
+  MAST/Lightkurve/transitleastsquares are documented boundaries, not
+  dependencies; fixture-backed only (§6.5).
+- **Persistence layer scaffold** (Tract 6): §4.7 9-table migration with
+  append-only triggers, 8 repositories (Protocol + SQLite + in-memory),
+  CAS, audit hash chain + verify, transactional outbox, CLI
+  (migrate / verify-chain); Postgres/ClickHouse/Kafka deferred (§6.6, §7).
+- **Reporting scaffold** (Tract 7): §4.6-verbatim
+  `astra.discovery-report.v1`, JSON/VOEvent 2.0/PDF export (stdlib only),
+  naming allocation with collision handling, §2.9 state machine, two-step
+  reviewer/PI sign-off with stale-evidence handling; builds the payload,
+  never submits (§6.7).
+- **Deployment scaffold** (Tract 8): 12 Dockerfiles (9 Python +
+  web-bff/web-frontend/mock-idp), docker-compose (ports 4000/3000/4100
+  verified from source), 7 K8s YAMLs (namespace, ConfigMap, placeholder
+  Secret, 2 Deployment+Service pairs, integration Job, kustomization),
+  CI matrix for the 9 Python packages + web; YAML-validated; Docker not
+  run (no daemon), kubectl not run (no cluster) - honest statement in
+  PHASE2_DEPLOYMENT_SCOPE.md §5.
+- **OIDC auth + session/CSRF + RBAC** (Tract 2 / Option C): Authorization
+  Code + PKCE S256, HttpOnly SameSite=Lax sessions, per-session synchronizer
+  CSRF tokens on both auth modes, operator/reviewer/pi_admin/read_only with
+  fail-closed claim mapping; dev mode retained for offline tests.
+- **WCAG 2.1 AA automated audit** (Tract 3): jest-axe component audits (9
+  components) + @axe-core/playwright page audits (3 pages), tags
+  wcag2a/wcag2aa/wcag21aa; baseline 32 violation nodes (18 component + 14
+  page, per PHASE2_WCAG_AUDIT.md §2) -> 0 after fixes (aria-hidden/aria-label
+  on progressbars, primary token #6366f1 -> #818cf8 for AA contrast); no
+  axe rule disabled; human-only manual checks remain (§6.8).
+- **Integration harness**: end-to-end chain from injected.fits through
+  diffextract -> anomaly -> crossmatch -> triage -> bridge -> a zod-valid
+  §4.5 candidate record; 6 catalog-completeness scenarios + 5
+  concurrency/recovery scenarios from the Phase 2 validation pass; count
+  verified at **61** (56 Phase 1 + 5 FITS-bridge tests; the "566 -> 568?"
+  figure in an earlier task brief was a typo - the source says 56 -> 61).
+- **8 scope notes + the WCAG audit report** at the repo root
+  (PHASE2_FITS_BRIDGE_SCOPE.md, PHASE2_LIVE_CATALOG_SCOPE.md,
+  PHASE2_OIDC_SCOPE.md, PHASE2_WCAG_AUDIT.md, PHASE2_CLEANUP_SCOPE.md,
+  PHASE2_PERSISTENCE_SCOPE.md, PHASE2_EXOPLANET_SCOPE.md,
+  PHASE2_REPORTING_SCOPE.md, PHASE2_DEPLOYMENT_SCOPE.md) + the parent-doc
+  revision (Appendix C, 14 themes, applied in `2684cd7`).
+- **Root docs**: PHASE1_VALIDATION_REPORT.md (frozen),
+  PHASE1_CALIBRATION_CHECKLIST.md (86 sign-off rows across 5 modules),
+  PHASE1_EXIT_REVIEW.md (frozen decision list), the 9 PHASE2_* notes above,
+  and this document.
+
+## 6. What is NOT done and why (HUMAN-ONLY LIST)
+
+Each item: what it needs, who can do it, what must happen first.
+
+1. **Calibration sign-off.** PHASE1_CALIBRATION_CHECKLIST.md lists 86 rows
+   across 5 Phase-1 modules (crossmatch, triage, anomaly, diffextract,
+   integration); the triage/anomaly configs record an owner
+   ("H. Dewmina (provisional; astronomer approval required before
+   production)"), the crossmatch/diffextract rows (51) have none. The later
+   modules (exoplanet, reporting, persistence, live-catalog) carry
+   additional provisional constants in their own TODO.md files - the
+   calibration owner should collect all of them. Needs: an assigned
+   astronomer owner + target date (PHASE1_EXIT_REVIEW.md §8 decision 3).
+2. **Real ML model training.** ConvNeXt real/bogus ensemble, isolation
+   forest, MAE, RealNVP, calibrated stacking (anomaly); the exoplanet
+   vetting classifier; the Phase-1 provisional classifier (integration
+   gap-8, still deferred). All fixture-backed today. Needs: labeled
+   training corpora + GPU compute; the scaffold's score-combination rule is
+   a documented identity until then.
+3. **First-live-run validation.** Gaia DR4 / SIMBAD / 2MASS / AllWISE / NED
+   / MPC real-endpoint validation: ADQL column names, async TAP field
+   contract, snapshot headers, the MPC get-orb JSON contract, BINARY2
+   response check (currently raises QUERY_FAILED by design). NED TAP base
+   URL and the 2MASS/AllWISE table names are explicit first-live-run items
+   (crossmatch TODO 15/16/29). Needs: network + credentials; run per-catalog
+   with the rate limiter on.
+4. **Blind science validation (parent §8.5).** Real data, no hints,
+   astronomer judgment. Needs: real survey access + an astronomer; follows
+   calibration sign-off (item 1).
+5. **Live MAST/Lightkurve run.** Real TESS/Kepler/K2 products; the
+   exoplanet track is fixture-backed only (MAST adapter is a documented
+   boundary). Needs: MAST access + network; the exoplanet suite must stay
+   offline at test time, so this is a supervised live run, not a test.
+6. **Production deployment + real OIDC IdP.** The deploy scaffold is
+   static-only (no Docker daemon was available, no cluster exists; images
+   are placeholders). Needs: a real cluster, image build + registry
+   publish, a real IdP registration + redirect-URI registration + JWKS
+   rotation handling, persistent session store (Redis/DB), split-domain
+   cookie policy, TLS ingress (§5.1).
+7. **Registry submissions.** TNS, ExoFOP, NASA Exoplanet Archive: human-only
+   accounts and review. The reporting scaffold builds the payload and
+   reconciliation state but never submits (by design, Tract 7 D11). Needs:
+   confirmed candidates + account holders.
+8. **Screen-reader / keyboard-only user test.** The automated WCAG audit is
+   not a substitute (PHASE2_WCAG_AUDIT.md §5/§9): NVDA/VoiceOver/JAWS user
+   test, keyboard-only review flow, cognitive/plain-language checks, 200%
+   zoom reflow, motion/timing. Needs: human auditors + the sign-off block
+   in that document.
+9. **Reference MP4 publication decision.** Stays local-only (4,651,928 B,
+   excluded from every push by design). Whether to publish it as a release
+   asset is a human call (PHASE1_EXIT_REVIEW.md §8 decision 6).
+10. **Reporting parent-schema gaps.** 5 recorded in
+    services/reporting/TODO.md: covariance ordering convention, §9.1-vs-§4.6
+    report field gaps, transit-catalog crossmatch vocabulary,
+    report_signoffs column mapping, report_version. Needs: a parent-doc
+    revision decision.
+11. **.gitignore gaps.** The 2 uncovered web artifacts
+    (services/web/frontend/next-env.d.ts, tsconfig.tsbuildinfo) and
+    .ruff_cache/ are not in .gitignore; the root .gitignore was intentionally
+    frozen in every tract. A human should decide whether to add them.
+12. **Integration Windows-absolute path deps.**
+    services/integration/pyproject.toml pins
+    file:///E:/AI%20PROJECT/NASA/services/... path deps - non-portable;
+    the integration Dockerfile recreates that literal path inside the image
+    as a documented workaround. A human should decide the pyproject cleanup
+    (published wheels or a monorepo-aware build kit).
+13. **BFF has no /health route.** K8s uses a TCP socket probe on 4000
+    instead. A human could add /api/v1/health (the §5.2 dashboard endpoint
+    requires auth, so it is not probe-friendly).
+14. **package.json has no engines field** (any of the 4 web packages).
+    node:20-alpine was chosen by hand as the LTS baseline; align when
+    engines are declared.
+15. **e2e excluded from CI by choice.** The Playwright suite is offline but
+    `playwright install chromium` downloads browsers and needs the three
+    webServers (4100/4000/3000); a commented job body in ci.yml shows how
+    to enable it. A human should decide when the CI minutes are acceptable.
+16. **BINARY2 VOTable documented boundary (Tract 4, option B).** TABLEDATA
+    parsing only; a BINARY2/BINARY response raises QUERY_FAILED with a
+    reason (never a silent zero). Most TAP sync queries return TABLEDATA;
+    if the first live run sees BINARY2, implement the full IVOA decoder.
+
+## 7. Known limitations (from all TODO.md files, by theme)
+
+- **Provisional numerics pending calibration** (all modules): the 86
+  checklist rows plus per-module provisional constants (crossmatch
+  epochs/q-over-n/priors/MPC sigma; triage artifact threshold + penalty
+  magnitudes; anomaly alpha/density/bounds/priority defaults; diffextract
+  PSF width ratios; exoplanet BLS/vetting/classifier thresholds; reporting
+  naming/pdf defaults).
+- **Synthetic fixtures throughout**: FITS cutouts (regenerable,
+  sha256-verified), catalog rows, light curves, model scores, embedding
+  space (4-D fixture), web mock data - all seeded and deterministic.
+- **No real ML training / no real model inference**: fixture-backed
+  adapters and the documented identity score-combination rule everywhere.
+- **No live network at test time anywhere**: every suite is offline; live
+  mode is config-gated and mock-server tested.
+- **No live DB / no Postgres**: SQLite is the scaffold stand-in; Postgres
+  backend, pgSphere/PostGIS spatial index, row-level security, PITR, and
+  ClickHouse `detection_analytics` are deferred (persistence TODO).
+- **No Kafka publisher**: the transactional outbox row is the handoff
+  point; the draining publisher service is a separate tract.
+- **No real OIDC IdP / no production sessions**: in-memory session store,
+  no refresh tokens, split-domain cookie policy, auth rate limiting, and
+  JWKS rotation are deferred (web TODO 29-34).
+- **No real cloud / no image publish / no cluster apply**: deploy scaffold
+  is static + YAML-validated only (deployment scope D7).
+- **No registry submission / no ExoFOP upload**: reporting builds payloads,
+  never submits (reporting D11).
+- **No screen-reader or keyboard-only test** (WCAG §5; §6.8 above).
+- **No distortion-aware WCS / no SFFT / no ZOGY**: diffextract uses
+  simplified PSF-matched Gaussian subtraction (`simplified_psf_match`) and
+  WCS-derived global shift (`wcs_shift_v0.1.0`), both recorded as
+  scaffold algorithm identities; benchmarking is future work.
+- **TAP column names + async contract + snapshot headers pending first
+  live run** (crossmatch TODO 15/16/19/29/30).
+- **Reporting schema gaps** (5 items, §6.10) incl. the covariance-ordering
+  convention.
+- **Integration pyproject Windows-absolute deps** (§6.12); single-exposure
+  aggregation, one-detection-per-candidate, and fixed run clock are
+  documented scaffold simplifications (integration deferred-5/8/9).
+- **.gitignore gaps + root README live counter**: the counter is now
+  removed from the README (this tract); the .gitignore gaps remain for a
+  human (§6.11).
+- **Web UI deferrals**: SSE live updates, review-queue screen, saved
+  searches, bulk actions, sky viewer/Aladin, exoplanet detail panels,
+  LTTB downsampling, full caching policy, Zustand, ESLint (lint =
+  `tsc --noEmit`), in-memory idempotency cache (web TODO 12-27).
+- **Ingest synthetic contract**: the real archived RAPID native schema is
+  unresolved; the adapter validates a deliberately named synthetic
+  contract; live ingestion stays blocked until mappings are supplied and
+  contract-tested (ingest TODO 1-7).
+
+## 8. Sign-off block
+
+Reviewer: __________
+
+Role: __________
+
+Date: __________
+
+Decision: __________
+
+## 9. Relationship to prior documents
+
+- **PHASE1_VALIDATION_REPORT.md (frozen)** - the Phase 1 snapshot: six
+  §8 criteria (injection-recovery PASS, calibration PENDING, coverage
+  stress PARTIAL, concurrency PASS, WCAG then NOT EVALUATED, astronomer
+  sign-off PENDING), the 566-test sweep, and the remaining-obligations
+  list. Superseded on WCAG by PHASE2_WCAG_AUDIT.md (automated audit done,
+  manual checks pending); otherwise still the §8 reference.
+- **PHASE1_EXIT_REVIEW.md (frozen)** - the decision list (§8, 6 decisions).
+  Status now: decision 1 (Phase 1 exit) - CONDITIONAL-GO recommended, the
+  conditions map to §6 items 1/3/8; decision 2 (parent-schema revision,
+  14 themes) - RESOLVED in `2684cd7` (Appendix C); decision 3 (calibration
+  owner + date) - PENDING (§6.1); decision 4 (Phase 2 scope) - RESOLVED
+  (A -> B PoC -> B completion -> C -> tracts 1-9, all pushed); decision 5
+  (WCAG audit) - RESOLVED automated (`411cbe6`), manual sign-off pending;
+  decision 6 (MP4 disposition) - PENDING (§6.9).
+- **PHASE1_CALIBRATION_CHECKLIST.md (frozen)** - 86 sign-off rows across
+  the 5 Phase-1 modules; predates the exoplanet/reporting/persistence/
+  live-tuning provisional values, which live in the modules' TODO.md files
+  (§6.1).
+- **The 9 PHASE2_* notes** - the per-tract decision records (8 scope notes
+  + the WCAG audit report); each is frozen after its tract's push.
+- **This document** - the queue-closing status: verified milestone history,
+  tract results, test sweep, the human-only list, and the sign-off block.
+  It supersedes no frozen document; where it states a count, the count's
+  source is named (§4).
