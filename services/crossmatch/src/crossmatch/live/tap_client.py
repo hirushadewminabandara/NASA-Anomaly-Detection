@@ -9,15 +9,25 @@ TAP 1.1 as implemented here and are a first-live-run validation item
 (PHASE2_LIVE_CATALOG_SCOPE.md PoC boundary 3); per-candidate crossmatch
 uses the sync path only.
 
-VOTable parsing: TABLEDATA via ``xml.etree``; a BINARY2/BINARY response
-raises :class:`TapError` - the binary decoder is a documented boundary
-(scope note boundary 1), but the failure is explicit (the adapter reports
+VOTable parsing: TABLEDATA and BINARY2 via ``xml.etree`` + ``struct``.
+The BINARY2 wire model (per-row MSB-first NULL bitmap, big-endian numeric
+values, 4-byte big-endian length-prefixed variable strings, ASCII T/F/?
+booleans, 0x08-bit ``bit`` values) follows the IVOA VOTable 1.3+ BINARY2
+serialization and was cross-checked byte-for-byte against
+``astropy.io.votable``'s reader (astropy 8.0.3, the reference VO
+implementation) before commit. Legacy BINARY (pre-1.3) and array columns
+raise :class:`TapError` - documented boundaries (scope note boundary 1,
+crossmatch TODO note 14); the failure is explicit (the adapter reports
 QUERY_FAILED with the reason), never a silent zero (parent 3.2). Malformed
-XML or an unexpected shape raises :class:`TapError` likewise.
+XML, bad base64, or a truncated stream raises :class:`TapError` likewise.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
+import re
+import struct
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -59,9 +69,140 @@ def _convert(value: str, datatype: str) -> Any:
     return value
 
 
+def _b2_value(datatype: str, arraysize: str | None, take: Callable[[int], bytes]) -> Any:
+    """Read one BINARY2 value from the stream via ``take(n)``.
+
+    Wire model (cross-checked against astropy.io.votable 8.0.3):
+      bit                 1 byte; True when the 0x08 bit is set
+      boolean             1 ASCII byte: T/t/1 true, F/f/0 false, ?/NUL/space NULL
+      byte                1 byte signed (legacy VOTable 1.1 datatype)
+      unsignedByte        1 byte unsigned
+      short / int / long  2/4/8 bytes big-endian signed
+      float / double      4/8 bytes big-endian
+      floatComplex        8 bytes big-endian (re, im)
+      doubleComplex       16 bytes big-endian (re, im)
+      char "*"            4-byte big-endian length + ASCII bytes
+      char N              N bytes, NUL-padded
+      unicodeChar "*"     4-byte big-endian length (UTF-16 code units) + UTF-16-BE
+      unicodeChar N       2N bytes UTF-16-BE, NUL-padded
+    """
+    datatype = datatype.lower()  # parse_votable lowercases; defensive for direct callers
+    if arraysize not in (None, "*") and datatype not in ("char", "unicodechar"):
+        raise TapError(
+            f"BINARY2 array columns are not supported (datatype {datatype!r}, "
+            f"arraysize {arraysize!r})"
+        )
+    if datatype == "bit":
+        return bool(take(1)[0] & 0x08)
+    if datatype == "boolean":
+        byte = take(1)
+        if byte in (b"T", b"t", b"1"):
+            return True
+        if byte in (b"F", b"f", b"0"):
+            return False
+        if byte in (b"?", b"\x00", b" "):
+            return None
+        raise TapError(f"invalid boolean byte {byte!r} in BINARY2 stream")
+    if datatype == "byte":
+        return struct.unpack(">b", take(1))[0]
+    if datatype == "unsignedbyte":
+        return take(1)[0]
+    if datatype == "short":
+        return struct.unpack(">h", take(2))[0]
+    if datatype == "int":
+        return struct.unpack(">i", take(4))[0]
+    if datatype == "long":
+        return struct.unpack(">q", take(8))[0]
+    if datatype == "float":
+        return struct.unpack(">f", take(4))[0]
+    if datatype == "double":
+        return struct.unpack(">d", take(8))[0]
+    if datatype == "floatcomplex":
+        re_part, im_part = struct.unpack(">ff", take(8))
+        return complex(re_part, im_part)
+    if datatype == "doublecomplex":
+        re_part, im_part = struct.unpack(">dd", take(16))
+        return complex(re_part, im_part)
+    if datatype == "char":
+        if arraysize in (None, "*"):
+            (length,) = struct.unpack(">I", take(4))
+            raw = take(length)
+        else:
+            raw = take(int(arraysize)).split(b"\x00", 1)[0]
+        try:
+            return raw.decode("ascii")
+        except UnicodeDecodeError as exc:
+            raise TapError(f"invalid char value in BINARY2 stream: {exc}") from exc
+    if datatype == "unicodechar":
+        if arraysize in (None, "*"):
+            (units,) = struct.unpack(">I", take(4))
+            raw = take(2 * units)
+        else:
+            raw = take(2 * int(arraysize))
+            cut = raw.find(b"\x00\x00")
+            if cut != -1:
+                raw = raw[:cut]
+            if len(raw) % 2:
+                raw = raw[:-1]
+        try:
+            return raw.decode("utf_16_be")
+        except UnicodeDecodeError as exc:
+            raise TapError(f"invalid unicodeChar value in BINARY2 stream: {exc}") from exc
+    raise TapError(f"unsupported VOTable datatype {datatype!r} in BINARY2 stream")
+
+
+def _parse_binary2(
+    payload: bytes, fields: list[tuple[str, str, str | None]]
+) -> list[dict[str, Any]]:
+    """Decode a BINARY2 payload into row dicts (NULL -> None throughout).
+
+    Per row: ceil(len(fields)/8)-byte MSB-first NULL bitmap (bit 1 = NULL),
+    then one value per field in FIELD order (no per-value null flags).
+    Rows are not counted - decoding runs until the stream is exhausted.
+
+    NULL normalization: a set bitmap bit yields None for any datatype;
+    char/unicodeChar additionally normalize empty values to None (astropy
+    ignores the bitmap for strings - its issue 8995 - and returns ''
+    unmasked; this decoder normalizes to None, matching the TABLEDATA
+    path's empty-cell -> None rule).
+    """
+    n_fields = len(fields)
+    if n_fields == 0:
+        return []
+    bitmap_len = (n_fields + 7) // 8
+    total = len(payload)
+    pos = 0
+
+    def take(n: int) -> bytes:
+        nonlocal pos
+        if pos + n > total:
+            raise TapError(
+                f"truncated BINARY2 stream (needed {n} bytes at offset {pos}, "
+                f"{total} available)"
+            )
+        chunk = payload[pos:pos + n]
+        pos += n
+        return chunk
+
+    rows: list[dict[str, Any]] = []
+    while pos < total:
+        mask_bits = take(bitmap_len)
+        row: dict[str, Any] = {}
+        for i, (name, datatype, arraysize) in enumerate(fields):
+            is_null = bool(mask_bits[i // 8] >> (7 - i % 8) & 1)
+            value = _b2_value(datatype, arraysize, take)
+            if is_null or value == "":
+                row[name] = None
+            else:
+                row[name] = value
+        rows.append(row)
+    return rows
+
+
 def parse_votable(xml_bytes: bytes) -> list[dict[str, Any]]:
-    """Parse VOTable TABLEDATA into row dicts. Raises TapError on malformed
-    XML or a non-VOTable root."""
+    """Parse VOTable TABLEDATA or BINARY2 into row dicts. Raises TapError
+    on malformed XML, a non-VOTable root, legacy BINARY, array columns,
+    bad base64, or a truncated binary stream."""
     try:
         root = ET.fromstring(xml_bytes)
     except ET.ParseError as exc:
@@ -69,23 +210,40 @@ def parse_votable(xml_bytes: bytes) -> list[dict[str, Any]]:
     if _local(root.tag) != "VOTABLE":
         raise TapError(f"not a VOTable (root {_local(root.tag)!r})")
 
-    fields: list[tuple[str, str]] = []
+    fields: list[tuple[str, str, str | None]] = []
     rows: list[dict[str, Any]] = []
     for element in root.iter():
         name = _local(element.tag)
-        if name == "FIELD" and element.get("name"):
-            fields.append((element.get("name"), (element.get("datatype") or "char").lower()))
+        if name == "FIELD":
+            field_name = element.get("name")
+            if field_name:
+                fields.append((
+                    field_name,
+                    (element.get("datatype") or "char").lower(),
+                    element.get("arraysize"),
+                ))
         elif name == "DATA":
             for block in element:
                 block_name = _local(block.tag)
-                if block_name in ("BINARY2", "BINARY"):
+                if block_name == "BINARY":
                     raise TapError(
-                        f"VOTable uses {block_name} serialization (binary stream); "
-                        "the TAP client parses TABLEDATA only - BINARY2 is a "
-                        "documented boundary (PHASE2_LIVE_CATALOG_SCOPE.md PoC "
-                        "boundary 1). Raising explicitly so the adapter reports "
-                        "QUERY_FAILED with a reason, never a silent zero (parent 3.2)."
+                        "VOTable uses legacy BINARY serialization (pre-1.3); "
+                        "the TAP client decodes TABLEDATA and BINARY2 only. "
+                        "Raising explicitly so the adapter reports QUERY_FAILED "
+                        "with a reason, never a silent zero (parent 3.2)."
                     )
+                if block_name == "BINARY2":
+                    parts = [block.text or ""]
+                    for child in block.iter():
+                        if child is not block:
+                            parts.append(child.text or "")
+                    text = re.sub(r"\s+", "", "".join(parts))
+                    try:
+                        payload = base64.b64decode(text, validate=True)
+                    except (binascii.Error, ValueError) as exc:
+                        raise TapError(f"invalid base64 in BINARY2 stream: {exc}") from exc
+                    rows.extend(_parse_binary2(payload, fields))
+                    continue
                 if block_name != "TABLEDATA":
                     continue
                 for tr in block:
@@ -97,7 +255,7 @@ def parse_votable(xml_bytes: bytes) -> list[dict[str, Any]]:
                         if _local(td.tag) == "TD"
                     ]
                     row: dict[str, Any] = {}
-                    for (field_name, datatype), cell in zip(fields, cells):
+                    for (field_name, datatype, _arrsize), cell in zip(fields, cells):
                         row[field_name] = _convert(cell, datatype)
                     rows.append(row)
     return rows

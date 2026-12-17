@@ -21,6 +21,7 @@ import { MockStore } from "./mock/store";
 import { registerCandidateRoutes } from "./routes/candidates";
 import { registerReviewActionRoutes } from "./routes/reviewActions";
 import { registerMockCutoutRoutes } from "./routes/mockCutouts";
+import { registerHealthRoute } from "./routes/health";
 
 export interface BuildAppOptions extends LoadConfigOverrides {}
 
@@ -66,6 +67,7 @@ export async function buildApp(
   const oidc = cfg.oidc ? new OidcClient(cfg.oidc) : null;
   registerAuth(app, cfg, sessions);
   registerProblemHandling(app);
+  registerHealthRoute(app); // unauthenticated /health (probes + compose healthcheck)
   registerAuthRoutes(app, cfg, sessions, oidc);
 
   // Fresh store per app instance: review mutations and the idempotency

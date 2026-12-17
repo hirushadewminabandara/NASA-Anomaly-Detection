@@ -74,18 +74,32 @@ Recorded per AC8 (categorized; 0 invented-field workarounds — every live
 field is a `CatalogAdapter` protocol field, and documented defaults are
 grounded in config values):
 
-14. **VOTable BINARY2 - documented boundary (Tract 4 disposition: option B)**
-    - TABLEDATA parsing only (stdlib `xml.etree`); the BINARY2 binary decoder
-    stays deferred (a full IVOA VOTable 1.4 BINARY2 decoder is non-trivial and
-    `tap_client.py` is deliberately stdlib-only - no heavy dep added). The
-    parser now RAISES `TapError` explicitly on a BINARY2/BINARY response
-    (previously it silently returned zero rows), so the adapter reports
-    QUERY_FAILED with a reason - never a silent zero (parent 3.2). Most TAP
-    sync queries return TABLEDATA (Gaia/SIMBAD default to TABLEDATA for small
-    sync queries per IVOA TAP 1.1); the first live run should be checked for
-    BINARY2 responses, and the decoder implemented (option A) then if any
-    appear. (scope note boundary 1; disposition recorded in
-    PHASE2_CLEANUP_SCOPE.md - the scope note itself is frozen/read-only)
+14. **VOTable BINARY2 - RESOLVED (post-queue cleanup, 2026-12-17; option A implemented)**
+    - The stdlib-only BINARY2 decoder is implemented in `live/tap_client.py`
+      (`_parse_binary2` + `_b2_value`): per-row MSB-first NULL bitmap
+      (ceil(N/8) bytes, bit 1 = NULL), big-endian numeric values
+      (unsignedByte/short/int/long/float/double/floatComplex/doubleComplex),
+      4-byte big-endian length-prefixed variable `char` (ASCII) and
+      `unicodeChar` (UTF-16-BE), NUL-padded fixed-width strings, ASCII
+      T/F/? `boolean` bytes, and 0x08-bit `bit` values. `tap_client.py`
+      remains stdlib-only (no heavy dep added), per this note's original
+      constraint.
+    - Wire model provenance: derived from the IVOA VOTable 1.3+ BINARY2
+      serialization (BINARY2 was introduced in VOTable 1.3, not 1.4 - this
+      note previously said 1.4) and cross-checked byte-for-byte against
+      `astropy.io.votable`'s reader (astropy 8.0.3, the reference VO
+      implementation) before commit: hand-built payloads for every datatype
+      + NULL positions parsed identically in both readers. 14 committed
+      tests in `tests/test_tap_client.py` (suite: 159 passed).
+    - Documented boundaries (explicit `TapError`, never a silent zero -
+      parent 3.2): legacy BINARY (pre-1.3) still raises; array columns
+      raise; truncated streams and bad base64 raise. String NULLs: astropy
+      ignores the row bitmap for char/unicodeChar (its issue 8995) and
+      returns '' unmasked; this decoder normalizes empty strings to None
+      (matching the TABLEDATA path's empty-cell -> None rule).
+    - Most TAP sync queries still return TABLEDATA (Gaia/SIMBAD default);
+      the first live run should confirm which serialization each service
+      actually returns (validation item, PHASE2_LIVE_CATALOG_SCOPE.md).
 15. **Gaia/SIMBAD ADQL column names** — the PoC column sets follow the
     parent §3.2 table descriptions; validate against the live services on
     the first real run. A missing expected column → `QUERY_FAILED` (schema

@@ -24,3 +24,10 @@ __pycache__/
 .pytest_cache/
 .local/
 # NOTE: uv.lock is tracked intentionally; do not add it to .gitignore
+
+# Post-queue cleanup (2026-12-17): web build artifacts + ruff cache that the
+# existing patterns did not cover (deploy scope section 4 gaps; root .gitignore
+# edit authorized by the post-queue task).
+services/web/frontend/next-env.d.ts
+services/web/frontend/tsconfig.tsbuildinfo
+.ruff_cache/

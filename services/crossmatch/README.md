@@ -149,3 +149,9 @@ mode-transparent (`build_adapters` selects the fixture or live adapter per
 catalog). Design decisions D1–D11 and the PoC boundaries live
 in `PHASE2_LIVE_CATALOG_SCOPE.md` (repo root). Tests run against an offline
 mock TAP/HTTP server (`tests/live_mock.py`) — no real network at test time.
+
+VOTable parsing covers TABLEDATA and BINARY2 (stdlib-only decoder in
+`live/tap_client.py`, wire model cross-checked against `astropy.io.votable`
+8.0.3 - post-queue cleanup, 2026-12-17). Legacy BINARY (pre-1.3) and array
+columns raise `TapError` explicitly (documented boundaries; the adapter
+reports QUERY_FAILED with a reason, never a silent zero).

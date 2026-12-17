@@ -277,13 +277,15 @@ def _package_root() -> Path:
 
 
 def _fixture_uri(config: CrossmatchConfig, catalog_key: str, candidate_id: str) -> str:
+    # Machine-independent display (2026-12-17 CI fix): package-relative,
+    # else repo-root-relative, else absolute - see crossmatch/fixture_uri.py.
+    # Function-local import matches this module's existing lazy-import style
+    # (see crossmatch_candidate below) and keeps the import graph simple.
+    from crossmatch.fixture_uri import fixture_display_path
+
     rel = Path(f"{catalog_key}_{candidate_id}.json")
     path = config.resolve(config.fixture_dir / rel.name)
-    try:
-        display = path.relative_to(_package_root()).as_posix()
-    except ValueError:
-        display = path.as_posix()
-    return f"astra-fixture://{display}"
+    return f"astra-fixture://{fixture_display_path(path)}"
 
 
 def crossmatch_candidate(candidate: CandidateRecord, config: CrossmatchConfig) -> CrossMatchResult:

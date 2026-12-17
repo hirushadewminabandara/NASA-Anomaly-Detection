@@ -38,9 +38,15 @@ services:
       OIDC_ROLE_CLAIM: ${OIDC_ROLE_CLAIM:-roles}
       OIDC_ROLE_MAPPING_JSON: ${OIDC_ROLE_MAPPING_JSON:-}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false} # true behind TLS (§5.1)
-    # NO healthcheck: the BFF has no /health route (grep of bff/src clean -
-    # recorded gap R9; siblings are read-only, so it is not added here).
-    # K8s uses TCP socket probes on 4000 instead. Do not invent a probe.
+    # /health is unauthenticated (lives outside the /api/v1/* auth preHandler
+    # - see src/routes/health.ts); the TCP-only probe era ended with the
+    # post-queue cleanup (deploy scope section 4 gap, closed 2026-12-17).
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
 
   web-frontend:
     build:

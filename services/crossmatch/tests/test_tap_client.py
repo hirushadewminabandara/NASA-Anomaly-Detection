@@ -6,6 +6,8 @@ the async flow uses a scripted transport (submit -> poll -> fetch).
 
 from __future__ import annotations
 
+import base64
+import struct
 import urllib.parse
 from pathlib import Path
 
@@ -92,22 +94,268 @@ def test_non_votable_root_raises() -> None:
         parse_votable(b"<html><body>nope</body></html>")
 
 
-def test_binary2_votable_raises_documented_boundary_error() -> None:
-    # Tract 4 (BINARY2 documented boundary, scope note boundary 1): the parser
-    # is TABLEDATA-only. A BINARY2/BINARY response must fail explicitly (-> the
-    # adapter's QUERY_FAILED), never silently return zero rows (parent 3.2). The
-    # blob is never decoded - the parser raises on detecting the data block.
-    binary2 = (
-        b'<?xml version="1.0" encoding="UTF-8"?>\n'
-        b'<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.4">\n'
-        b'  <RESOURCE type="results"><TABLE>\n'
-        b'    <FIELD name="ra" datatype="double"/>\n'
-        b'    <DATA><BINARY2 base64="true">AAAAD9/+/w==</BINARY2></DATA>\n'
-        b'  </TABLE></RESOURCE>\n'
-        b"</VOTABLE>\n"
+# --- BINARY2 wire-model helpers (post-queue cleanup: BINARY2 decoder) -----
+# The payload builders below encode the validated wire model (per-row
+# MSB-first NULL bitmap, big-endian numerics, 4-byte BE length-prefixed var
+# strings, ASCII T/F/? booleans, 0x08-bit bit values). The model was derived
+# from the IVOA VOTable 1.3+ BINARY2 serialization and cross-checked
+# byte-for-byte against astropy.io.votable's reader (astropy 8.0.3) before
+# commit - see crossmatch TODO note 14 and tap_client._b2_value.
+
+
+def _b2_bitmap(null_flags: list[bool]) -> bytes:
+    out = bytearray((len(null_flags) + 7) // 8)
+    for i, is_null in enumerate(null_flags):
+        if is_null:
+            out[i // 8] |= 0x80 >> (i % 8)
+    return bytes(out)
+
+
+def _b2_payload(fields: list[tuple[str, str, str | None]], rows: list[list]) -> bytes:
+    payload = b""
+    for row in rows:
+        payload += _b2_bitmap([v is None for v in row])
+        for (_name, dt, arrsize), v in zip(fields, row):
+            dt = dt.lower()
+            if v is None:
+                if dt == "boolean":
+                    payload += b"?"
+                    continue
+                if dt == "bit":
+                    v = False
+                elif dt in ("char", "unicodechar"):
+                    v = ""
+                elif dt in ("floatcomplex", "doublecomplex"):
+                    v = (0.0, 0.0)
+                else:
+                    v = 0
+            if dt == "boolean":
+                payload += b"T" if v else b"F"
+            elif dt == "bit":
+                payload += b"\x08" if v else b"\x00"
+            elif dt == "char":
+                if arrsize in (None, "*"):
+                    raw = v.encode("ascii")
+                    payload += struct.pack(">I", len(raw)) + raw
+                else:
+                    payload += v.encode("ascii").ljust(int(arrsize), b"\x00")[: int(arrsize)]
+            elif dt == "unicodechar":
+                enc = v.encode("utf_16_be")
+                if arrsize in (None, "*"):
+                    payload += struct.pack(">I", len(enc) // 2) + enc
+                else:
+                    payload += enc.ljust(2 * int(arrsize), b"\x00")[: 2 * int(arrsize)]
+            elif dt == "unsignedbyte":
+                payload += struct.pack(">B", v)
+            elif dt == "short":
+                payload += struct.pack(">h", v)
+            elif dt == "int":
+                payload += struct.pack(">i", v)
+            elif dt == "long":
+                payload += struct.pack(">q", v)
+            elif dt == "float":
+                payload += struct.pack(">f", v)
+            elif dt == "double":
+                payload += struct.pack(">d", v)
+            elif dt == "floatcomplex":
+                payload += struct.pack(">ff", v[0], v[1])
+            elif dt == "doublecomplex":
+                payload += struct.pack(">dd", v[0], v[1])
+            else:
+                raise AssertionError(f"test builder: unsupported {dt}")
+    return payload
+
+
+def _b2_votable(
+    fields: list[tuple[str, str, str | None]],
+    rows: list[list],
+    *,
+    stream: bool = True,
+) -> bytes:
+    field_xml = "".join(
+        f'<FIELD name="{n}" datatype="{d}"' + (f' arraysize="{a}"' if a else "") + "/>"
+        for n, d, a in fields
     )
-    with pytest.raises(TapError, match="TABLEDATA only"):
-        parse_votable(binary2)
+    b64 = base64.b64encode(_b2_payload(fields, rows)).decode("ascii")
+    data = (
+        f'<BINARY2><STREAM encoding="base64">{b64}</STREAM></BINARY2>'
+        if stream
+        else f'<BINARY2 base64="true">{b64}</BINARY2>'
+    )
+    return (
+        '<?xml version="1.0"?>\n'
+        '<VOTABLE version="1.3" xmlns="http://www.ivoa.net/xml/VOTable/v1.3">'
+        f"<RESOURCE><TABLE>{field_xml}<DATA>{data}</DATA></TABLE></RESOURCE></VOTABLE>"
+    ).encode("utf-8")
+
+
+def _b2_xml_with_raw(fields_xml: str, stream_inner: str) -> bytes:
+    return (
+        '<?xml version="1.0"?>\n'
+        '<VOTABLE version="1.3" xmlns="http://www.ivoa.net/xml/VOTable/v1.3">'
+        f"<RESOURCE><TABLE>{fields_xml}<DATA>{stream_inner}</DATA></TABLE></RESOURCE></VOTABLE>"
+    ).encode("utf-8")
+
+
+def test_binary2_core_roundtrip() -> None:
+    fields = [("id", "char", "*"), ("n", "int", None), ("x", "double", None)]
+    rows = [
+        ["src_1", 42, 1.5],
+        [None, 7, None],
+        ["src_3", None, 2.25],
+        ["src_4", -5, 1.0 / 3.0],
+    ]
+    parsed = parse_votable(_b2_votable(fields, rows))
+    assert parsed == [
+        {"id": "src_1", "n": 42, "x": 1.5},
+        {"id": None, "n": 7, "x": None},
+        {"id": "src_3", "n": None, "x": 2.25},
+        {"id": "src_4", "n": -5, "x": 1.0 / 3.0},
+    ]
+
+
+def test_binary2_int_widths() -> None:
+    fields = [
+        ("a", "unsignedByte", None),
+        ("b", "short", None),
+        ("d", "int", None),
+        ("f", "long", None),
+    ]
+    rows = [
+        [0, -32768, -2**31, -2**63],
+        [255, 32767, 2**31 - 1, 2**63 - 1],
+    ]
+    parsed = parse_votable(_b2_votable(fields, rows))
+    assert parsed[0] == {"a": 0, "b": -32768, "d": -2**31, "f": -2**63}
+    assert parsed[1] == {"a": 255, "b": 32767, "d": 2**31 - 1, "f": 2**63 - 1}
+
+
+def test_binary2_float_complex() -> None:
+    fields = [
+        ("f", "float", None),
+        ("d", "double", None),
+        ("fc", "floatComplex", None),
+        ("dc", "doubleComplex", None),
+    ]
+    rows = [[1.5, 2.5, (1.0, 2.0), (3.0, 4.0)], [None, None, None, None]]
+    parsed = parse_votable(_b2_votable(fields, rows))
+    assert parsed[0]["f"] == pytest.approx(1.5)
+    assert parsed[0]["d"] == 2.5
+    assert parsed[0]["fc"] == complex(1.0, 2.0)
+    assert parsed[0]["dc"] == complex(3.0, 4.0)
+    assert parsed[1] == {"f": None, "d": None, "fc": None, "dc": None}
+
+
+def test_binary2_boolean_and_bit() -> None:
+    fields = [("flag", "boolean", None), ("b", "bit", None)]
+    rows = [[True, True], [False, False], [None, True]]
+    parsed = parse_votable(_b2_votable(fields, rows))
+    assert parsed == [
+        {"flag": True, "b": True},
+        {"flag": False, "b": False},
+        {"flag": None, "b": True},
+    ]
+
+
+def test_binary2_fixed_char_and_unicode() -> None:
+    fields = [
+        ("code", "char", "4"),
+        ("name", "unicodeChar", "*"),
+        ("uni", "unicodeChar", "3"),
+    ]
+    rows = [["ABCD", "caf\u00e9", "abc"], ["XY", None, "d\u00e9f"], [None, "\u4f60\u597d", None]]
+    parsed = parse_votable(_b2_votable(fields, rows))
+    assert parsed[0] == {"code": "ABCD", "name": "caf\u00e9", "uni": "abc"}
+    assert parsed[1] == {"code": "XY", "name": None, "uni": "d\u00e9f"}
+    assert parsed[2] == {"code": None, "name": "\u4f60\u597d", "uni": None}
+
+
+def test_binary2_bitmap_padding_nine_cols() -> None:
+    fields = [(f"c{i}", "int", None) for i in range(9)]
+    rows = [[None] * 9, [1, 2, 3, 4, 5, 6, 7, 8, 9]]
+    parsed = parse_votable(_b2_votable(fields, rows))
+    assert parsed[0] == {f"c{i}": None for i in range(9)}
+    assert parsed[1] == {f"c{i}": i + 1 for i in range(9)}
+
+
+def test_binary2_zero_rows() -> None:
+    assert parse_votable(_b2_votable([("id", "char", "*")], [])) == []
+
+
+def test_binary2_direct_text_base64_attribute() -> None:
+    # <BINARY2 base64="true">...text...</BINARY2> form (no STREAM child).
+    fields = [("id", "char", "*"), ("n", "int", None)]
+    parsed = parse_votable(_b2_votable(fields, [["src_9", 7]], stream=False))
+    assert parsed == [{"id": "src_9", "n": 7}]
+
+
+def test_binary2_and_tabledata_blocks_combine() -> None:
+    fields = [("id", "char", "*"), ("n", "int", None)]
+    fields_xml = '<FIELD name="id" datatype="char" arraysize="*"/><FIELD name="n" datatype="int"/>'
+    tabledata = "<TABLEDATA><TR><TD>src_t</TD><TD>5</TD></TR></TABLEDATA>"
+    b64 = base64.b64encode(_b2_payload(fields, [["src_b", 6]])).decode("ascii")
+    binary2 = f'<BINARY2><STREAM encoding="base64">{b64}</STREAM></BINARY2>'
+    xml = (
+        '<?xml version="1.0"?>\n'
+        '<VOTABLE version="1.3" xmlns="http://www.ivoa.net/xml/VOTable/v1.3">'
+        "<RESOURCE><TABLE>" + fields_xml
+        + f"<DATA>{tabledata}</DATA><DATA>{binary2}</DATA>"
+        + "</TABLE></RESOURCE></VOTABLE>"
+    ).encode("utf-8")
+    assert parse_votable(xml) == [
+        {"id": "src_t", "n": 5},
+        {"id": "src_b", "n": 6},
+    ]
+
+
+def test_binary2_truncated_stream_raises() -> None:
+    fields = [("id", "char", "*"), ("n", "int", None)]
+    payload = _b2_payload(fields, [["src_1", 42]])[:-2]
+    b64 = base64.b64encode(payload).decode("ascii")
+    xml = _b2_xml_with_raw(
+        '<FIELD name="id" datatype="char" arraysize="*"/><FIELD name="n" datatype="int"/>',
+        f'<BINARY2><STREAM encoding="base64">{b64}</STREAM></BINARY2>',
+    )
+    with pytest.raises(TapError, match="truncated BINARY2"):
+        parse_votable(xml)
+
+
+def test_binary2_invalid_base64_raises() -> None:
+    xml = _b2_xml_with_raw(
+        '<FIELD name="id" datatype="char" arraysize="*"/>',
+        '<BINARY2><STREAM encoding="base64">!!!not-base64!!!</STREAM></BINARY2>',
+    )
+    with pytest.raises(TapError, match="invalid base64"):
+        parse_votable(xml)
+
+
+def test_binary2_unknown_datatype_raises() -> None:
+    xml = _b2_xml_with_raw(
+        '<FIELD name="x" datatype="weirddt"/>',
+        '<BINARY2><STREAM encoding="base64">AA==</STREAM></BINARY2>',
+    )
+    with pytest.raises(TapError, match="unsupported VOTable datatype"):
+        parse_votable(xml)
+
+
+def test_binary2_array_column_raises() -> None:
+    xml = _b2_xml_with_raw(
+        '<FIELD name="v" datatype="int" arraysize="3"/>',
+        '<BINARY2><STREAM encoding="base64">AA==</STREAM></BINARY2>',
+    )
+    with pytest.raises(TapError, match="array columns are not supported"):
+        parse_votable(xml)
+
+
+def test_legacy_binary_still_raises() -> None:
+    # Legacy BINARY (pre-1.3) stays a documented boundary: explicit failure
+    # -> adapter QUERY_FAILED, never a silent zero (parent 3.2).
+    xml = _b2_xml_with_raw(
+        '<FIELD name="ra" datatype="double"/>',
+        '<BINARY><STREAM encoding="base64">AAAAD9/+/w==</STREAM></BINARY>',
+    )
+    with pytest.raises(TapError, match="legacy BINARY"):
+        parse_votable(xml)
 
 
 def test_async_flow_submit_poll_fetch() -> None:

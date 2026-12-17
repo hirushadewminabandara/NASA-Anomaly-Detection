@@ -217,6 +217,26 @@ cleanup (F4: .gitignore not modified here).
   (0.317 alerts/s baseline, 10k/s load-test target) are for the production
   sizing tract, not the scaffold.
 
+### Post-queue update (2026-12-17 cleanup session)
+
+Four gaps above are now closed by the post-queue cleanup session (each fix
+verified by its own test run; see COMPLETION_STATUS.md section 6.12 and the
+per-service TODO ledgers):
+
+- **BFF `/health`**: added (`src/routes/health.ts`, unauthenticated - outside
+  the /api/v1/* auth hook); K8s probes switched TCP -> HTTP `/health`;
+  compose healthcheck added.
+- **`engines` field**: declared `node >= 20` in all four web package.json
+  files (matches the node:20-alpine scaffold baseline + CI node-version).
+- **integration Windows-absolute `file://` deps**: replaced with portable
+  `[tool.uv.sources]` relative paths (commit 9a1b58bd); the Dockerfile now
+  installs the five packages under `/build/services` with pinned uv.
+- **2 uncovered web artifacts + `.ruff_cache/`**: added to root .gitignore.
+
+Still open (human/future tract): build-context bloat (root .dockerignore),
+image registry publish, placeholder resource values, stale root README test
+count (root README is edited only for a Status pointer, Phase 2, if needed).
+
 ## 5. Honest execution statement (R8/AC10)
 
 - **Docker: NOT run.** No daemon was available/used in this environment; no

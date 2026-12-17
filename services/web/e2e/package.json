@@ -2,6 +2,9 @@
   "name": "@astra/web-e2e",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test:e2e": "playwright test"
   },

@@ -2,6 +2,9 @@
   "name": "@astra/web-bff",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "description": "ASTRA web BFF: Fastify backend-for-frontend serving mock candidate data (Phase 1 scaffold)",
   "scripts": {

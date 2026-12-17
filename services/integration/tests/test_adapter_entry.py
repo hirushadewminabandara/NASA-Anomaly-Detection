@@ -20,6 +20,7 @@ import dataclasses
 import hashlib
 import json
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -31,7 +32,13 @@ from integration.pipeline import run_pipeline
 INTEGRATION_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = INTEGRATION_ROOT / "config.example.yaml"
 ADAPTER_ROOT = INTEGRATION_ROOT.parent / "ingest" / "rapid_replay_adapter"
-ADAPTER_VENV_PY = ADAPTER_ROOT / ".venv" / "Scripts" / "python.exe"
+# The adapter venv layout is platform-dependent (2026-12-17 CI fix: the
+# Windows-only Scripts/python.exe check made the two adapter-entry tests
+# skip on Linux runners even after `uv sync` created .venv/bin/python).
+if sys.platform == "win32":
+    ADAPTER_VENV_PY = ADAPTER_ROOT / ".venv" / "Scripts" / "python.exe"
+else:
+    ADAPTER_VENV_PY = ADAPTER_ROOT / ".venv" / "bin" / "python"
 CUTOUT_FIXTURES = ADAPTER_ROOT / "tests" / "fixtures" / "cutouts"
 
 

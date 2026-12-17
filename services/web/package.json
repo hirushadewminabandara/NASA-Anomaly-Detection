@@ -2,6 +2,9 @@
   "name": "astra-web",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "description": "ASTRA Phase 1 web application: Next.js frontend + Fastify BFF (mock-data-driven scaffold)",
   "workspaces": [
     "bff",

@@ -43,6 +43,7 @@ from crossmatch.adapter_protocol import (
     QueryConstraints,
 )
 from crossmatch.config import CatalogConfig, CrossmatchConfig
+from crossmatch.fixture_uri import fixture_display_path
 from crossmatch.likelihood import tangent_plane_separation_arcsec
 
 
@@ -110,12 +111,9 @@ class FixtureCatalogAdapter:
             parsed = [self._parse_match(m) for m in (raw.get("matches") or [])]
             matches = tuple(m for m in parsed if _within_radius(position, m, radius_arcsec))
 
-        pkg_root = Path(__file__).resolve().parents[3]
-        try:
-            rel = path.relative_to(pkg_root).as_posix()
-        except ValueError:
-            rel = path.as_posix()
-        uri = f"astra-fixture://{rel}"
+        # Machine-independent display (2026-12-17 CI fix): package-relative,
+        # else repo-root-relative, else absolute - see crossmatch/fixture_uri.py.
+        uri = f"astra-fixture://{fixture_display_path(path)}"
         return CatalogQueryResult(
             catalog=self.catalog,
             display_name=self.display_name,

@@ -23,7 +23,7 @@
       "evidence_state": "COMPLETE"
     },
     "feature_hash": "27b3e4ec5c480547ace42eec57e731b205eac3bd49efb9da2e755fa2366195c1",
-    "evidence_hash": "5c411dec77a37ffc4c0f6ac1a42a8e456926e27c28c05f21c072e8a22b79625a",
+    "evidence_hash": "fe4db48e0ed861e68dff451df20433c5836c7fb1cae354d12efa97809a446142",
     "score": {
       "real_probability": 0.97,
       "anomaly_score": 0.85,
@@ -42,6 +42,7 @@
     "exploration_flag is pinned after the first deterministic run (triage seed 20261215, rate 0.05).",
     "Model fixture scores are synthesized scenario values, not calibrated (Appendix B.6 sign-off pending).",
     "queue_tier P2 per the triage config boundaries (0.50 <= priority < p1 boundary).",
-    "exploration_flag/transition_reason/hashes/score pinned from the first deterministic run (2026-12-16); PENDING_REVIEW + P2 + 0.605 are the designed scenario outcome."
+    "exploration_flag/transition_reason/hashes/score pinned from the first deterministic run (2026-12-16); PENDING_REVIEW + P2 + 0.605 are the designed scenario outcome.",
+    "evidence_hash re-pinned 2026-12-17 (CI fix series): crossmatch query_manifest_uri is now repo-root-relative (crossmatch/fixture_uri.py) instead of embedding the checkout root, so the hashed evidence payload is machine-independent. The previous pin 5c411dec77a37ffc4c0f6ac1a42a8e456926e27c28c05f21c072e8a22b79625a encoded the Windows checkout path and could never match a Linux runner; feature_hash is unchanged (the feature vector never carried paths)."
   ]
 }

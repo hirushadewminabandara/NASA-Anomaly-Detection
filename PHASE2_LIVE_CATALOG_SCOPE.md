@@ -224,9 +224,13 @@ same live layer.
 
 ## PoC boundaries & validation items (recorded, not guessed)
 
-1. **VOTable BINARY2 deferred** — TABLEDATA parsing only (stdlib); BINARY2
-   (binary streams) needs a binary parser; most TAP sync queries return
-   TABLEDATA or CSV. Follow-up item.
+1. **VOTable BINARY2 — RESOLVED (post-queue cleanup, 2026-12-17)** — the
+   stdlib BINARY2 decoder is implemented in `tap_client.py` (per-row NULL
+   bitmap, big-endian numerics, length-prefixed strings; wire model
+   cross-checked against `astropy.io.votable` 8.0.3; 14 committed tests).
+   Legacy BINARY (pre-1.3) and array columns remain explicit boundaries
+   (`TapError` -> adapter QUERY_FAILED). First-live-run item: confirm which
+   serialization each catalog actually returns.
 2. **Column names need first-live-run validation** — the Gaia/SIMBAD ADQL
    column sets follow the parent §3.2 table descriptions and documented
    schemas at implementation time; the exact column names must be validated

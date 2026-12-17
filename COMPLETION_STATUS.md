@@ -263,8 +263,23 @@ Each item: what it needs, who can do it, what must happen first.
     integration matrix entry now runs `npm ci` in services/web + `uv sync`
     in services/ingest/rapid_replay_adapter as conditional steps (the suite's
     R9 design skips loudly when they are absent; with them, all 61 are
-    expected to run). Remaining optional future work: published wheels or a
-    monorepo build kit.
+    expected to run). Third-layer finding (same fix series): the first run
+    with portable path deps reached pytest, but
+    test_determinism_pinned_hashes still failed on the runner - the
+    crossmatch fixture adapter embedded the ABSOLUTE checkout path in
+    query_manifest_uri (`astra-fixture://E:/...` vs `/home/runner/...`),
+    and those URIs travel inside CrossMatchResult.to_dict() into the
+    hashed evidence payload. Fixed: new crossmatch/fixture_uri.py resolves
+    the display path package-relative, then repo-root-relative, then
+    absolute (machine-independent for in-repo fixtures); both URI sites
+    (adapters + engine._fixture_uri) use it. The gt evidence_hash was
+    re-pinned (fe4db48e...; the old 5c411dec... pin encoded the Windows
+    checkout path; feature_hash unchanged - the feature vector never
+    carried paths). test_adapter_entry's venv check is now platform-aware
+    (.venv/bin/python on Linux - the Windows-only Scripts/python.exe check
+    skipped the two adapter tests on runners even after uv sync). Locally
+    verified: crossmatch 146 passed + integration 61 passed. Remaining
+    optional future work: published wheels or a monorepo build kit.
 13. **BFF has no /health route.** K8s uses a TCP socket probe on 4000
     instead. A human could add /api/v1/health (the §5.2 dashboard endpoint
     requires auth, so it is not probe-friendly).
