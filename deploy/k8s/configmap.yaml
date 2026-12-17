@@ -1,0 +1,23 @@
+# Non-secret configuration (D5). Key names match services/web/bff/src/config.ts
+# (process.env.* grep: BFF_PORT, BFF_HOST, AUTH_MODE, OIDC_*, SESSION_COOKIE_SECURE)
+# and the PHASE2_OIDC_SCOPE.md D2 env contract - never guessed. Values are
+# scaffold defaults/placeholders; production values differ (AUTH_MODE oidc,
+# SESSION_COOKIE_SECURE true behind the TLS ingress per §5.1, real issuer).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: astra-config
+  namespace: astra
+  labels:
+    app.kubernetes.io/part-of: astra
+data:
+  NODE_ENV: "production"
+  BFF_PORT: "4000"          # intEnv("BFF_PORT", 4000) - config.ts
+  BFF_HOST: "0.0.0.0"       # container bind address (scaffold choice)
+  AUTH_MODE: "dev"          # dev | oidc - scaffold default; production = oidc (§5.1)
+  OIDC_ISSUER: "http://mock-idp.astra.svc.cluster.local:4100"  # placeholder: dev mock service DNS
+  OIDC_CLIENT_ID: "astra-bff"   # mock-idp default client id (server.mjs)
+  OIDC_REDIRECT_URI: "http://localhost:4000/api/v1/auth/callback"  # PHASE2_OIDC_SCOPE D2 default
+  OIDC_SCOPES: "openid profile email"
+  OIDC_ROLE_CLAIM: "roles"
+  SESSION_COOKIE_SECURE: "false"  # true behind TLS ingress (§5.1) - production value

@@ -1,0 +1,88 @@
+# ASTRA local-dev compose (Phase 2 Tract 8, D4).
+#
+# Path resolution (Docker docs): `context` is relative to THIS file;
+# `dockerfile` is resolved from the directory containing the compose file -
+# hence context `..` (repo root, required for the npm-workspaces COPY paths
+# in the web Dockerfiles) and dockerfile `docker/<name>.Dockerfile`.
+#
+# CONTEXT BLOAT (documented gap, scope note §4): the repo-root context
+# includes services/web/node_modules and the services' .venv trees; a root
+# .dockerignore or per-service contexts are deferred (root files read-only
+# in this tract, F3/F5).
+#
+# No real secrets: every env value is a ${VAR:-default} placeholder (D8).
+# Set real values only in an uncommitted .env file.
+#
+# NOT RUN in this tract: no Docker daemon was available (scope note §5).
+
+name: astra
+
+services:
+  web-bff:
+    build:
+      context: ..
+      dockerfile: docker/web-bff.Dockerfile
+    ports:
+      - "${BFF_PORT:-4000}:4000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      # Env key names read from services/web/bff/src/config.ts (process.env.*
+      # grep) - never guessed. BFF_PORT default 4000 per intEnv("BFF_PORT", 4000).
+      BFF_PORT: "4000"
+      AUTH_MODE: ${AUTH_MODE:-dev} # dev | oidc (config.ts AuthMode type)
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:4100}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-astra-bff} # mock-idp default client
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-} # PLACEHOLDER ONLY (D8)
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-http://localhost:4000/api/v1/auth/callback}
+      OIDC_SCOPES: ${OIDC_SCOPES:-openid profile email}
+      OIDC_ROLE_CLAIM: ${OIDC_ROLE_CLAIM:-roles}
+      OIDC_ROLE_MAPPING_JSON: ${OIDC_ROLE_MAPPING_JSON:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false} # true behind TLS (§5.1)
+    # NO healthcheck: the BFF has no /health route (grep of bff/src clean -
+    # recorded gap R9; siblings are read-only, so it is not added here).
+    # K8s uses TCP socket probes on 4000 instead. Do not invent a probe.
+
+  web-frontend:
+    build:
+      context: ..
+      dockerfile: docker/web-frontend.Dockerfile
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+    healthcheck:
+      # Next.js serves / - a real endpoint (frontend package.json `start`).
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      - web-bff
+
+  mock-idp:
+    # Optional dev OIDC provider (D4): docker compose --profile oidc up
+    profiles: ["oidc"]
+    build:
+      context: ..
+      dockerfile: docker/mock-idp.Dockerfile
+    ports:
+      - "${MOCK_IDP_PORT:-4100}:4100"
+    environment:
+      MOCK_IDP_PORT: "4100"
+      MOCK_IDP_CLIENT_ID: ${MOCK_IDP_CLIENT_ID:-astra-bff}
+    healthcheck:
+      # The exact discovery URL playwright.config.ts probes (read from source).
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:4100/.well-known/openid-configuration || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  # Persistence volume for the future SQLite-backed persistence wiring
+  # (services/persistence/config.example.yaml: database.path persistence.sqlite3;
+  # PHASE2_PERSISTENCE_SCOPE D1/D9 - Postgres migration deferred).
+  # persistence is a LIBRARY in this scaffold - no server process mounts it
+  # yet; the named volume exists so the wiring tract can attach it without a
+  # compose redesign (D4).
+  astra-persistence-data:

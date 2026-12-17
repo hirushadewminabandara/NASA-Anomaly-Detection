@@ -1,0 +1,69 @@
+# Web frontend Deployment + Service (D5).
+# IMAGE PLACEHOLDER: astra/web-frontend:local (D7); kubectl NOT run (§5).
+# Probe: HTTP GET / on 3000 - Next.js `next start` serves / (real endpoint,
+# read from frontend package.json start script). Resource values are
+# placeholders - not load-tested.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-frontend
+  namespace: astra
+  labels:
+    app.kubernetes.io/name: web-frontend
+    app.kubernetes.io/part-of: astra
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web-frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web-frontend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: web-frontend
+          image: astra/web-frontend:local   # PLACEHOLDER (D7)
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: "production"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:        # placeholder values (D5)
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-frontend
+  namespace: astra
+  labels:
+    app.kubernetes.io/name: web-frontend
+    app.kubernetes.io/part-of: astra
+spec:
+  selector:
+    app.kubernetes.io/name: web-frontend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

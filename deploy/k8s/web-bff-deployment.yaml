@@ -1,0 +1,74 @@
+# Web BFF Deployment + Service (D5).
+# IMAGE PLACEHOLDER: astra/web-bff:local - no registry publish in this tract
+# (D7); an apply would ImagePullBackOff until images are built/pushed.
+# kubectl was NOT run (no cluster - scope note §5).
+# Probe: TCP socket on 4000 - the BFF has NO /health route (grep of bff/src
+# clean; recorded gap R9, not fixed because siblings are read-only). The
+# production health surface would be /api/v1/dashboard/summary (§5.2) but it
+# requires auth, so it is not probe-friendly; adding /health is a future tract.
+# Resource values are placeholders - not load-tested (§2.1 workload profiles
+# belong to the production sizing tract).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-bff
+  namespace: astra
+  labels:
+    app.kubernetes.io/name: web-bff
+    app.kubernetes.io/part-of: astra
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web-bff
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web-bff
+    spec:
+      securityContext:
+        runAsNonRoot: true   # §7.1 non-root containers (scaffold baseline)
+      containers:
+        - name: web-bff
+          image: astra/web-bff:local   # PLACEHOLDER (D7)
+          ports:
+            - name: http
+              containerPort: 4000
+          envFrom:
+            - configMapRef:
+                name: astra-config
+            - secretRef:
+                name: astra-secrets
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:        # placeholder values (D5)
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-bff
+  namespace: astra
+  labels:
+    app.kubernetes.io/name: web-bff
+    app.kubernetes.io/part-of: astra
+spec:
+  selector:
+    app.kubernetes.io/name: web-bff
+  ports:
+    - name: http
+      port: 4000
+      targetPort: http

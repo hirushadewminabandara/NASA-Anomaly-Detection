@@ -1,0 +1,37 @@
+# Integration harness Job (D5). Runs the harness CLI once (entry + args read
+# from services/integration/README.md: `python -m integration --config
+# config.example.yaml`). The Job does NOT run pytest - tests are the CI
+# job's business (D6). IMAGE PLACEHOLDER: astra/integration:local (D7);
+# kubectl was NOT run (scope note §5). restartPolicy Never (Job semantics);
+# backoffLimit 1 (one retry); ttlSecondsAfterFinished keeps the cluster clean.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: integration-harness
+  namespace: astra
+  labels:
+    app.kubernetes.io/name: integration
+    app.kubernetes.io/part-of: astra
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: integration
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: integration
+          image: astra/integration:local   # PLACEHOLDER (D7)
+          command: ["python", "-m", "integration"]
+          args: ["--config", "/app/config.example.yaml"]
+          resources:
+            requests:        # placeholder values (D5)
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi

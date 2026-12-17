@@ -1,0 +1,8 @@
+# ASTRA scaffold namespace (Phase 2 Tract 8, D5).
+# kubectl was NOT run in this tract - no cluster exists (scope note §5, D7).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: astra
+  labels:
+    app.kubernetes.io/part-of: astra

@@ -1,0 +1,18 @@
+# kustomization for the ASTRA scaffold (D5).
+# Usage (documented, NOT run - no cluster exists, scope note §5):
+#   kubectl apply -k deploy/k8s
+# Order: namespace -> config/secret -> deployments -> job (kustomize applies
+# resources in listed order; the namespace must exist first).
+# Images are placeholders (astra/<name>:local) - build + push real images
+# before applying (D7). secrets.example.yaml holds PLACEHOLDERS ONLY - in
+# real use replace it with a sealed/external secret (D8).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: astra
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secrets.example.yaml
+  - web-bff-deployment.yaml
+  - web-frontend-deployment.yaml
+  - integration-job.yaml
