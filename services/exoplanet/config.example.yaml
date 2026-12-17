@@ -1,0 +1,87 @@
+# ASTRA exoplanet track — example configuration (R12: every threshold/path
+# lives here; nothing is hardcoded in modules). Parent-fixed §3.8 values are
+# marked [PARENT]; provisional (non-parent-fixed) constants are marked
+# [PROVISIONAL] and recorded in TODO.md pending calibration.
+
+schema_version: astra.exoplanet.config.v1
+
+mission_defaults:
+  mission: TESS            # TESS | KEPLER | K2
+  author: SPOC
+  cadence: short
+  cadence_seconds: 120
+
+preprocessing:
+  normalize_per_sector: true
+  # [PARENT §3.8 item 1] flatten window >= 5x the maximum trial duration.
+  flatten_window_min_factor: 5
+  # [PROVISIONAL] outlier clip sigma (lightkurve example uses 5.0).
+  outlier_sigma: 5.0
+  retain_raw_columns: [time, sap_flux, pdcsap_flux, flux_error, timecorr, quality]
+
+bls:
+  # [PARENT §3.8 item 2]
+  period_min_days: 0.5
+  period_max_cap_days: 1000        # effective max = min(this, baseline / 2)
+  duration_min_days: 0.04
+  duration_max_days: 0.30
+  sde_min: 7.0                     # [PARENT] gate
+  depth_snr_min: 8.0               # [PARENT] gate
+  min_transits: 3                  # [PARENT] gate for automatic escalation
+  min_transits_review: 2           # [PARENT] 2-transit long-period -> review, not auto-confirm
+  # [PROVISIONAL] grid resolution + quality-concentration gate.
+  frequency_oversample: 5
+  phase_offsets: 300
+  duration_grid_size: 10
+  refine_factor: 10
+  phase_bins: 400
+  quality_concentration_max: 0.5   # [PROVISIONAL] max in-transit fraction sharing one quality flag
+
+tls:
+  sde_min: 7.1                     # [PARENT] corroboration gate
+  harmonics: [1.0, 0.5, 2.0]       # [PARENT] 1:1, 1:2, 2:1 period ratios
+
+vetting:
+  # [PARENT §3.8 item 4] odd/even depth significance Z_oe.
+  odd_even_pass: 3.0               # Z_oe < 3 passes
+  odd_even_review: 5.0             # 3-5 review, > 5 rejects as EB-like
+  secondary_eclipse_reject: 5.0    # [PARENT] significance > 5 rejects
+  # [PARENT §3.8 item 5] centroid significance Z_centroid.
+  centroid_pass: 3.0               # Z_centroid < 3 passes
+  centroid_ambiguous: 5.0          # 3-5 ambiguous, > 5 likely background EB
+  # [PARENT §3.8 item 6] contamination.
+  contamination_radius_arcsec: 60.0   # Gaia neighborhood for TESS (default)
+  contamination_ratio_flag: 0.5       # [PROVISIONAL] flux-weighted neighbor fraction above this dilutes depth
+  # [PROVISIONAL] V-shape ingress/egress slope threshold (no parent number).
+  vshape_slope_threshold: 0.5
+
+classifier:
+  # [PARENT §3.8 item 7] automatic escalation threshold.
+  p_planet_candidate_threshold: 0.80
+  model_version: transit-vetter-6
+  labels: [PLANET_CANDIDATE, ECLIPSING_BINARY, BACKGROUND_EB, STELLAR_VARIABILITY, INSTRUMENTAL]
+
+registry:
+  # [PARENT-fixed, mirrors crossmatch tiers.py; PHASE1_EXIT_REVIEW B.5]
+  tier_confirmed: 0.995            # auto-close
+  tier_probable: 0.90              # blocks new-discovery status
+  tier_ambiguous: 0.10             # below -> NO_MATCH
+  # [PARENT §3.8 registry likelihood]
+  period_tolerance_sigma: 5.0      # |P - P_reg| <= max(5 sigma_P, 1e-4 P_reg)
+  period_tolerance_frac: 1.0e-4
+  harmonics: [1.0, 0.5, 2.0]       # 1:1, 1:2, 2:1
+  sources: [nasa_exoplanet_archive, tess_eb, toi_koi]
+
+paths:
+  fixtures_dir: tests/fixtures
+  output_dir: out
+
+# Documented production path only; NOT executed in the scaffold (D1).
+mast_production:
+  cloud_provider: AWS
+  cloud_region: us-east-1
+  rate_limit:
+    api_requests_per_sec: 2
+    s3_streams: 4
+    mast_downloads: 2
+  products: [lightcurve, tpf, dv]

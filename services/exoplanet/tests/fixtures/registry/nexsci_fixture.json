@@ -1,0 +1,20 @@
+[
+  {
+    "name": "TestPlanet b",
+    "period_days": 5.0,
+    "epoch_bjd_tdb": 2459000.5,
+    "disposition": "Confirmed"
+  },
+  {
+    "name": "TestPlanet c",
+    "period_days": 12.3,
+    "epoch_bjd_tdb": 2459001.2,
+    "disposition": "Confirmed"
+  },
+  {
+    "name": "HotJupiter d",
+    "period_days": 2.1,
+    "epoch_bjd_tdb": 2459000.8,
+    "disposition": "Confirmed"
+  }
+]

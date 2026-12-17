@@ -1,0 +1,17 @@
+{
+  "target_id": "TIC 000000001",
+  "mission": "TESS",
+  "author": "SPOC",
+  "sector": 1,
+  "period_days": 3.141592,
+  "epoch_bjd_tdb": 2459000.15,
+  "depth_ppm": 1200.0,
+  "duration_hours": 3.0,
+  "cadence_seconds": 120.0,
+  "t_start": 2459000.0,
+  "baseline_days": 15.0,
+  "n_points": 10800,
+  "n_transits": 5,
+  "noise_ppm": 1200.0,
+  "seed": 20261217
+}

@@ -1,0 +1,1 @@
+"""Adapters subpackage (fixture-backed loaders + MAST product access)."""

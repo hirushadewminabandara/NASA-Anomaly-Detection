@@ -1,0 +1,16 @@
+[
+  {
+    "tic": "TIC 100000001",
+    "name": "EB Test 1",
+    "period_days": 4.0,
+    "epoch_bjd_tdb": 2459000.2,
+    "depth_ppm": 20000.0
+  },
+  {
+    "tic": "TIC 100000002",
+    "name": "EB Test 2",
+    "period_days": 7.5,
+    "epoch_bjd_tdb": 2459001.0,
+    "depth_ppm": 15000.0
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "toi": "TOI 1234.01",
+    "koi": null,
+    "period_days": 3.0,
+    "epoch_bjd_tdb": 2459000.3
+  },
+  {
+    "toi": "TOI 5678.02",
+    "koi": "KOI-42.01",
+    "period_days": 9.1,
+    "epoch_bjd_tdb": 2459002.1
+  }
+]
