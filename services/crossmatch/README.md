@@ -41,7 +41,7 @@ Requires [uv](https://docs.astral.sh/uv/) (Python 3.11+).
 
 ```bash
 uv sync --extra dev        # install package + pytest
-uv run pytest              # full suite (60 tests)
+uv run pytest              # full suite (146 tests)
 ```
 
 Without installing the package (uses `pythonpath = ["src"]` from pyproject):
@@ -141,9 +141,11 @@ implemented**: Gaia DR4 + SIMBAD first (PoC), then 2MASS + AllWISE (IRSA
 TAP), NED (TAP `objdir`, strict 1 query/s AND single-automated-query
 concurrency=1), and MPC (single-object `get-orb` JSON; missing covariance
 or stale ephemeris → SCREENING_UNAVAILABLE, never automatic clearance).
-The 4 completion-session adapters share `live/base.py`
-(`LiveQueryAdapterBase`); gaia/simbad predate it and stay untouched. The
-engine is mode-transparent (`build_adapters` selects the fixture or live
-adapter per catalog). Design decisions D1–D11 and the PoC boundaries live
+All 6 adapters share `live/base.py`
+(`LiveQueryAdapterBase`) - gaia/simbad moved onto it in Tract 4 (pure
+refactor; query construction, row mapping, the DR4/simbad-live release
+defaults, and SIMBAD's own snapshot contract are unchanged). The engine is
+mode-transparent (`build_adapters` selects the fixture or live adapter per
+catalog). Design decisions D1–D11 and the PoC boundaries live
 in `PHASE2_LIVE_CATALOG_SCOPE.md` (repo root). Tests run against an offline
 mock TAP/HTTP server (`tests/live_mock.py`) — no real network at test time.

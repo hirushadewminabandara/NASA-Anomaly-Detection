@@ -74,9 +74,18 @@ Recorded per AC8 (categorized; 0 invented-field workarounds — every live
 field is a `CatalogAdapter` protocol field, and documented defaults are
 grounded in config values):
 
-14. **VOTable BINARY2 deferred** — TABLEDATA parsing only (stdlib
-    `xml.etree`); BINARY2 (binary streams) needs a binary parser. Most TAP
-    sync queries return TABLEDATA or CSV. (scope note boundary 1)
+14. **VOTable BINARY2 - documented boundary (Tract 4 disposition: option B)**
+    - TABLEDATA parsing only (stdlib `xml.etree`); the BINARY2 binary decoder
+    stays deferred (a full IVOA VOTable 1.4 BINARY2 decoder is non-trivial and
+    `tap_client.py` is deliberately stdlib-only - no heavy dep added). The
+    parser now RAISES `TapError` explicitly on a BINARY2/BINARY response
+    (previously it silently returned zero rows), so the adapter reports
+    QUERY_FAILED with a reason - never a silent zero (parent 3.2). Most TAP
+    sync queries return TABLEDATA (Gaia/SIMBAD default to TABLEDATA for small
+    sync queries per IVOA TAP 1.1); the first live run should be checked for
+    BINARY2 responses, and the decoder implemented (option A) then if any
+    appear. (scope note boundary 1; disposition recorded in
+    PHASE2_CLEANUP_SCOPE.md - the scope note itself is frozen/read-only)
 15. **Gaia/SIMBAD ADQL column names** — the PoC column sets follow the
     parent §3.2 table descriptions; validate against the live services on
     the first real run. A missing expected column → `QUERY_FAILED` (schema
@@ -114,9 +123,16 @@ grounded in config values):
 24. **Per-catalog rate budget scoping** — the limiter/breaker are
     per-adapter-instance (one instance per catalog per §3.2); a shared
     per-process budget across catalogs is a live-ops design decision.
-25. **Refactor gaia_dr4_live / simbad_live onto `LiveQueryAdapterBase`** —
-    cleanup, no behavior change (they predate the base; kept untouched to
-    avoid regression risk on the pushed PoC tests).
+25. **~~Refactor gaia_dr4_live / simbad_live onto `LiveQueryAdapterBase`~~**
+    RESOLVED (Tract 4, 2026-12-17): both moved onto the shared base - pure
+    refactor, behavior identical (146 crossmatch tests green: 60 fixture
+    untouched + the live/all-catalog suites; zero test edits). They keep
+    their pre-base specifics via small overrides: the `DR4` / `simbad-live`
+    release defaults (`_release`) and SIMBAD's own `X-SIMBAD-Snapshot-Date`
+    staleness contract (`_stale_snapshot`). All 6 catalogs now share the same
+    wiring (limiter, TTL cache, circuit breaker, ConcurrencyGuard,
+    footprint/stale metadata checks, critical-event recording). Design record:
+    PHASE2_CLEANUP_SCOPE.md (repo root).
 26. **Wire `QueryConstraints.designation` from the candidate record** —
     the MPC live path resolves by designation; the engine currently passes
     "" (the candidate record carries an internal designation, not an MPC

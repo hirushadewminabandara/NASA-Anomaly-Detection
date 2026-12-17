@@ -92,6 +92,24 @@ def test_non_votable_root_raises() -> None:
         parse_votable(b"<html><body>nope</body></html>")
 
 
+def test_binary2_votable_raises_documented_boundary_error() -> None:
+    # Tract 4 (BINARY2 documented boundary, scope note boundary 1): the parser
+    # is TABLEDATA-only. A BINARY2/BINARY response must fail explicitly (-> the
+    # adapter's QUERY_FAILED), never silently return zero rows (parent 3.2). The
+    # blob is never decoded - the parser raises on detecting the data block.
+    binary2 = (
+        b'<?xml version="1.0" encoding="UTF-8"?>\n'
+        b'<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.4">\n'
+        b'  <RESOURCE type="results"><TABLE>\n'
+        b'    <FIELD name="ra" datatype="double"/>\n'
+        b'    <DATA><BINARY2 base64="true">AAAAD9/+/w==</BINARY2></DATA>\n'
+        b'  </TABLE></RESOURCE>\n'
+        b"</VOTABLE>\n"
+    )
+    with pytest.raises(TapError, match="TABLEDATA only"):
+        parse_votable(binary2)
+
+
 def test_async_flow_submit_poll_fetch() -> None:
     votable = (FIXTURES / "gaia_match.votable").read_bytes()
     transport = ScriptedTransport([

@@ -9,10 +9,11 @@ TAP 1.1 as implemented here and are a first-live-run validation item
 (PHASE2_LIVE_CATALOG_SCOPE.md PoC boundary 3); per-candidate crossmatch
 uses the sync path only.
 
-VOTable parsing: TABLEDATA via ``xml.etree`` (BINARY2 deferred - scope
-note boundary 1). Malformed XML or an unexpected shape raises
-:class:`TapError`; the adapter reports QUERY_FAILED with the reason (never
-coerced silently, parent 3.2).
+VOTable parsing: TABLEDATA via ``xml.etree``; a BINARY2/BINARY response
+raises :class:`TapError` - the binary decoder is a documented boundary
+(scope note boundary 1), but the failure is explicit (the adapter reports
+QUERY_FAILED with the reason), never a silent zero (parent 3.2). Malformed
+XML or an unexpected shape raises :class:`TapError` likewise.
 """
 
 from __future__ import annotations
@@ -76,7 +77,16 @@ def parse_votable(xml_bytes: bytes) -> list[dict[str, Any]]:
             fields.append((element.get("name"), (element.get("datatype") or "char").lower()))
         elif name == "DATA":
             for block in element:
-                if _local(block.tag) != "TABLEDATA":
+                block_name = _local(block.tag)
+                if block_name in ("BINARY2", "BINARY"):
+                    raise TapError(
+                        f"VOTable uses {block_name} serialization (binary stream); "
+                        "the TAP client parses TABLEDATA only - BINARY2 is a "
+                        "documented boundary (PHASE2_LIVE_CATALOG_SCOPE.md PoC "
+                        "boundary 1). Raising explicitly so the adapter reports "
+                        "QUERY_FAILED with a reason, never a silent zero (parent 3.2)."
+                    )
+                if block_name != "TABLEDATA":
                     continue
                 for tr in block:
                     if _local(tr.tag) != "TR":
