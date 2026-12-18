@@ -26,7 +26,7 @@ paths in compose are relative to `deploy/`.
 # from repo root; TAG = your registry tag
 for svc in ingest crossmatch triage anomaly diffextract persistence exoplanet reporting; do
   docker build -f deploy/docker/${svc}.Dockerfile -t <registry>/astra-${svc}:${TAG} .
-  docker push <registry>/astra-${svc}:${TAG>
+  docker push <registry>/astra-${svc}:${TAG}
 done
 # web images (npm workspaces; no build step for BFF, `next build` for frontend)
 docker build -f deploy/docker/web-bff.Dockerfile      -t <registry>/astra-web-bff:${TAG} .

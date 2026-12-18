@@ -86,7 +86,9 @@ def test_preprocess_retains_raw_columns_and_indices(config):
     # BJD timestamps (~24.6 days at 1e-5) would make this vacuous
     assert np.array_equal(pp.time, lc.time[pp.kept_indices])
     assert np.array_equal(pp.raw_flux, lc.flux[pp.kept_indices])
-    assert np.array_equal(pp.flux_err, lc.flux_err[pp.kept_indices])
+    # raw retention: raw_flux_err holds the un-transformed error; flux_err is
+    # normalized to flux units by preprocess (err-scale fix, TIC 261136679 run)
+    assert np.array_equal(pp.raw_flux_err, lc.flux_err[pp.kept_indices])
     # metadata carried through
     assert pp.target_id == lc.target_id and pp.mission == lc.mission
     assert pp.sector == lc.sector and pp.cadence_seconds == lc.cadence_seconds

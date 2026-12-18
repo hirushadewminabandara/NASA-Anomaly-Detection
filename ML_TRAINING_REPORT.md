@@ -189,3 +189,77 @@ extra (`uv run --extra dev`), the torch-gated tests skip explicitly.
 5. **Replace the fixture adapters** in anomaly/exoplanet with the trained
    artifacts (the scaffold score-combination rule is a documented identity until
    then).
+
+---
+
+## 10. Addendum — exploratory analysis of the vetting model (read-only)
+
+> **Scope.** The analyses below are exploratory, run read-only against the
+> acquired Kepler KOI data (in-memory retraining; scratch scripts). They do
+> **not** modify `initial_training.py`, the shipped training pipeline, or
+> `artifacts/` (the recorded baseline is unchanged: val AUC 0.8114). No
+> discovery claims; every number is a real output of a real run.
+
+### 10.1 What the model learned — permutation feature importance
+
+Permutation importance (mean validation-AUC drop when a feature is shuffled,
+10 reps, seed 20261217) on the baseline vetting MLP:
+
+| Feature | Importance (AUC drop) |
+|---|---|
+| **koi_depth** | **0.322** |
+| koi_model_snr | 0.059 |
+| koi_period | 0.037 |
+| koi_duration | 0.014 |
+| koi_steff | 0.009 |
+| koi_srad | 0.007 |
+| koi_impact | 0.003 |
+| koi_kepmag | 0.001 |
+| koi_slogg | 0.000 |
+
+Transit depth dominates (~5.5x the next feature); stellar parameters are nearly
+useless. Astrophysical reading: KOI false positives are dominated by eclipsing
+binaries (deep events), while confirmed planets are shallower transits.
+Class-conditional standardized means confirm the direction (FALSE POSITIVE
+koi_depth +0.17 vs CONFIRMED -0.31). The model recovered the depth-based
+vetting heuristic from data rather than from hand-coded rules.
+
+### 10.2 What the model cannot vet — the 184 missed planets
+
+Of the 389 confirmed planets in the validation split, the model missed 184
+(false negatives) — confidently (mean P(confirmed) for missed = 0.288 vs 0.75
+for caught; not a borderline case at the 0.5 cutoff). The missed planets sit at
+**both extremes of transit depth**:
+
+- **Shallow end:** missed p50 depth 213 vs caught p50 602 (and lower SNR: p50
+  22.3 vs 33.6) — they resemble noise / low-SNR false positives.
+- **Deep end:** missed p75-p90 depth 1253-3025 vs caught 861-1067 — they
+  resemble eclipsing-binary impostors.
+
+Largest marginal feature difference (missed vs caught, standardized): koi_kepmag
+(-0.419), then stellar parameters. The depth+SNR heuristic backfires on real
+planets at both extremes.
+
+### 10.3 Improvement attempts — class weighting + epochs
+
+| CONFIRMED weight | Epochs | val AUC | macro-F1 | FN missed | FP |
+|---|---|---|---|---|---|
+| 1.0 (baseline) | 8 | 0.811 | 0.689 | 184 | 122 |
+| **1.5** | 8 | 0.808 | **0.726** | **119** | 171 |
+| 2.0 | 8 | 0.807 | 0.715 | 137 | 160 |
+| 3.0 | 8 | 0.804 | 0.600 | 277 | 63 |
+| 2.0 | 15 | **0.822** | 0.571 | 305 | 33 |
+
+- **Best macro-F1: weight 1.5** — F1 0.689 -> 0.726; missed planets 184 -> 119
+  (-35%), but false alarms 122 -> 171; AUC flat. Class weighting shifts the
+  decision boundary; it does not improve ranking (AUC).
+- **Longer training (weight 2.0, 15 epochs)** lifts AUC to 0.822 but
+  miscalibrates the 0.5 threshold (F1 drops, FN rises) — needs threshold
+  calibration before use.
+- **The depth-dominance pattern holds** for the best variant (koi_depth
+  importance 0.325, still ~5.4x the next feature).
+
+**Honest conclusion.** No free lunch: weighting trades false alarms for fewer
+missed planets, and the depth heuristic is robust across variants. This is model
+tuning on existing catalog data — **not a discovery, and not production-grade
+vetting.** The recorded baseline (val AUC 0.8114) and artifacts are unchanged.

@@ -34,7 +34,7 @@ deploy/
     namespace.yaml           namespace astra
     configmap.yaml           astra-config (non-secret env)
     secrets.example.yaml     astra-secrets (PLACEHOLDERS ONLY)
-    web-bff-deployment.yaml      Deployment + Service (TCP probes)
+    web-bff-deployment.yaml      Deployment + Service (HTTP /health probes)
     web-frontend-deployment.yaml Deployment + Service (HTTP probes)
     integration-job.yaml     Job: python -m integration (once)
     kustomization.yaml       apply order (NOT applied)
@@ -95,10 +95,11 @@ docker compose --profile oidc up --build # adds mock-idp :4100 (dev OIDC)
   and server.mjs; never guessed).
 - Every env value is a `${VAR:-default}` placeholder; `OIDC_CLIENT_SECRET`
   defaults to empty. Set real values only in an uncommitted `.env`.
-- Healthchecks: frontend (HTTP `/`) and mock-idp (HTTP
-  `/.well-known/openid-configuration`) only. **The BFF has no `/health`
-  route** (gap recorded — scope note §4), so it gets no compose healthcheck;
-  K8s uses TCP socket probes on 4000 instead.
+- Healthchecks: BFF (HTTP `GET /health`), frontend (HTTP `/`), and mock-idp
+  (HTTP `/.well-known/openid-configuration`). The BFF `/health` route is
+  unauthenticated (it lives outside the /api/v1/* auth preHandler;
+  `services/web/bff/src/routes/health.ts`, added in the post-queue cleanup
+  2026-12-17), which closes the former "no /health" gap (scope note §4).
 - The named volume `astra-persistence-data` is defined for the future
   persistence wiring (SQLite; `database.path: persistence.sqlite3` in
   services/persistence/config.example.yaml). persistence is a library in this
@@ -115,7 +116,7 @@ kubectl apply -k deploy/k8s
 
 Images are placeholders (`astra/<name>:local`): no registry publish in this
 tract, so an apply would ImagePullBackOff until images are built and pushed.
-Probes: web-bff TCP socket :4000 (no `/health` exists — gap recorded);
+Probes: web-bff HTTP GET `/health` :4000 (unauthenticated route added in the post-queue cleanup);
 web-frontend HTTP GET `/` :3000. Resource requests/limits are placeholder
 values, not load-tested. The integration Job runs
 `python -m integration --config /app/config.example.yaml` once

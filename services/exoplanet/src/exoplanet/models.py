@@ -103,6 +103,7 @@ class PreprocessedLightCurve:
     quality: np.ndarray | None = None
     timecorr: np.ndarray | None = None
     raw_flux: np.ndarray | None = None  # retained pre-transform flux
+    raw_flux_err: np.ndarray | None = None  # retained pre-transform error (flux_err is normalized to flux units)
     kept_indices: np.ndarray | None = None  # raw indices surviving outlier removal
     photometry_source: str = "PDCSAP"
     sector_offsets: list[float] = field(default_factory=list)  # stitch w/o hiding offsets

@@ -2,10 +2,10 @@
 # IMAGE PLACEHOLDER: astra/web-bff:local - no registry publish in this tract
 # (D7); an apply would ImagePullBackOff until images are built/pushed.
 # kubectl was NOT run (no cluster - scope note §5).
-# Probe: TCP socket on 4000 - the BFF has NO /health route (grep of bff/src
-# clean; recorded gap R9, not fixed because siblings are read-only). The
-# production health surface would be /api/v1/dashboard/summary (§5.2) but it
-# requires auth, so it is not probe-friendly; adding /health is a future tract.
+# Probe: HTTP GET /health on 4000 (liveness + readiness). The unauthenticated
+# /health route (services/web/bff/src/routes/health.ts) was added in the
+# post-queue cleanup 2026-12-17, closing the former "no /health" gap (R9);
+# the probes moved from TCP-socket to HTTP GET /health to match.
 # Resource values are placeholders - not load-tested (§2.1 workload profiles
 # belong to the production sizing tract).
 apiVersion: apps/v1

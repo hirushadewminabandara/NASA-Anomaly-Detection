@@ -108,6 +108,17 @@ def preprocess(
         flux = lc.flux.astype(float).copy()
         offsets = [float(np.median(flux))] if flux.size else []
 
+    # Keep the error in the SAME units as the flux. normalize_per_sector divides
+    # the flux by its median; the raw error (e.g. TESS PDCSAP_FLUX_ERR in e/s)
+    # must be divided by that same scale, or depth_snr is computed as
+    # (normalized depth) / (raw-unit error) and collapses to ~0 on real data.
+    # Found by the first real MAST light-curve run (TIC 261136679, Sector 1).
+    if config.normalize_per_sector:
+        _err_scale = offsets[0] if (offsets and offsets[0] != 0.0) else 1.0
+        err = raw_err / _err_scale
+    else:
+        err = raw_err
+
     window = flatten_window_samples(
         max_trial_duration_days, lc.cadence_seconds, config.flatten_window_min_factor
     )
@@ -122,7 +133,7 @@ def preprocess(
 
     time = raw_time[keep]
     flux_clean = flat[keep]
-    err_clean = raw_err[keep]
+    err_clean = err[keep]
     quality = lc.quality[keep] if lc.quality is not None else None
     timecorr = lc.timecorr[keep] if lc.timecorr is not None else None
 
@@ -149,6 +160,7 @@ def preprocess(
         quality=quality,
         timecorr=timecorr,
         raw_flux=raw_flux[keep],
+        raw_flux_err=raw_err[keep],
         kept_indices=np.flatnonzero(keep),
         photometry_source=lc.photometry_source,
         sector_offsets=offsets,
