@@ -181,6 +181,12 @@ time; dependency installation is the only network use.
 
 Each item: what it needs, who can do it, what must happen first.
 
+**Post-queue updates (2026-12-18, Prompt F):** the first-live-run crossmatch +
+exoplanet live validation and the reference-MP4 release asset are recorded in
+`LIVE_VALIDATION_REPORT.md` (repo root); items 3, 5, and 9 below are annotated
+accordingly. (The task brief numbered the MP4 item as 8; by content it is item 9
+- item 8 is the screen-reader/WCAG test. Mapped by content per the tree-wins rule.)
+
 1. **Calibration sign-off.** PHASE1_CALIBRATION_CHECKLIST.md lists 86 rows
    across 5 Phase-1 modules (crossmatch, triage, anomaly, diffextract,
    integration); the triage/anomaly configs record an owner
@@ -205,6 +211,14 @@ Each item: what it needs, who can do it, what must happen first.
    URL and the 2MASS/AllWISE table names are explicit first-live-run items
    (crossmatch TODO 15/16/29). Needs: network + credentials; run per-catalog
    with the rate limiter on.
+   **→ RESOLVED post-queue (2026-12-18; LIVE_VALIDATION_REPORT.md added in this
+   commit): the six live adapters were exercised at 3C 273 (+ negative control)
+   via services/crossmatch/scripts/live_validation.py. The adapters reach the real
+   endpoints and the run recorded the contract mismatches verbatim (Gaia/NED HTTP
+   400, MPC HTTP 501, SIMBAD local SSL trust-store; AllWISE real table discovered:
+   allwise_p3as_psd; NED TAP URL confirmed: https://ned.ipac.caltech.edu/tap; 2MASS
+   real table still uncertain). Adapter column-contract fixes are recorded follow-ups
+   (not patched this session, per E2).**
 4. **Blind science validation (parent §8.5).** Real data, no hints,
    astronomer judgment. Needs: real survey access + an astronomer; follows
    calibration sign-off (item 1).
@@ -213,6 +227,13 @@ Each item: what it needs, who can do it, what must happen first.
    exoplanet track is fixture-backed only (MAST adapter is a documented
    boundary). Needs: MAST access + network; the exoplanet suite must stay
    offline at test time, so this is a supervised live run, not a test.
+   **→ Partially resolved post-queue (2026-12-18; LIVE_VALIDATION_REPORT.md §3):
+   MAST light-curve discovery validated live (42 two-minute SPOC products for TIC
+   261136679, Sector 01 2018 - the parent §3.8 discovery path works). The light
+   curve download/extraction hit a lightkurve version/collection API issue, so the
+   package preprocess+BLS on a real LC is pending; the NASA Exoplanet Archive TAP
+   registry contract was checked live (pscomppars: pl_orbper period + pl_name name
+   present; the epoch column is a follow-up). The live registry is not wired (by design).**
 6. **Production deployment + real OIDC IdP.** The deploy scaffold is
    static-only (no Docker daemon was available, no cluster exists; images
    are placeholders). Needs: a real cluster, image build + registry
@@ -233,6 +254,13 @@ Each item: what it needs, who can do it, what must happen first.
 9. **Reference MP4 publication decision.** Stays local-only (4,651,928 B,
    excluded from every push by design). Whether to publish it as a release
    asset is a human call (PHASE1_EXIT_REVIEW.md §8 decision 6).
+   **→ RESOLVED post-queue (2026-12-18): published as a GitHub release asset per
+   the task - release tag `reference-mp4-v1`
+   (https://github.com/hirushadewminabandara/NASA-Anomaly-Detection/releases/tag/reference-mp4-v1),
+   asset label `reference-video.mp4`, 4,651,928 B, state uploaded. The asset download
+   filename is the sanitized original name because the Composio upload tool derives
+   the filename from the file basename (it maps the `label` to the display label). The
+   MP4 remains excluded from the repo (a release asset, not a committed blob).**
 10. **Reporting parent-schema gaps.** 5 recorded in
     services/reporting/TODO.md: covariance ordering convention, §9.1-vs-§4.6
     report field gaps, transit-catalog crossmatch vocabulary,

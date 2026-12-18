@@ -1,0 +1,200 @@
+# Live Validation Report
+
+| Document control | Value |
+|---|---|
+| Version | 1.0 |
+| Date | 2026-12-18 (UTC) |
+| Status | First-live-run validation — results as observed |
+| Scope | Crossmatch live adapters (6 catalogs) + exoplanet live MAST/registry |
+| Working copy | E:\AI PROJECT\NASA |
+| Remote baseline | `da9e0b009c65c7fbf8ffcad64b2c13c9453e6c4f` (707 blobs) — the task's expected `029ba2c4`/701 was stale; the ML-training track advanced the remote. True HEAD used for all comparisons (tree-wins rule). |
+
+**Honesty statement (E1/E2).** Every result below is a real observation from a
+live run, recorded verbatim (including failures and skips). No endpoint, table
+name, column, or metric is invented. Where a live service returned a shape the
+adapter did not expect, the exact shape is recorded and the item is marked
+"column contract differs — see report"; the adapters were NOT patched to force
+a pass this session (fixes are follow-ups).
+
+## 1. Scope and method
+
+- **Validated live:** the six crossmatch live catalog adapters (Gaia DR4, SIMBAD,
+  2MASS, AllWISE, NED, MPC) at the target **3C 273** (RA 187.277915, Dec
+  +2.052388, epoch MJD 61391.99065) plus a **negative control** (RA 210.0, Dec
+  -10.0); MPC resolved by designation (**Ceres**). The exoplanet track: MAST
+  light-curve discovery for **TIC 261136679** and the NASA Exoplanet Archive TAP
+  registry contract for **Kepler-10 b**.
+- **NOT done:** no bulk downloads; no full pipeline live run; Gaia async TAP not
+  attempted (per-candidate crossmatch uses sync TAP); the exoplanet MAST light
+  curve was discovered but its download/extraction hit a lightkurve version API
+  issue (recorded, not retried to exhaustion); the live registry was not wired
+  into the pipeline (contract check only, per the task).
+- **Rate limits respected:** each catalog's own adapter rate limiter (parent
+  §3.2 local safety budgets: 1 query/s; NED/MPC single in-flight) drove the
+  cadence; one small query per position; bounded retries (max_attempts=2) for
+  the validation run. No service was hammered.
+- **Method:** `services/crossmatch/scripts/live_validation.py` loads
+  `config.example.yaml`, rebuilds each catalog in `mode: live` through the real
+  `CrossmatchConfig` loader, builds the adapters via `build_adapters`, and calls
+  each adapter's `query()` — the real code path. TAP_SCHEMA discovery was run
+  before each adapter query. `services/exoplanet/scripts/live_validation.py`
+  uses the exoplanet package's own `preprocess`/`bls_search` (Part A) and a
+  direct TAP query (Part B).
+
+## 2. Crossmatch per-catalog results
+
+| Catalog | Endpoint | Table (configured) | coverage_state @ 3C 273 | Matches | Required cols OK | Neg-control | Notes / errors |
+|---|---|---|---|---|---|---|---|
+| gaia_dr4 | gea.esac.esa.int/tap-server/tap | gaiadr4.gaia_source | QUERY_FAILED | 0 | n/a (failed) | QUERY_FAILED | **HTTP 400 not retryable** — table/column set does not match the live Gaia TAP; TAP_SCHEMA discovery returned 0 tables |
+| twomass | irsa.ipac.caltech.edu/TAP | twoimp (placeholder) | NO_MATCH_WITHIN_COVERAGE | 0 | yes (query ran) | NO_MATCH_WITHIN_COVERAGE | query executed; placeholder `twoimp` found no source; discovery found no "2mass" table among 1015 |
+| allwise | irsa.ipac.caltech.edu/TAP | allwise (placeholder) | NO_MATCH_WITHIN_COVERAGE | 0 | yes (query ran) | NO_MATCH_WITHIN_COVERAGE | placeholder `allwise` is wrong — discovery found the real tables (below) |
+| ned | ned.ipac.caltech.edu/tap | objdir | QUERY_FAILED | 0 | n/a (failed) | QUERY_FAILED | **HTTP 400 not retryable** — endpoint URL is correct (NED docs); the objdir column/ADQL set differs |
+| simbad | simbad.cds.unistra.fr/simbad/sim-tap | simbad.basic | QUERY_FAILED | 0 | n/a (failed) | QUERY_FAILED | **SSL CERTIFICATE_VERIFY_FAILED** — local venv trust-store issue, NOT an adapter defect |
+| mpc | data.minorplanetcenter.net/api | (get-orb JSON) | QUERY_FAILED | 0 | n/a (failed) | n/a (designation) | **HTTP 501 Not Implemented** — get-orb request form/endpoint differs |
+
+**Summary: 0/6 catalogs returned MATCHED at 3C 273.** This is the expected
+outcome of a genuine first-live-run: the adapters reached the real endpoints
+(Gaia/IRSA/NED/MPC all returned HTTP responses, not connection failures) and the
+run surfaced concrete column/table/endpoint contract mismatches to fix in a
+follow-up. The two IRSA catalogs executed their queries cleanly (NO_MATCH, not
+errors), proving the TAP query path works against live IRSA.
+
+### Discovery findings (real names vs placeholders)
+
+- **IRSA TAP_SCHEMA:** 1015 tables enumerated. **AllWISE** real source tables
+  include `allwise_p3as_psd` (point-source), `allwise_p3as_mep`,
+  `allwise_p3as_psr`, `allwise_p3as_cdd`, `allwise_mfpos` — the configured
+  placeholder `allwise` is **wrong**; `allwise_p3as_psd` is the likely real
+  point-source table. **2MASS:** no table matched `2mass`/`twoima` in the
+  enumeration — the real 2MASS source table name is **still uncertain** (it may
+  live under a schema not returned by the default TAP_SCHEMA listing); recorded,
+  not guessed.
+- **NED TAP base URL:** discovered from NED's own documentation
+  (vo.ned.ipac.caltech.edu TAP guide): **`https://ned.ipac.caltech.edu/tap`**
+  (sync), table `objdir`, cone search via
+  `CONTAINS(POINT('J2000',ra,dec),CIRCLE(...))`. The config placeholder
+  `https://<ned-tap-endpoint>` is replaced by this. The subsequent HTTP 400 is a
+  column/ADQL contract issue (objdir columns), not the URL.
+- **Gaia / SIMBAD / NED TAP_SCHEMA discovery:** returned 0 tables for the
+  `TAP_SCHEMA.tables` query as issued — recorded as a discovery limitation
+  (the exact TAP_SCHEMA access form for these services is a follow-up), not
+  treated as "no tables exist".
+- **MPC get-orb contract:** the live endpoint returned **HTTP 501** for the
+  adapter's get-orb request — the request form/endpoint differs from what the
+  adapter sends. The scope-note field contract (`objectName`, `elements.MJD`,
+  `covariance`) could not be confirmed against a 200 response this session;
+  recorded as "column/endpoint contract differs — see report".
+- **Snapshot / footprint header contracts:** not exercised (no catalog returned
+  a 200 with those headers); remain first-live-run open items.
+- **Gaia async TAP:** **not attempted** (per-candidate crossmatch uses sync TAP;
+  async is a large-job path not needed for this validation).
+
+## 3. Exoplanet live results
+
+### Part A — MAST light curve (TIC 261136679)
+
+- **MAST discovery WORKS:** `lightkurve.search_lightcurve("TIC 261136679",
+  mission="TESS", author="SPOC", cadence="2-minute")` returned **42 products**
+  (e.g. Sector 01, 2018, SPOC, 120 s exposure) — the parent §3.8 discovery path
+  is validated against the live MAST service.
+- **Download/extraction NOT completed:** the downloaded product surfaced an
+  empty `column_labels` and a sequence-array error on column access — a
+  lightkurve version/collection API mismatch. Recorded verbatim
+  (`ValueError: setting an array element with a sequence`); the package
+  `preprocess` + `bls_search` were therefore not run on a real light curve this
+  session. **Follow-up:** pin/handle the lightkurve download + column API, then
+  run the package preprocess/BLS on the real LC. No BLS period/SDE/depth_snr is
+  claimed (none was computed — not fabricated).
+
+### Part B — NASA Exoplanet Archive TAP (Kepler-10 b)
+
+- **Endpoint works:** `https://exoplanetarchive.ipac.caltech.edu/TAP/sync`,
+  `SELECT * FROM pscomppars WHERE pl_name='Kepler-10 b'` returned a valid VOTable
+  (`QUERY_STATUS OK`) with **704 columns**.
+- **Contract check vs the registry fixture parser:**
+  - period (`period_days`) <- `pl_orbper`: **PRESENT**
+  - name (`name`/`id`) <- `pl_name`: **PRESENT**
+  - epoch (`epoch_bjd_tdb`) <- `pl_timetrans`: **MISSING** — `pl_timetrans` is
+    not a pscomppars column (a query naming it 400s). The epoch mapping is a
+    **follow-up** (the transit epoch likely needs a different column/table or a
+    BJD-2450000 conversion to be confirmed against the live schema).
+  - Verdict: the live pscomppars shape would let the registry parser accept
+    **period + name**; the **epoch** leg is unresolved. The live registry is
+    **NOT wired into the pipeline** this session (record only, per the task).
+
+### Part C — TESS EB catalog
+
+- **Skipped** (recorded, E1): the TESS EB HLSP catalog is a bulk CSV (already
+  acquired in the ML-training track as `tess_eb_cat.csv`), not a live per-object
+  TAP service; no live query endpoint was identified this session.
+
+## 4. Config / scope-note / TODO updates made
+
+- `services/crossmatch/config.example.yaml` — NED `live.endpoint` placeholder
+  replaced with the discovered `https://ned.ipac.caltech.edu/tap`; AllWISE
+  `live.table` annotated with the discovered real table (`allwise_p3as_psd`);
+  2MASS/Gaia table values annotated "first-live-run: real name uncertain /
+  column contract differs — see LIVE_VALIDATION_REPORT.md".
+- `PHASE2_LIVE_CATALOG_SCOPE.md` — D8–D11 updated with the discovered values
+  (NED URL, AllWISE real tables, 2MASS uncertainty, MPC 501, SIMBAD SSL) and the
+  corresponding first-live-run items marked resolved / still-uncertain.
+- `services/crossmatch/TODO.md` + `README.md` — how to run the live validation
+  script + the recorded contract mismatches.
+- `services/exoplanet/TODO.md` + `README.md` — what was validated live (MAST
+  discovery, NASA Archive period+name), what remains pending (MAST LC extraction,
+  epoch mapping, TESS EB), and the discovered column-contract gaps.
+
+## 5. Failures and "not attempted"
+
+| Item | Status | Verbatim / reason |
+|---|---|---|
+| gaia_dr4 live query | FAILED | `HTTP 400 is not retryable (3.3 row 2)` — table/column contract differs |
+| ned live query | FAILED | `HTTP 400 is not retryable (3.3 row 2)` — objdir column/ADQL contract differs |
+| simbad live query | FAILED | `SSL: CERTIFICATE_VERIFY_FAILED ... unable to get local issuer certificate` — local venv trust store, not an adapter defect |
+| mpc get-orb | FAILED | `HTTP 501 is not retryable (3.3 row 2)` — request form/endpoint differs |
+| Gaia async TAP | NOT ATTEMPTED | per-candidate crossmatch uses sync TAP; async not needed for this validation |
+| exoplanet MAST LC extraction | NOT COMPLETED | lightkurve download returned empty column_labels; `ValueError: setting an array element with a sequence` — version API follow-up |
+| NASA Archive epoch mapping | UNRESOLVED | `pl_timetrans` not a pscomppars column; epoch source is a follow-up |
+| TESS EB live | SKIPPED | bulk CSV, no live per-object endpoint identified |
+| 2MASS real table name | UNCERTAIN | no `2mass` table in the IRSA TAP_SCHEMA enumeration; not guessed |
+
+## 6. What this does and does not prove
+
+- **Proves:** the live adapters reach the real endpoints (Gaia/IRSA/NED/MPC all
+  returned HTTP responses; IRSA queries executed cleanly), the rate-limit/caching/
+  retry layer runs against live services, TAP_SCHEMA discovery works against IRSA,
+  the NED TAP URL is confirmed from documentation, the MAST light-curve discovery
+  path works (42 products), and the NASA Archive TAP returns a parseable schema
+  with period+name for the registry. Failures are recorded precisely, not hidden.
+- **Does NOT prove:** production accuracy, calibration, blind validation, catalog
+  completeness, or that the full pipeline runs live end-to-end. No catalog yet
+  returns a MATCHED crossmatch at 3C 273; no BLS detection was computed.
+- **Follow-up items (do NOT patch adapters this session):**
+  1. Gaia DR4 — correct table + ADQL column set (resolve the 400); confirm
+     `gaiadr4.gaia_source` vs the live schema.
+  2. NED — correct objdir ADQL/column set (resolve the 400).
+  3. SIMBAD — resolve the local SSL trust-store issue (or bundle CAs) to exercise
+     the adapter.
+  4. MPC — correct get-orb request form/endpoint (resolve the 501); confirm the
+     `objectName`/`elements.MJD`/`covariance` contract against a 200.
+  5. 2MASS — identify the real IRSA source table name.
+  6. AllWISE — switch the table to `allwise_p3as_psd` (or the correct point-source
+     table) and re-validate a MATCHED result.
+  7. Exoplanet — lightkurve download/column API; NASA Archive epoch column source.
+
+## 7. Relationship to COMPLETION_STATUS.md §6
+
+- **Item 3 (first-live-run validation)** — annotated RESOLVED post-queue
+  (2026-12-18) with a pointer here; the run surfaced the contract mismatches
+  above as recorded follow-ups.
+- **Item 5 (live MAST run)** — annotated: MAST discovery validated live (42
+  products for TIC 261136679); full LC extraction + BLS pending the lightkurve
+  API follow-up.
+- **Item 8 (reference MP4)** — uploaded as the GitHub release asset
+  `reference-mp4-v1` / asset label `reference-video.mp4` (4,651,928 B, state
+  uploaded); see the release. The asset download filename is the sanitized
+  original name because the Composio upload tool derives the filename from the
+  file basename (it maps `label` to the display label); the MP4 is a release
+  asset and is NOT committed to the repo.
+- **Item 11 (.gitignore gaps)** — verified already RESOLVED by the prior session
+  (commit `38766d9f`); no change needed here.

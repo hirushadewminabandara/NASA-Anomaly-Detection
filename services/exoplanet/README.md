@@ -74,3 +74,17 @@ Emits the `TransitCandidate` JSON (§4.8) to stdout. Exit codes: `0` success,
   the §3.8-fixed thresholds (SDE 7.0/7.1, depth_snr 8, ≥3 transits, Z_oe 3/5,
   secondary >5, Z_centroid 3/5, Gaia 60", P ≥ 0.80, tiers 0.10/0.90/0.995) come
   from config and are parent-fixed.
+
+## Live validation (first-live-run)
+
+`scripts/live_validation.py` exercises the exoplanet live path: MAST light-curve
+discovery for TIC 261136679 (+ the package preprocess/BLS once the lightkurve
+download API is resolved) and the NASA Exoplanet Archive TAP registry contract.
+It is a LIVE-network script (unit tests stay offline) and uses transient deps:
+
+    cd services/exoplanet
+    uv run --with astroquery --with lightkurve --with astropy python scripts/live_validation.py
+
+Output: `live-validation/exoplanet_live.txt`. See `LIVE_VALIDATION_REPORT.md`
+(repo root) for the 2026-12-18 results (MAST discovery validated; LC extraction +
+epoch mapping + TESS EB pending).

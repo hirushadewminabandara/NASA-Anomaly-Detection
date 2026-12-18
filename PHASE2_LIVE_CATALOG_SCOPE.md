@@ -264,3 +264,35 @@ same live layer.
 - No changes to frozen siblings (ingest, triage, anomaly, diffextract,
   integration, web) or root docs (except this scope note).
 - No other 4 catalogs (D7).
+
+---
+
+## First-live-run validation results (2026-12-18, Prompt F)
+
+The crossmatch live adapters were exercised against the real services at 3C 273
+(+ negative control RA 210/-10) via `services/crossmatch/scripts/live_validation.py`.
+Full results + verbatim failures: `LIVE_VALIDATION_REPORT.md`. D8-D11 outcomes:
+
+- **D8 (2MASS):** IRSA TAP query path works (NO_MATCH, not an error); the
+  placeholder table `twoimp` found no source and no `2mass` table appeared in the
+  IRSA TAP_SCHEMA enumeration (1015 tables). Real 2MASS source table name
+  **still uncertain** - recorded, not guessed.
+- **D9 (AllWISE):** IRSA TAP query path works; the placeholder `allwise` is
+  **wrong** - TAP_SCHEMA discovery found the real point-source table
+  **`allwise_p3as_psd`** (plus `allwise_p3as_mep`/`_psr`/`_cdd`, `allwise_mfpos`).
+  Config updated to the discovered table.
+- **D10 (NED):** TAP base URL **confirmed from NED docs**:
+  `https://ned.ipac.caltech.edu/tap` (table `objdir`). Config placeholder replaced.
+  The live query still 400s - the objdir ADQL/column set differs (column contract
+  differs - see LIVE_VALIDATION_REPORT.md); not patched this session.
+- **D11 (MPC):** get-orb request returned **HTTP 501** - the request form/endpoint
+  differs; the `objectName`/`elements.MJD`/`covariance` contract could not be
+  confirmed against a 200 this session. Recorded, not patched.
+- **Gaia DR4 (D2):** live query 400s - the `gaiadr4.gaia_source` table/column set
+  does not match the live TAP; TAP_SCHEMA discovery returned 0 tables for the
+  query as issued. Column contract differs - see report.
+- **SIMBAD (D2):** live query blocked by a **local SSL trust-store** issue
+  (CERTIFICATE_VERIFY_FAILED), not an adapter defect.
+- **Async TAP (item 3):** not attempted (sync TAP is the per-candidate path).
+- **Snapshot/footprint headers (item 6):** not exercised (no 200 response carried
+  them); remain open.

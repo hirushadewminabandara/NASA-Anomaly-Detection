@@ -82,3 +82,21 @@ provisional-constants precedent.
   (§4.1 candidate_id uuid vs string mocks) — this track uses a UUIDv5
   candidate_id per §4.1; theme 12/B.5 tier boundaries are parent-fixed and
   mirrored here.
+
+## First-live-run validation (2026-12-18, Prompt F)
+
+`scripts/live_validation.py` exercised the exoplanet live path (results:
+LIVE_VALIDATION_REPORT.md). Validated + pending:
+- [x] MAST light-curve discovery WORKS live: 42 two-minute SPOC products for
+      TIC 261136679 (Sector 01, 2018) - the parent 3.8 discovery path is confirmed.
+- [ ] MAST light-curve download/extraction: hit a lightkurve version/collection
+      API issue (empty column_labels) - pin/handle the download API, then run the
+      package preprocess + bls_search on a real LC (no BLS numbers claimed yet).
+- [x] NASA Exoplanet Archive TAP (pscomppars) works: 704 columns; pl_orbper
+      (period) + pl_name (name) PRESENT -> the registry parser would accept period+name.
+- [ ] Registry epoch leg: pl_timetrans is NOT a pscomppars column - the
+      epoch_bjd_tdb source/mapping is a follow-up. Live registry NOT wired (by design).
+- [ ] TESS EB: skipped (bulk CSV, no live per-object endpoint).
+
+How to run (transient deps, E4): `cd services/exoplanet && uv run --with astroquery
+--with lightkurve --with astropy python scripts/live_validation.py`

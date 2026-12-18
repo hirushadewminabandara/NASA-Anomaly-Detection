@@ -169,3 +169,19 @@ grounded in config values):
     `snapshot_max_age_h` (24 h example, the parent's daily-refresh
     cadence); the daily MPC mirror / release-manifest check (§3.2) is a
     follow-up.
+
+## First-live-run validation (2026-12-18, Prompt F)
+
+The live adapters were exercised against the real services at 3C 273 via
+`scripts/live_validation.py` (results: LIVE_VALIDATION_REPORT.md). Recorded
+follow-ups (adapters NOT patched this session, per E2):
+- [ ] Gaia DR4: live query 400s - correct the gaiadr4.gaia_source table/ADQL column set.
+- [ ] NED: live query 400s - correct the objdir ADQL/column set (endpoint URL confirmed: https://ned.ipac.caltech.edu/tap).
+- [ ] SIMBAD: local SSL trust-store issue (CERTIFICATE_VERIFY_FAILED) - resolve CAs to exercise the adapter.
+- [ ] MPC: get-orb HTTP 501 - correct the request form/endpoint; confirm the objectName/elements.MJD/covariance contract.
+- [ ] 2MASS: real IRSA source table name still uncertain (no '2mass' table in the TAP_SCHEMA enumeration).
+- [ ] AllWISE: switch the table to allwise_p3as_psd (discovered) and re-validate a MATCHED result.
+- [ ] Snapshot/footprint header contracts + Gaia async TAP field names: still open.
+
+How to run: `cd services/crossmatch && PYTHONPATH=src .venv/Scripts/python.exe scripts/live_validation.py`
+(writes live-validation/crossmatch_live.txt; live network; respects the 3.2 rate budgets).

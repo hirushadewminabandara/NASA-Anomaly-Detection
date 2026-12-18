@@ -155,3 +155,17 @@ VOTable parsing covers TABLEDATA and BINARY2 (stdlib-only decoder in
 8.0.3 - post-queue cleanup, 2026-12-17). Legacy BINARY (pre-1.3) and array
 columns raise `TapError` explicitly (documented boundaries; the adapter
 reports QUERY_FAILED with a reason, never a silent zero).
+
+## Live validation (first-live-run)
+
+`scripts/live_validation.py` exercises the six live catalog adapters against the
+real services at 3C 273 (+ negative control) through the real config/loader/
+adapter path, with TAP_SCHEMA discovery first. It is a LIVE-network script (unit
+tests stay offline). Run:
+
+    cd services/crossmatch
+    PYTHONPATH=src .venv/Scripts/python.exe scripts/live_validation.py
+
+Output: `live-validation/crossmatch_live.txt` (small text summary). See
+`LIVE_VALIDATION_REPORT.md` (repo root) for the 2026-12-18 results + recorded
+contract mismatches (Gaia/NED 400, MPC 501, SIMBAD SSL, 2MASS/AllWISE table names).
