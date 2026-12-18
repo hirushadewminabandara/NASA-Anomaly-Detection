@@ -198,3 +198,53 @@ errors), proving the TAP query path works against live IRSA.
   asset and is NOT committed to the repo.
 - **Item 11 (.gitignore gaps)** — verified already RESOLVED by the prior session
   (commit `38766d9f`); no change needed here.
+
+## 8. Follow-up re-validation (2026-12-18, after commit 3bb3290c)
+
+Phase 1.5 fixed the confirmed table/column contracts (Gaia DR3 default, 2MASS
+`fp_psc`, NED `prefname`/`prefphytype`/`z`, AllWISE `allwise_p3as_psd`); this
+re-run exercises the real adapters at 3C 273 (+ negative control) again through
+the same `services/crossmatch/scripts/live_validation.py` path.
+
+### Per-catalog (3C 273, RA 187.277915 Dec +2.052388)
+
+| catalog | coverage at 3C 273 | matches | neg-control | notes | vs first-live-run |
+|---|---|---|---|---|---|
+| gaia_dr4 | QUERY_FAILED | 0 | QUERY_FAILED | `gaiadr3.gaia_source` confirmed (152 cols) but the ADQL cone-search still HTTP 400 | 400 -> 400 (table fixed; ADQL still 400) |
+| twomass | **MATCHED** | 1 | NO_MATCH_WITHIN_COVERAGE | `fp_psc`; id=12290669+0203085, K=9.976, POINT | NO_MATCH (`twoimp`) -> **MATCHED** (`fp_psc`) |
+| allwise | **MATCHED** | 1 | NO_MATCH_WITHIN_COVERAGE | `allwise_p3as_psd`; id=J122906.69+020308.6, W1=8.395, POINT | NO_MATCH (`allwise`) -> **MATCHED** (`allwise_p3as_psd`) |
+| ned | QUERY_FAILED | 0 | QUERY_FAILED | objdir `prefname`/`prefphytype`/`z` confirmed but the ADQL still HTTP 400 | 400 -> 400 (columns fixed; ADQL still 400) |
+| simbad | QUERY_FAILED | 0 | QUERY_FAILED | SSL fixed via `SSL_CERT_FILE`+certifi; now HTTP 404 (endpoint/query) | SSL CERT_VERIFY_FAILED -> 404 |
+| mpc | QUERY_FAILED | 0 | n/a | get-orb HTTP 501 (request form unresolved) | 501 -> 501 |
+
+**Result: 2/6 matched** (twomass, allwise), both with correct negative controls.
+The success criterion (>=3-4/6) is NOT met; recorded honestly per the task
+(do not loop). Gaia/NED need an ADQL cone-search fix beyond the table/column
+names; SIMBAD needs the correct TAP endpoint/query (SSL is resolved); MPC needs
+the get-orb request form.
+
+### Exoplanet
+
+- **MAST LC extraction (TIC 261136679):** attempted the `download_all()` path;
+  blocked - `lightkurve` is not installed in the exoplanet venv
+  (`ModuleNotFoundError: No module named 'lightkurve'`). The Prompt F MAST
+  discovery (42 SPOC products) stands; extraction + BLS is deferred (needs the
+  lightkurve/astroquery dependency + the download fix). No BLS peak reported.
+- **Registry epoch column:** confirmed `pl_tranmid` (pscomppars, 704 cols);
+  registry.py keys on `epoch_bjd_tdb` (no `pl_timetrans` reference), so no code
+  change - the mapping is recorded for the future live wiring.
+
+### Resolved from the first-live-run follow-ups
+- 2MASS table: `twoimp` -> `fp_psc` (MATCHED at 3C 273).
+- AllWISE table: `allwise` -> `allwise_p3as_psd` (MATCHED at 3C 273).
+- SIMBAD SSL: `CERTIFICATE_VERIFY_FAILED` resolved via `SSL_CERT_FILE` + certifi
+  (env workaround; the adapter is unchanged). Next: the 404 endpoint/query.
+- NED/Gaia column contracts: real objdir columns + Gaia DR3 confirmed (ADQL fix pending).
+- NASA Archive epoch: `pl_tranmid` confirmed.
+
+### Still unresolved (exact errors)
+- gaia_dr4: HTTP 400 on the ADQL cone-search against `gaiadr3.gaia_source`.
+- ned: HTTP 400 on the ADQL cone-search against `objdir`.
+- simbad: HTTP 404 (TAP endpoint/query; SSL now OK).
+- mpc: HTTP 501 (get-orb request form).
+- exoplanet lightkurve extraction: `ModuleNotFoundError` (lightkurve absent).

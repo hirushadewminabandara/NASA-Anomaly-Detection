@@ -1,7 +1,7 @@
 ==============================================================================
 CROSSMATCH LIVE-CATALOG FIRST-LIVE-RUN VALIDATION
-run_utc: 2026-12-17T23:46:32+00:00
-target: 3C 273  RA=187.277915 Dec=2.052388  (epoch MJD 61391.99065)
+run_utc: 2026-12-18T02:41:34+00:00
+target: 3C 273  RA=187.277915 Dec=2.052388  (epoch MJD 61392.11220)
 negative control: RA=210.0 Dec=-10.0
 MPC designation: 'Ceres'
 config: E:\AI PROJECT\NASA\services\crossmatch\config.example.yaml
@@ -10,62 +10,62 @@ built 6 live adapters: ['allwise', 'gaia_dr4', 'mpc', 'ned', 'simbad', 'twomass'
 
 --- gaia_dr4 (Gaia) ---
   endpoint: https://gea.esac.esa.int/tap-server/tap
-  configured table: gaiadr4.gaia_source
+  configured table: gaiadr3.gaia_source
   TAP_SCHEMA discovery: 0 tables in TAP_SCHEMA; matching 'gaia.*source|source': (none - placeholder may be wrong)
-  [3C273 r=1.5"] coverage=QUERY_FAILED matches=0 elapsed=1.24s
+  [3C273 r=1.5"] coverage=QUERY_FAILED matches=0 elapsed=2.23s
     first_match: (none)
     error: HTTP 400 is not retryable (3.3 row 2)
-  [neg-control r=1.5"] coverage=QUERY_FAILED matches=0 elapsed=46.42s
+  [neg-control r=1.5"] coverage=QUERY_FAILED matches=0 elapsed=1.2s
     error: HTTP 400 is not retryable (3.3 row 2)
 
 --- twomass (2MASS) ---
   endpoint: https://irsa.ipac.caltech.edu/TAP
-  configured table: twoimp
+  configured table: fp_psc
   TAP_SCHEMA discovery: 1015 tables in TAP_SCHEMA; matching '2mass|twoima': (none - placeholder may be wrong)
-  [3C273 r=2.5"] coverage=NO_MATCH_WITHIN_COVERAGE matches=0 elapsed=1.04s
-    first_match: (none)
-  [neg-control r=2.5"] coverage=NO_MATCH_WITHIN_COVERAGE matches=0 elapsed=1.98s
+  [3C273 r=2.5"] coverage=MATCHED matches=1 elapsed=6.39s
+    first_match: id=12290669+0203085; ra=187.27790; dec=2.05239; morph=POINT; mag=9.976; band=K; epoch=None; hyp=None; extra_keys=['h_m', 'j_m', 'source_table']
+  [neg-control r=2.5"] coverage=NO_MATCH_WITHIN_COVERAGE matches=0 elapsed=5.48s
 
 --- allwise (AllWISE) ---
   endpoint: https://irsa.ipac.caltech.edu/TAP
-  configured table: allwise
+  configured table: allwise_p3as_psd
   TAP_SCHEMA discovery: 1015 tables in TAP_SCHEMA; matching 'allwise|wise': ['allwise_p3as_psd', 'allwise_p3as_mep', 'allwise_p3as_psr', 'allwise_p3as_cdd', 'allwise_p3am_xrf', 'allwise_p3al_lod', 'allwise_p3am_cdd', 'allwise_mfpos', 'gaia_dr3_allwise_best_neighbour', 'gaia_dr2_allwise_bnbr', 'gaia_dr2_allwise_nbh', 'gaia_dr2_allwise_agn_gdr2_xid', 'gaia_allwise_best_neighbour', 'gaia_allwise_neighbourhood', 'neowiser_p1bs_psd']
-  [3C273 r=4.0"] coverage=NO_MATCH_WITHIN_COVERAGE matches=0 elapsed=0.78s
-    first_match: (none)
-  [neg-control r=4.0"] coverage=NO_MATCH_WITHIN_COVERAGE matches=0 elapsed=0.81s
+  [3C273 r=4.0"] coverage=MATCHED matches=1 elapsed=15.56s
+    first_match: id=J122906.69+020308.6; ra=187.27791; dec=2.05239; morph=POINT; mag=8.395; band=W1; epoch=None; hyp=None; extra_keys=['source_table', 'w2mpro']
+  [neg-control r=4.0"] coverage=NO_MATCH_WITHIN_COVERAGE matches=0 elapsed=8.66s
 
 --- ned (NED) ---
   endpoint: https://ned.ipac.caltech.edu/tap
   configured table: objdir
   TAP_SCHEMA discovery: 0 tables in TAP_SCHEMA; matching 'objdir|object': (none - placeholder may be wrong)
-  [3C273 r=10.0"] coverage=QUERY_FAILED matches=0 elapsed=1.22s
+  [3C273 r=10.0"] coverage=QUERY_FAILED matches=0 elapsed=0.91s
     first_match: (none)
     error: HTTP 400 is not retryable (3.3 row 2)
-  [neg-control r=10.0"] coverage=QUERY_FAILED matches=0 elapsed=0.88s
+  [neg-control r=10.0"] coverage=QUERY_FAILED matches=0 elapsed=0.77s
     error: HTTP 400 is not retryable (3.3 row 2)
 
 --- simbad (SIMBAD) ---
   endpoint: https://simbad.cds.unistra.fr/simbad/sim-tap
   configured table: simbad.basic
-  TAP_SCHEMA discovery: DISCOVERY FAILED: URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1077)>
-  [3C273 r=5.0"] coverage=QUERY_FAILED matches=0 elapsed=1.51s
+  TAP_SCHEMA discovery: DISCOVERY FAILED: HTTPError: HTTP Error 404: Not Found
+  [3C273 r=5.0"] coverage=QUERY_FAILED matches=0 elapsed=0.65s
     first_match: (none)
-    error: network error on attempt 2/2: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1077)>
-  [neg-control r=5.0"] coverage=QUERY_FAILED matches=0 elapsed=1.5s
-    error: network error on attempt 2/2: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1077)>
+    error: HTTP 404 is not retryable (3.3 row 2)
+  [neg-control r=5.0"] coverage=QUERY_FAILED matches=0 elapsed=0.52s
+    error: HTTP 404 is not retryable (3.3 row 2)
 
 --- mpc (MPC) ---
   endpoint: https://data.minorplanetcenter.net/api
   configured table: None
   TAP_SCHEMA discovery: n/a (non-TAP / JSON protocol)
-  [3C273/Ceres] coverage=QUERY_FAILED matches=0 elapsed=1.41s
+  [3C273/Ceres] coverage=QUERY_FAILED matches=0 elapsed=1.02s
     first_match: (none)
     error: HTTP 501 is not retryable (3.3 row 2)
 ==============================================================================
 SUMMARY (one line per catalog)
-  gaia_dr4   coverage=QUERY_FAILED             matches=0 table=gaiadr4.gaia_source err=yes
-  twomass    coverage=NO_MATCH_WITHIN_COVERAGE matches=0 table=twoimp err=no
-  allwise    coverage=NO_MATCH_WITHIN_COVERAGE matches=0 table=allwise err=no
+  gaia_dr4   coverage=QUERY_FAILED             matches=0 table=gaiadr3.gaia_source err=yes
+  twomass    coverage=MATCHED                  matches=1 table=fp_psc err=no
+  allwise    coverage=MATCHED                  matches=1 table=allwise_p3as_psd err=no
   ned        coverage=QUERY_FAILED             matches=0 table=objdir err=yes
   simbad     coverage=QUERY_FAILED             matches=0 table=simbad.basic err=yes
   mpc        coverage=QUERY_FAILED             matches=0 table=None err=yes

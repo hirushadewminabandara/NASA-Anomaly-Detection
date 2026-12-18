@@ -219,6 +219,12 @@ accordingly. (The task brief numbered the MP4 item as 8; by content it is item 9
    allwise_p3as_psd; NED TAP URL confirmed: https://ned.ipac.caltech.edu/tap; 2MASS
    real table still uncertain). Adapter column-contract fixes are recorded follow-ups
    (not patched this session, per E2).**
+   **→ Re-validated (2026-12-18; commit 3bb3290c): 2/6 matched at 3C 273 - 2MASS
+   (fp_psc) + AllWISE (allwise_p3as_psd) now MATCH with correct negative controls
+   (the Phase 1.5 table fixes work). Gaia/NED still HTTP 400 (ADQL cone-search
+   beyond the table/column names), SIMBAD HTTP 404 (SSL fixed via SSL_CERT_FILE +
+   certifi; endpoint/query is next), MPC HTTP 501 (get-orb form unresolved).
+   See LIVE_VALIDATION_REPORT.md §8.**
 4. **Blind science validation (parent §8.5).** Real data, no hints,
    astronomer judgment. Needs: real survey access + an astronomer; follows
    calibration sign-off (item 1).

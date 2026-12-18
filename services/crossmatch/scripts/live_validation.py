@@ -51,11 +51,12 @@ MPC_DESIGNATION = "Ceres"
 # --- per-catalog live settings ----------------------------------------------
 # NED TAP base URL discovered from NED docs (vo.ned.ipac.caltech.edu TAP guide):
 #   https://ned.ipac.caltech.edu/tap  (sync), table objdir.
-# IRSA 2MASS/AllWISE table names are config PLACEHOLDERS (twoimp/allwise); the
-# TAP_SCHEMA discovery below records the real names (do not trust the placeholder).
+# Phase 1.5: real tables confirmed - 2MASS fp_psc, AllWISE allwise_p3as_psd,
+# Gaia gaiadr3.gaia_source (DR3; DR4 not live for this adapter). NED objdir columns
+# (prefname/prefphytype/z) are handled by the adapter. See PHASE2_LIVE_CATALOG_SCOPE.md.
 LIVE_SETTINGS = {
     "gaia_dr4": dict(endpoint="https://gea.esac.esa.int/tap-server/tap",
-                     table="gaiadr4.gaia_source", release="DR4",
+                     table="gaiadr3.gaia_source", release="DR3",
                      rate=1.0, concurrency=1, snapshot_max_age_h=24.0,
                      discover=r"gaia.*source|source"),
     "simbad":   dict(endpoint="https://simbad.cds.unistra.fr/simbad/sim-tap",
@@ -63,11 +64,11 @@ LIVE_SETTINGS = {
                      rate=1.0, concurrency=1, snapshot_max_age_h=6.0,
                      discover=r"basic|ident"),
     "twomass":  dict(endpoint="https://irsa.ipac.caltech.edu/TAP",
-                     table="twoimp", release="2MASS-PSC",
+                     table="fp_psc", release="2MASS-PSC",
                      rate=1.0, concurrency=1,
                      discover=r"2mass|twoima"),
     "allwise":  dict(endpoint="https://irsa.ipac.caltech.edu/TAP",
-                     table="allwise", release="AllWISE",
+                     table="allwise_p3as_psd", release="AllWISE",
                      rate=1.0, concurrency=1,
                      discover=r"allwise|wise"),
     "ned":      dict(endpoint="https://ned.ipac.caltech.edu/tap",
