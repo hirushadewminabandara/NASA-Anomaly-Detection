@@ -296,3 +296,41 @@ Full results + verbatim failures: `LIVE_VALIDATION_REPORT.md`. D8-D11 outcomes:
 - **Async TAP (item 3):** not attempted (sync TAP is the per-candidate path).
 - **Snapshot/footprint headers (item 6):** not exercised (no 200 response carried
   them); remain open.
+
+## Prompt G follow-up discovery (2026-12-18) - contract fixes
+
+Second discovery round (TAP_SCHEMA + `SELECT *` FIELD names) after the
+first-live-run. Results recorded per E1/E2 (read from the services, never guessed):
+
+- **AllWISE (D9): RESOLVED** - real table `allwise_p3as_psd` confirmed via IRSA
+  TAP_SCHEMA; columns designation/ra/dec/w1mpro/w2mpro all present. Adapter
+  fallback default switched to `allwise_p3as_psd`; the config example already
+  carried it (Prompt F). The `allwise` placeholder is confirmed wrong.
+- **NASA Archive epoch (exoplanet): RESOLVED** - the transit-midpoint column is
+  `pl_tranmid` (pscomppars has 704 columns; pl_tranmid + pl_tranmiderr1/2,
+  pl_trandep, pl_trandur present). The registry epoch leg maps
+  epoch_bjd_tdb <- pl_tranmid (BJD reference conversion to confirm). `pl_timetrans`
+  (the first guess) is NOT a pscomppars column.
+- **NED (D10): PARTIAL** - objdir has 26 columns; ra/dec/z confirmed. The
+  adapter's `designation`/`otype`/`redshift` selections 400 because objdir uses
+  different names (z, not redshift; the designation/otype names are unconfirmed).
+  The full objdir column list is needed for the ADQL fix - follow-up (not guessed).
+- **Gaia (D2): BLOCKED** - `TAP_SCHEMA.tables WHERE table_name LIKE 'gaiadr%'`
+  returns 0 (plus a 503 on the first probe); the live Gaia TAP does not expose
+  the expected TAP_SCHEMA via this query. DR3-vs-DR4 cannot be confirmed without
+  guessing (E2) - a follow-up needs a different discovery path (ivo:// registry
+  or the service's own schema documentation).
+- **2MASS (D8): UNCERTAIN** - the `twomass` IRSA schema exposes only image tables
+  (*_images); no source catalog under a 2mass/twomass filter; a broad psc/xsc
+  search returned fp_psc/fp_xsc (ambiguous, not confirmed 2MASS). The `twoimp`
+  placeholder is confirmed NOT a real table. The real source table name is still
+  uncertain - follow-up.
+- **MPC (D11): UNRESOLVED** - get-orb probes: `GET ?objectName=Ceres` -> HTTP 400
+  ("Failed to decode JSON object"), `POST` -> HTTP 405. The request form (JSON
+  body vs query param, path/verb) differs from the adapter's; the real contract
+  needs MPC API documentation - follow-up.
+- **SIMBAD (D2): BLOCKED (environment)** - SSL CERTIFICATE_VERIFY_FAILED (the
+  local trust store lacks the CA / the server chain is incomplete). Not an
+  adapter logic bug. Workaround: install certifi + set SSL_CERT_FILE, or add
+  certifi as a disclosed dependency. The crossmatch stdlib-only stance (D5) is
+  preserved this session (doc note, not a code change).

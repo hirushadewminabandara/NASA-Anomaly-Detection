@@ -185,3 +185,19 @@ follow-ups (adapters NOT patched this session, per E2):
 
 How to run: `cd services/crossmatch && PYTHONPATH=src .venv/Scripts/python.exe scripts/live_validation.py`
 (writes live-validation/crossmatch_live.txt; live network; respects the 3.2 rate budgets).
+
+## Prompt G follow-up discovery (2026-12-18)
+
+Second discovery round after the first-live-run (LIVE_VALIDATION_REPORT.md +
+PHASE2_LIVE_CATALOG_SCOPE.md "Prompt G follow-up discovery"). Adapter fix applied
+this session: AllWISE fallback default -> allwise_p3as_psd (confirmed real table).
+Still open (recorded, not guessed - E2/E3):
+- [ ] NED: objdir uses ra/dec/z (not redshift); the designation/otype column names
+      are unconfirmed - fetch the full objdir schema, then fix the ADQL.
+- [ ] Gaia: TAP_SCHEMA discovery returns 0 (503 transient); DR3-vs-DR4 + the
+      gaia_source column set need a non-TAP_SCHEMA discovery path.
+- [ ] 2MASS: the real IRSA source table name is uncertain (twomass schema = images;
+      twoimp confirmed not a real table).
+- [ ] MPC: the get-orb request form is unresolved (GET->400 JSON decode, POST->405).
+- [ ] SIMBAD: SSL CERTIFICATE_VERIFY_FAILED - environment/CA issue; workaround
+      certifi/SSL_CERT_FILE (the stdlib-only stance is preserved this session).

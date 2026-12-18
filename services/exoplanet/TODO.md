@@ -100,3 +100,14 @@ LIVE_VALIDATION_REPORT.md). Validated + pending:
 
 How to run (transient deps, E4): `cd services/exoplanet && uv run --with astroquery
 --with lightkurve --with astropy python scripts/live_validation.py`
+
+## Prompt G follow-up discovery (2026-12-18)
+
+- NASA Exoplanet Archive epoch column RESOLVED: the transit midpoint is
+  `pl_tranmid` (pscomppars, 704 columns). The registry epoch leg maps
+  epoch_bjd_tdb <- pl_tranmid (confirm the BJD reference / -2450000 conversion
+  when the live registry is wired). `pl_timetrans` (the first guess) is NOT a
+  pscomppars column.
+- MAST lightkurve extraction: still pending (the download returned empty
+  column_labels / a sequence-array error); the chosen fix path (download_all()[0]
+  vs a version pin vs astroquery+astropy) is a follow-up - not yet applied.

@@ -20,7 +20,7 @@ class AllwiseLiveAdapter(LiveQueryAdapterBase):
     _REQUIRED_COLUMNS = ("designation", "ra", "dec")
 
     def _build_adql(self, position: CandidatePosition, radius_arcsec: float) -> str:
-        table = (self._cfg.live.table if self._cfg.live else None) or "allwise"
+        table = (self._cfg.live.table if self._cfg.live else None) or "allwise_p3as_psd"
         radius_deg = radius_arcsec / 3600.0
         return (
             "SELECT designation, ra, dec, w1mpro, w2mpro "
@@ -39,6 +39,6 @@ class AllwiseLiveAdapter(LiveQueryAdapterBase):
             mag_band="W1" if row.get("w1mpro") is not None else None,
             extra={
                 "w2mpro": row.get("w2mpro"),
-                "source_table": (self._cfg.live.table if self._cfg.live else None) or "allwise",
+                "source_table": (self._cfg.live.table if self._cfg.live else None) or "allwise_p3as_psd",
             },
         )
