@@ -261,6 +261,21 @@ def parse_votable(xml_bytes: bytes) -> list[dict[str, Any]]:
     return rows
 
 
+def parse_csv(body: bytes, delimiter: str = ",") -> list[dict[str, Any]]:
+    """Parse a csv/tsv TAP sync response into row dicts (stdlib csv).
+
+    Values come back as strings; the adapter's as_float/_required_float coerce
+    the numeric ones. Used for catalogs whose VOTable default serialization is
+    unsupported by the VOTable decoder (e.g. NED objdir returns pre-1.3 BINARY,
+    which tap_client rejects by design); csv/tsv responses are plain text.
+    """
+    import csv as _csv
+    import io as _io
+    text = body.decode("utf-8", errors="replace")
+    reader = _csv.DictReader(_io.StringIO(text), delimiter=delimiter)
+    return [dict(row) for row in reader]
+
+
 class TapClient:
     """Sync + async TAP over an :class:`HttpClient` (3.3 retry policy)."""
 
@@ -289,10 +304,10 @@ class TapClient:
     def set_endpoint(self, endpoint: str) -> None:
         self._http_endpoint = endpoint
 
-    def sync_query(self, adql: str) -> TapResult:
+    def sync_query(self, adql: str, fmt: str = "votable") -> TapResult:
         self.last_adql = adql
         form = urllib.parse.urlencode(
-            {"request": "doQuery", "lang": "ADQL", "query": adql, "format": "votable"}
+            {"request": "doQuery", "lang": "ADQL", "query": adql, "format": fmt}
         ).encode("ascii")
         resp = self._http.request(
             "POST",
@@ -302,7 +317,15 @@ class TapClient:
         )
         if resp.status != 200:
             raise TapError(f"TAP sync returned HTTP {resp.status}")
-        return TapResult(rows=parse_votable(resp.body), raw=resp.body, headers=resp.headers)
+        # Parse by ACTUAL response content: an XML body is a VOTable
+        # (TABLEDATA/BINARY2); a plain-text body is csv/tsv. Keeps the offline
+        # mock (VOTable) path working while a catalog can request csv.
+        body = resp.body
+        if body.lstrip()[:1] == b"<":
+            rows = parse_votable(body)
+        else:
+            rows = parse_csv(body, "\t" if fmt == "tsv" else ",")
+        return TapResult(rows=rows, raw=body, headers=resp.headers)
 
     def async_query(self, adql: str, *, max_wait_s: float = 300.0) -> TapResult:
         """Submit -> poll (2-60 s backoff, 3.2) -> fetch results."""

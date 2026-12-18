@@ -134,7 +134,7 @@ class LiveQueryAdapterBase:
             return self._failed_result(region, "rate limiter budget exhausted within timeout_s")
         with self._guard.slot():
             try:
-                tap_result = self._tap.sync_query(adql)
+                tap_result = self._tap.sync_query(adql, fmt=getattr(self, "_tap_format", "votable"))
             except (HttpError, TapError) as exc:  # CircuitOpenError subclasses HttpError
                 return self._failed_result(region, str(exc))
             footprint = self._footprint_status(tap_result)

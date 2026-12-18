@@ -181,6 +181,15 @@ time; dependency installation is the only network use.
 
 Each item: what it needs, who can do it, what must happen first.
 
+   **Post-queue final state (2026-12-18, final goal-pass):** live validation at
+   3C 273 reached **4/6 matched** (gaia_dr4, twomass, allwise, ned). ned resolved
+   via the csv format path (tap_client parse_csv + content-based parsing; NED
+   objdir's VOTable default is legacy pre-1.3 BINARY). Still blocked: simbad
+   (HTTP 404, TAP endpoint unavailable/moved), mpc (HTTP 501, get-orb form).
+   Exoplanet lightkurve extraction blocked (empty column_labels). e2e CI re-enable,
+   GPU torch, and the fixture_uri cleanup were not attempted this window (budget).
+   See LIVE_VALIDATION_REPORT.md §10 + GOAL_STATE.md. No human-only item claimed.
+
 **Post-queue updates (2026-12-18, Prompt F):** the first-live-run crossmatch +
 exoplanet live validation and the reference-MP4 release asset are recorded in
 `LIVE_VALIDATION_REPORT.md` (repo root); items 3, 5, and 9 below are annotated
@@ -230,6 +239,10 @@ accordingly. (The task brief numbered the MP4 item as 8; by content it is item 9
    (ADQL 400 fixed, now legacy BINARY VOTable serialization - the tap_client
    decodes TABLEDATA/BINARY2 only), simbad (HTTP 404, endpoint unavailable/moved),
    mpc (HTTP 501). See LIVE_VALIDATION_REPORT.md §9.**
+   **→ Final goal-pass (2026-12-18): 4/6 matched at 3C 273 - ned now MATCHED
+   (21 records; csv format path; objdir's VOTable default is legacy BINARY).
+   Still blocked: simbad (HTTP 404 endpoint unavailable/moved), mpc (HTTP 501).
+   See LIVE_VALIDATION_REPORT.md §10 + GOAL_STATE.md.**
 4. **Blind science validation (parent §8.5).** Real data, no hints,
    astronomer judgment. Needs: real survey access + an astronomer; follows
    calibration sign-off (item 1).

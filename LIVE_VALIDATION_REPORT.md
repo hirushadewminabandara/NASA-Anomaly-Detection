@@ -286,3 +286,29 @@ fix is confirmed live (MATCHED at 3C 273, negative control clean).
   script's contract check still names pl_timetrans for the epoch; the confirmed
   epoch column is pl_tranmid - recorded in Phase 1.5.)
 - **Part C (TESS EB):** skipped (bulk CSV, no live per-object endpoint).
+
+## 10. Final goal-pass retry (2026-12-18, after commit 426de57b)
+
+I1 (NED) resolved this window via format negotiation (the task's Step A/B,
+before any BINARY decoder). Per-catalog before->after + exact errors:
+
+| catalog | Phase 2.5 state | Final state | notes (fix applied) |
+|---|---|---|---|
+| gaia_dr4 | MATCHED (1) | MATCHED (1) | unchanged (ADQL `1=CONTAINS`, prior window) |
+| twomass | MATCHED (1) | MATCHED (1) | unchanged (`fp_psc`) |
+| allwise | MATCHED (1) | MATCHED (1) | unchanged (`allwise_p3as_psd`) |
+| ned | QUERY_FAILED (legacy BINARY) | **MATCHED (21)** | **I1 fix:** NED `format=votable` returns pre-1.3 BINARY regardless of SERIALIZATION hints, but `format=csv`/`tsv` return HTTP 200. tap_client gained `parse_csv` + a `fmt` param + content-based parsing (XML body -> VOTable, plain-text -> csv/tsv); the base passes `fmt=getattr(self,"_tap_format","votable")`; the NED adapter sets `_tap_format="csv"`. NED MATCHED at 3C 273 (21 records, first `[HB89] 1226+023 ABS08`, ra=187.27771 dec=2.05229; negative control NO_MATCH_WITHIN_COVERAGE). Offline crossmatch 159 green (the VOTable mock path is unaffected - content-based parsing). |
+| simbad | QUERY_FAILED HTTP 404 | QUERY_FAILED HTTP 404 | endpoint `https://simbad.cds.unistra.fr/simbad/sim-tap` (base + /sync) 404 "Page unavailable - CDS"; service moved/unavailable; correct URL unknown (not guessed). SSL already resolved; the blocker is the endpoint. |
+| mpc | QUERY_FAILED HTTP 501 | QUERY_FAILED HTTP 501 | get-orb request form unresolved (GET 400, POST/PUT 405, GET+body 500). Skipped per task. |
+
+**Result: 4/6 matched** (gaia_dr4, twomass, allwise, ned), up from 3/6 - the
+>=4/6 bar is met. Every MATCHED is from this live run
+(live-validation/crossmatch_live.txt); negative controls clean.
+
+### Still blocked (exact errors)
+- **simbad:** HTTP 404 "Page unavailable - CDS" at the TAP base and /sync.
+- **mpc:** HTTP 501 (get-orb request form).
+- **exoplanet lightkurve (I2):** download returns empty column_labels +
+  "ValueError: setting an array element with a sequence"; discovery works
+  (42 SPOC products). download_all()[0]/astroquery fallback identified, not
+  exhausted (budget). No BLS peak claimed.

@@ -29,6 +29,10 @@ from crossmatch.live.base import LiveQueryAdapterBase, as_float
 class NedLiveAdapter(LiveQueryAdapterBase):
     catalog = "ned"
     _REQUIRED_COLUMNS = ("prefname", "ra", "dec")
+    # NED objdir's VOTable default serialization is pre-1.3 BINARY (the
+    # tap_client decodes TABLEDATA/BINARY2 only); csv is plain text and
+    # parses cleanly. Live-verified 200 with 3C 273 rows (Phase 2.5/I1).
+    _tap_format = "csv"
 
     def _build_adql(self, position: CandidatePosition, radius_arcsec: float) -> str:
         table = (self._cfg.live.table if self._cfg.live else None) or "objdir"
