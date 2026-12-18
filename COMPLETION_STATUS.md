@@ -225,6 +225,11 @@ accordingly. (The task brief numbered the MP4 item as 8; by content it is item 9
    beyond the table/column names), SIMBAD HTTP 404 (SSL fixed via SSL_CERT_FILE +
    certifi; endpoint/query is next), MPC HTTP 501 (get-orb form unresolved).
    See LIVE_VALIDATION_REPORT.md §8.**
+   **→ Phase 2.5 retry (2026-12-18): 3/6 matched at 3C 273 (gaia_dr4 now MATCHED
+   via the ADQL `1=CONTAINS` fix; twomass + allwise remain). Still blocked: ned
+   (ADQL 400 fixed, now legacy BINARY VOTable serialization - the tap_client
+   decodes TABLEDATA/BINARY2 only), simbad (HTTP 404, endpoint unavailable/moved),
+   mpc (HTTP 501). See LIVE_VALIDATION_REPORT.md §9.**
 4. **Blind science validation (parent §8.5).** Real data, no hints,
    astronomer judgment. Needs: real survey access + an astronomer; follows
    calibration sign-off (item 1).

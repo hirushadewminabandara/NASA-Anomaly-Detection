@@ -61,7 +61,7 @@ class GaiaDR4LiveAdapter(LiveQueryAdapterBase):
         return (
             "SELECT source_id, ra, dec, parallax, parallax_error, pmra, pmdec, "
             "pmra_error, pmdec_error, phot_g_mean_mag, ref_epoch "
-            f"FROM {table} WHERE CONTAINS(POINT('ICRS', ra, dec), "
+            f"FROM {table} WHERE 1=CONTAINS(POINT('ICRS', ra, dec), "
             f"CIRCLE('ICRS', {position.ra_deg!r}, {position.dec_deg!r}, {radius_deg!r}))"
         )
 

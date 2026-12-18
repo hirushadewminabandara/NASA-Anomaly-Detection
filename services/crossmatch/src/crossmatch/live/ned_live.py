@@ -35,7 +35,7 @@ class NedLiveAdapter(LiveQueryAdapterBase):
         radius_deg = radius_arcsec / 3600.0
         return (
             "SELECT prefname, ra, dec, prefphytype, z "
-            f"FROM {table} WHERE CONTAINS(POINT('ICRS', ra, dec), "
+            f"FROM {table} WHERE 1=CONTAINS(POINT('ICRS', ra, dec), "
             f"CIRCLE('ICRS', {position.ra_deg!r}, {position.dec_deg!r}, {radius_deg!r}))"
         )
 

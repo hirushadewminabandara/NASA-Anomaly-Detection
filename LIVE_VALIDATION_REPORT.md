@@ -248,3 +248,41 @@ the get-orb request form.
 - simbad: HTTP 404 (TAP endpoint/query; SSL now OK).
 - mpc: HTTP 501 (get-orb request form).
 - exoplanet lightkurve extraction: `ModuleNotFoundError` (lightkurve absent).
+
+## 9. Phase 2.5 bounded retry (2026-12-18, after commit 118017e0)
+
+One bounded fix attempt per issue (no looping). Each fix was grounded in the
+exact live error body captured before changing anything (E2).
+
+### Per-catalog (3C 273)
+
+| catalog | Phase 2 state | Phase 2.5 state | notes (fix applied) |
+|---|---|---|---|
+| gaia_dr4 | QUERY_FAILED HTTP 400 | **MATCHED (1)** | ADQL: bare `WHERE CONTAINS(...)` -> `WHERE 1=CONTAINS(...)`. Gaia's ADQL parser rejected the bare boolean predicate ("Encountered CONTAINS ... expecting ( NOT"); the relational form parses - live-verified HTTP 200, now MATCHED at 3C 273. |
+| twomass | MATCHED (1) | MATCHED (1) | unchanged (the IRSA parser accepts the bare form) |
+| allwise | MATCHED (1) | MATCHED (1) | unchanged |
+| ned | QUERY_FAILED HTTP 400 | QUERY_FAILED (NEW error) | The ADQL 400 is FIXED (`1=CONTAINS`, live-verified 200). NED now returns **legacy BINARY VOTable serialization** (pre-1.3), which the tap_client deliberately does not decode (TABLEDATA/BINARY2 only - documented boundary, scope note 1). A BINARY decoder is a separate, larger change - not attempted (no loop). |
+| simbad | QUERY_FAILED HTTP 404 | QUERY_FAILED HTTP 404 | The TAP base AND /sync both return 404 "Page unavailable - CDS"; the service appears moved/unavailable. The correct TAP URL is unknown (not guessed, E2). SSL is already resolved (SSL_CERT_FILE+certifi); the blocker is the endpoint, not the query. |
+| mpc | QUERY_FAILED HTTP 501 | QUERY_FAILED HTTP 501 | Skipped per the task (known blocked; no confirmed get-orb form). |
+
+**Result: 3/6 matched** (gaia_dr4, twomass, allwise), up from 2/6. The Gaia ADQL
+fix is confirmed live (MATCHED at 3C 273, negative control clean).
+
+### Exact new error for still-failing catalogs
+- **ned:** "VOTable uses legacy BINARY serialization (pre-1.3); the TAP client
+  decodes TABLEDATA and BINARY2 only." (ADQL 400 fixed; this is the next blocker.)
+- **simbad:** HTTP 404 "Page unavailable - CDS" on both the TAP base and /sync.
+- **mpc:** HTTP 501 (get-orb request form unresolved).
+
+### Exoplanet (TIC 261136679)
+- **Part A (MAST lightkurve):** discovery works (42 two-minute SPOC products),
+  but the download still returns **empty column_labels** + "ValueError: setting
+  an array element with a sequence" (the same Prompt F issue). The script's
+  product[0] download path yields no columns, so preprocess+BLS did not run.
+  The `sr.download_all()[0]` / astroquery.mast + astropy.io.fits fallbacks are
+  the identified next step (not exhausted this session - bounded pass).
+- **Part B (NASA Archive pscomppars):** completed - 704 columns; pl_orbper
+  (period) + pl_name present; the registry parser accepts period+name. (The
+  script's contract check still names pl_timetrans for the epoch; the confirmed
+  epoch column is pl_tranmid - recorded in Phase 1.5.)
+- **Part C (TESS EB):** skipped (bulk CSV, no live per-object endpoint).
