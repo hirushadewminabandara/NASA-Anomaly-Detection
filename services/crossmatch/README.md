@@ -169,3 +169,13 @@ tests stay offline). Run:
 Output: `live-validation/crossmatch_live.txt` (small text summary). See
 `LIVE_VALIDATION_REPORT.md` (repo root) for the 2026-12-18 results + recorded
 contract mismatches (Gaia/NED 400, MPC 501, SIMBAD SSL, 2MASS/AllWISE table names).
+
+### SIMBAD live mode - SSL trust store
+
+The live SIMBAD adapter can fail with `SSL: CERTIFICATE_VERIFY_FAILED` when the
+Python environment lacks a CA bundle covering simbad.cds.unistra.fr (the
+crossmatch package is stdlib-only by design, so it does not bundle certifi).
+Workarounds (no adapter change): set `SSL_CERT_FILE` to a CA bundle (e.g. the
+path from `python3 -c "import certifi; print(certifi.where())"` after
+`pip install certifi`), or add certifi as a disclosed dependency and route
+`http_client._default_opener` through `ssl.create_default_context(cafile=...)`.

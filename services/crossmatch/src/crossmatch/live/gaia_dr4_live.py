@@ -56,7 +56,7 @@ class GaiaDR4LiveAdapter(LiveQueryAdapterBase):
         return self._cfg.live.release or "DR4" if self._cfg.live else "DR4"
 
     def _build_adql(self, position: CandidatePosition, radius_arcsec: float) -> str:
-        table = (self._cfg.live.table if self._cfg.live else None) or "gaiadr4.gaia_source"
+        table = (self._cfg.live.table if self._cfg.live else None) or "gaiadr3.gaia_source"
         radius_deg = radius_arcsec / 3600.0
         return (
             "SELECT source_id, ra, dec, parallax, parallax_error, pmra, pmdec, "
@@ -66,7 +66,7 @@ class GaiaDR4LiveAdapter(LiveQueryAdapterBase):
         )
 
     def _build_adql_table(self) -> str:
-        return (self._cfg.live.table if self._cfg.live else None) or "gaiadr4.gaia_source"
+        return (self._cfg.live.table if self._cfg.live else None) or "gaiadr3.gaia_source"
 
     def _row_to_match(self, row: dict[str, Any]) -> CatalogMatch:
         return CatalogMatch(

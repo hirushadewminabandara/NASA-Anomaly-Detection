@@ -46,8 +46,8 @@ def _allwise_votable_for(ra: float, dec: float) -> bytes:
 
 def _ned_votable_for(ra: float, dec: float) -> bytes:
     return _votable(
-        [("designation", "char"), ("ra", "double"), ("dec", "double"),
-         ("otype", "char"), ("redshift", "double")],
+        [("prefname", "char"), ("ra", "double"), ("dec", "double"),
+         ("prefphytype", "char"), ("z", "double")],
         ["NGC 1234", f"{ra + 0.0002:.9f}", f"{dec + 0.0002:.9f}", "G", "0.0123"],
     )
 
@@ -73,8 +73,8 @@ TWOMASS_FIELDS = [("designation", "char"), ("ra", "double"), ("dec", "double"),
                   ("j_m", "double"), ("h_m", "double"), ("k_m", "double")]
 ALLWISE_FIELDS = [("designation", "char"), ("ra", "double"), ("dec", "double"),
                   ("w1mpro", "double"), ("w2mpro", "double")]
-NED_FIELDS = [("designation", "char"), ("ra", "double"), ("dec", "double"),
-              ("otype", "char"), ("redshift", "double")]
+NED_FIELDS = [("prefname", "char"), ("ra", "double"), ("dec", "double"),
+              ("prefphytype", "char"), ("z", "double")]
 
 
 def _live_config(server_endpoint: str, catalogs: dict[str, LiveSettings]) -> CrossmatchConfig:

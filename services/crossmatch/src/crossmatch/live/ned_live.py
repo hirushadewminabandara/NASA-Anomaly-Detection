@@ -28,32 +28,32 @@ from crossmatch.live.base import LiveQueryAdapterBase, as_float
 
 class NedLiveAdapter(LiveQueryAdapterBase):
     catalog = "ned"
-    _REQUIRED_COLUMNS = ("designation", "ra", "dec")
+    _REQUIRED_COLUMNS = ("prefname", "ra", "dec")
 
     def _build_adql(self, position: CandidatePosition, radius_arcsec: float) -> str:
         table = (self._cfg.live.table if self._cfg.live else None) or "objdir"
         radius_deg = radius_arcsec / 3600.0
         return (
-            "SELECT designation, ra, dec, otype, redshift "
+            "SELECT prefname, ra, dec, prefphytype, z "
             f"FROM {table} WHERE CONTAINS(POINT('ICRS', ra, dec), "
             f"CIRCLE('ICRS', {position.ra_deg!r}, {position.dec_deg!r}, {radius_deg!r}))"
         )
 
     def _row_to_match(self, row: dict[str, Any]) -> CatalogMatch:
-        otype = str(row.get("otype") or "").strip().upper()
+        otype = str(row.get("prefphytype") or "").strip().upper()
         if otype.startswith("G"):
             morphology = Morphology.GALAXY
         else:
             morphology = Morphology.POINT
         return CatalogMatch(
-            catalog_object_id=str(row["designation"]),
+            catalog_object_id=str(row["prefname"]),
             ra_deg=self._required_float(row["ra"], "ra"),
             dec_deg=self._required_float(row["dec"], "dec"),
             position_covariance=self._floor_covariance(),
             morphology=morphology,
             extra={
-                "otype": row.get("otype"),
-                "redshift": row.get("redshift"),
+                "otype": row.get("prefphytype"),
+                "redshift": row.get("z"),
                 "morphology": row.get("morphology"),
                 "diameter_arcsec": row.get("diameter_arcsec"),
                 "aliases": row.get("aliases"),

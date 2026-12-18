@@ -201,3 +201,13 @@ Still open (recorded, not guessed - E2/E3):
 - [ ] MPC: the get-orb request form is unresolved (GET->400 JSON decode, POST->405).
 - [ ] SIMBAD: SSL CERTIFICATE_VERIFY_FAILED - environment/CA issue; workaround
       certifi/SSL_CERT_FILE (the stdlib-only stance is preserved this session).
+
+## Phase 1.5 resolutions (2026-12-18)
+
+Focused discovery retry (>=2 query forms/catalog). RESOLVED + fixed: Gaia
+(default `gaiadr3.gaia_source`), 2MASS (`fp_psc`), NED (`prefname`/
+`prefphytype`/`z` + NED test mocks). STILL OPEN (recorded, not guessed):
+- [ ] MPC: get-orb blocked - POST/PUT 405, GET 400 (JSON body), GET+body 500.
+      Endpoint moved / contract undocumented; recorded verbatim.
+- [ ] SIMBAD: SSL CERTIFICATE_VERIFY_FAILED - env/CA issue; SSL_CERT_FILE or
+      certifi workaround (README). Adapter logic not at fault.

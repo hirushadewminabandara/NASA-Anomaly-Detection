@@ -111,3 +111,13 @@ How to run (transient deps, E4): `cd services/exoplanet && uv run --with astroqu
 - MAST lightkurve extraction: still pending (the download returned empty
   column_labels / a sequence-array error); the chosen fix path (download_all()[0]
   vs a version pin vs astroquery+astropy) is a follow-up - not yet applied.
+
+## Phase 1.5 (2026-12-18)
+
+- NASA Archive epoch column confirmed `pl_tranmid` (pscomppars, 704 cols).
+  registry.py keys on `epoch_bjd_tdb` (no `pl_timetrans` reference), so no code
+  change; the pl_tranmid -> epoch_bjd_tdb mapping (confirm the BJD reference)
+  is recorded for the future live registry wiring.
+- Lightkurve extraction fix (the `sr.download()` empty-column_labels error):
+  deferred to the Phase 2 validation-script path; chosen approach
+  `sr.download_all()[0]` (fallback: astroquery.mast + astropy.io.fits).

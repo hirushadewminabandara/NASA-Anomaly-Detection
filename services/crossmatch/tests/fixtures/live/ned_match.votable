@@ -2,11 +2,11 @@
 <VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.4">
   <RESOURCE type="results">
     <TABLE>
-      <FIELD name="designation" datatype="char" ucd="ID_MAIN"/>
+      <FIELD name="prefname" datatype="char" ucd="ID_MAIN"/>
       <FIELD name="ra" datatype="double" unit="deg" ucd="POS_EQ_RA"/>
       <FIELD name="dec" datatype="double" unit="deg" ucd="POS_EQ_DEC"/>
-      <FIELD name="otype" datatype="char"/>
-      <FIELD name="redshift" datatype="double"/>
+      <FIELD name="prefphytype" datatype="char"/>
+      <FIELD name="z" datatype="double"/>
       <DATA><TABLEDATA>
         <TR><TD>NGC 1234</TD><TD>150.0002</TD><TD>2.00003</TD><TD>G</TD><TD>0.0123</TD></TR>
         <TR><TD>SDSS J100000+020004 Q</TD><TD>150.0004</TD><TD>2.0001</TD><TD>Q</TD><TD>0.045</TD></TR>

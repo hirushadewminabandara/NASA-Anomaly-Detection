@@ -23,7 +23,7 @@ class TwoMassLiveAdapter(LiveQueryAdapterBase):
     _REQUIRED_COLUMNS = ("designation", "ra", "dec")
 
     def _build_adql(self, position: CandidatePosition, radius_arcsec: float) -> str:
-        table = (self._cfg.live.table if self._cfg.live else None) or "twoimp"
+        table = (self._cfg.live.table if self._cfg.live else None) or "fp_psc"
         radius_deg = radius_arcsec / 3600.0
         return (
             "SELECT designation, ra, dec, j_m, h_m, k_m "
@@ -43,6 +43,6 @@ class TwoMassLiveAdapter(LiveQueryAdapterBase):
             extra={
                 "j_m": row.get("j_m"),
                 "h_m": row.get("h_m"),
-                "source_table": (self._cfg.live.table if self._cfg.live else None) or "twoimp",
+                "source_table": (self._cfg.live.table if self._cfg.live else None) or "fp_psc",
             },
         )

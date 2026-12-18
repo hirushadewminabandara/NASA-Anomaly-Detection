@@ -334,3 +334,36 @@ first-live-run. Results recorded per E1/E2 (read from the services, never guesse
   adapter logic bug. Workaround: install certifi + set SSL_CERT_FILE, or add
   certifi as a disclosed dependency. The crossmatch stdlib-only stance (D5) is
   preserved this session (doc note, not a code change).
+
+### Phase 1.5 resolutions (2026-12-18) - focused discovery retry
+
+Retried the 5 blocked catalogs with >=2 query forms each (task hint). Outcomes:
+
+- **Gaia: RESOLVED** - `gaiadr3.gaia_source` confirmed live (152 columns;
+  source_id/ra/dec/parallax/pmra/pmdec/ref_epoch/phot_g_mean_mag present).
+  `gaiadr4.gaia_source` exists but 400'd on first-live-run, so the adapter
+  defaults to **DR3** (within spec - parent 3.2 "Gaia DR3/DR4"; DR4 replaces
+  it when published). Adapter fallback + config default -> DR3.
+- **2MASS: RESOLVED** - the real IRSA source table is **`fp_psc`** (64 columns:
+  designation/ra/dec/j_m/h_m/k_m - the adapter's exact SELECT). `twomass_psc`/
+  `twomass_xsc` returned no columns; `twoimp` confirmed not real. Adapter
+  fallback + config default -> `fp_psc`.
+- **NED: RESOLVED** - objdir's 26 columns mapped: designation -> `prefname`,
+  otype -> `prefphytype`, redshift -> `z`. Adapter ADQL + row mapping +
+  _REQUIRED_COLUMNS switched; the NED test mocks (ned_match.votable +
+  test_engine_live_all_catalogs.py) were updated to the real schema (disclosed).
+- **MPC: STILL BLOCKED** - every get-orb form fails: POST/PUT -> HTTP 405,
+  GET (no body) -> HTTP 400 ("Failed to decode JSON object"), GET with a JSON
+  body -> HTTP 500. `/api/` responds `{"hello": "world"}`. The endpoint appears
+  moved / the contract is undocumented; recorded verbatim, kept blocked (no
+  adapter change - there is no confirmed form to target).
+- **SIMBAD: BLOCKED (environment)** - SSL CERTIFICATE_VERIFY_FAILED (no CA
+  bundle for simbad.cds.unistra.fr in the stdlib-only venv). Workaround
+  documented in README (SSL_CERT_FILE / certifi); not added this session
+  (stdlib-only stance + scope). The adapter logic is not at fault.
+- **Exoplanet:** epoch column confirmed `pl_tranmid`; registry.py already keys
+  on `epoch_bjd_tdb` (no `pl_timetrans` reference), so no code change - the
+  mapping is recorded for the future live wiring. Lightkurve extraction fix
+  deferred to the Phase 2 validation-script path (`sr.download_all()[0]`).
+
+Crossmatch 159 / exoplanet 100 - all green after the fixes.
