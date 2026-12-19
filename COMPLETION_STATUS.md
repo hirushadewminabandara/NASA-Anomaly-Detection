@@ -89,7 +89,7 @@ Tract 5 (scope-note numbers reflect planning order, not push order).
 
 ## 4. Full test sweep
 
-Current counts (1,077 across 10 packages), each from its package's last
+Current counts (1,118 across 11 packages), each from its package's last
 verified run - not asserted fresh:
 
 | Package | Tests | Source of the count |
@@ -104,7 +104,8 @@ verified run - not asserted fresh:
 | services/reporting | 148 | Tract 7 own run |
 | services/integration | 61 | FITS-bridge session (56 Phase 1 + 5 bridge tests); re-verified green in Tracts 5-7 sweeps |
 | services/web | 78 (bff 50, frontend 24, e2e 4) | Tract 3 re-audit |
-| **Total** | **1,077** | |
+| services/training | 41 (+10 skipped) | Fresh dev-only run 2026-12-19 (`uv sync --extra dev`; no torch/sklearn): 41 passed, 10 skipped; the 10 skips are the torch-optional train/GPU paths (torch is deliberately not a default dep) with an explicit skip reason and do not add to the passing total; all 51 pass with the train extra installed |
+| **Total** | **1,118** | |
 
 Context: the Phase 1 exit sweep was 566 (PHASE1_VALIDATION_REPORT.md §2:
 ingest 39, crossmatch 60, triage 92, anomaly 146, diffextract 131,
@@ -113,7 +114,7 @@ integration 56, web 42). Growth since: +86 crossmatch (live catalogs),
 +118/+100/+148 (the three new packages). All suites are offline at test
 time; dependency installation is the only network use.
 
-Note: services/training (the ML track) is not part of this 10-package sweep and is not a CI job (the 9-package python matrix + the web job do not run it). Wiring a training job into the CI matrix is a small follow-up; deferred here rather than making an unverified CI change.
+Note: services/training (the ML track) joined this sweep (11 packages) and the CI pytest matrix on 2026-12-19. Dev-only count (CI shape, `uv sync --extra dev`, no torch/sklearn): 41 passed / 10 skipped; the 10 skips are the torch-optional train/GPU paths and carry an explicit skip reason, so a torch-less CI run is honest rather than a silent gap. With the optional train extra installed the full suite is 51 passed.
 
 ## 5. What is DONE and verified
 
