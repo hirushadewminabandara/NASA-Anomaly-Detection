@@ -312,3 +312,24 @@ before any BINARY decoder). Per-catalog before->after + exact errors:
   "ValueError: setting an array element with a sequence"; discovery works
   (42 SPOC products). download_all()[0]/astroquery fallback identified, not
   exhausted (budget). No BLS peak claimed.
+## 11. Exoplanet re-validation after the units-fix push (2026-12-18, after commit 6905030)
+
+The flux/err units fix (`_err_scale` in preprocessing.py, so depth_snr is no longer miscalibrated to ~0 on real data), the `raw_flux_err` retention field, and the new `services/exoplanet/scripts/detect_transit.py` CLI were pushed in commit 6905030. Exoplanet re-validation follows.
+
+### live_validation.py (legacy lightkurve path) - still blocked
+- Part A (MAST lightkurve): re-ran via `uv run --with lightkurve --with astroquery --with astropy`. Discovery works (42 SPOC products), but the download still returns empty columns: "downloaded light curve; columns (0): []", column contract ok=False (missing TIME, SAP_FLUX|PDCSAP_FLUX), then "ValueError: setting an array element with a sequence." The units fix corrects depth_snr; it does NOT fix the lightkurve download (a separate bug). preprocess+BLS did not run on this path.
+- Part B (NASA Archive pscomppars): failed this run with "URLError: <urlopen error [Errno 11001] getaddrinfo failed>" (transient DNS; this contract was verified live in earlier sessions).
+- Part C (TESS EB): skipped (bulk CSV, no live per-object endpoint).
+
+### detect_transit.py (new FITS-parse CLI) - extraction + BLS COMPLETE
+The new CLI parses the downloaded SPOC FITS directly (bypassing the ragged lightkurve `.time` / empty `column_labels`), validates the column contract, and runs the package preprocess + BLS. On TIC 261136679 (TESS Sector 1, 2-min cadence, 18,279 points, PDCSAP_FLUX):
+- period = 1.566916 d, depth = 75.8 ppm, duration = 2.85 h, transits = 18
+- SDE = 10.52, depth_snr = 30.24, gates passed
+- noise check: 133 ppm/pt scatter, 89 ppm median flux_err
+- verdict: first-pass candidate (gates passed); NOT a confirmed planet.
+
+Exoplanet suite: 100/100 green (units fix + raw_flux_err + test repoint).
+
+### Score
+- Crossmatch at 3C 273: unchanged, 4/6 matched (gaia_dr4, twomass, allwise, ned). simbad (HTTP 404) + mpc (HTTP 501) remain blocked.
+- Exoplanet: extraction + BLS now complete via detect_transit.py; the legacy live_validation.py lightkurve path remains blocked. A gate-pass is a flag for review, not a discovery.

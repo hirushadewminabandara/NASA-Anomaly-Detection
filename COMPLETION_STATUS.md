@@ -89,13 +89,13 @@ Tract 5 (scope-note numbers reflect planning order, not push order).
 
 ## 4. Full test sweep
 
-Current counts (1,064 across 10 packages), each from its package's last
+Current counts (1,077 across 10 packages), each from its package's last
 verified run - not asserted fresh:
 
 | Package | Tests | Source of the count |
 |---|---|---|
 | services/ingest/rapid_replay_adapter | 44 | FITS-bridge session (39 Phase 1 + 5 cutout tests) |
-| services/crossmatch | 146 | Option B PoC + completion; re-verified green in Tract 4 (zero-diff sweep) |
+| services/crossmatch | 159 | Refreshed 2026-12-18: verified green in GOAL_STATE D9 / LIVE_VALIDATION_REPORT §10 after the NED csv fix (the prior 146 was a stale Tract-4 snapshot) |
 | services/triage | 92 | Phase 1 validation sweep; no code changed since |
 | services/anomaly | 146 | Phase 1 validation sweep; no code changed since |
 | services/diffextract | 131 | Phase 1 validation sweep; no code changed since |
@@ -104,7 +104,7 @@ verified run - not asserted fresh:
 | services/reporting | 148 | Tract 7 own run |
 | services/integration | 61 | FITS-bridge session (56 Phase 1 + 5 bridge tests); re-verified green in Tracts 5-7 sweeps |
 | services/web | 78 (bff 50, frontend 24, e2e 4) | Tract 3 re-audit |
-| **Total** | **1,064** | |
+| **Total** | **1,077** | |
 
 Context: the Phase 1 exit sweep was 566 (PHASE1_VALIDATION_REPORT.md §2:
 ingest 39, crossmatch 60, triage 92, anomaly 146, diffextract 131,
@@ -112,6 +112,8 @@ integration 56, web 42). Growth since: +86 crossmatch (live catalogs),
 +5 ingest (FITS cutouts), +5 integration (bridge), +36 web (OIDC + WCAG),
 +118/+100/+148 (the three new packages). All suites are offline at test
 time; dependency installation is the only network use.
+
+Note: services/training (the ML track) is not part of this 10-package sweep and is not a CI job (the 9-package python matrix + the web job do not run it). Wiring a training job into the CI matrix is a small follow-up; deferred here rather than making an unverified CI change.
 
 ## 5. What is DONE and verified
 
@@ -258,6 +260,7 @@ accordingly. (The task brief numbered the MP4 item as 8; by content it is item 9
    package preprocess+BLS on a real LC is pending; the NASA Exoplanet Archive TAP
    registry contract was checked live (pscomppars: pl_orbper period + pl_name name
    present; the epoch column is a follow-up). The live registry is not wired (by design).**
+   **-> Exoplanet detection now completes on real data (2026-12-18; commit 6905030): the flux/err units fix (`_err_scale`, so depth_snr is no longer miscalibrated to ~0 on real data) + the new `scripts/detect_transit.py` CLI (parses the downloaded SPOC FITS directly, bypassing the ragged lightkurve `.time` / empty `column_labels`) run the package preprocess+BLS end-to-end on TIC 261136679 (TESS Sector 1, 2-min, 18,279 pts): period 1.566916 d, depth 75.8 ppm, 18 transits, SDE 10.52, depth_snr 30.24, gates passed -> first-pass candidate (NOT a confirmed planet). Exoplanet suite 100/100. The legacy `live_validation.py` lightkurve extraction path remains blocked (same lightkurve bug); the working extraction lives in detect_transit.py. See LIVE_VALIDATION_REPORT.md §11.**
 6. **Production deployment + real OIDC IdP.** The deploy scaffold is
    static-only (no Docker daemon was available, no cluster exists; images
    are placeholders). Needs: a real cluster, image build + registry
