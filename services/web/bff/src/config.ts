@@ -11,6 +11,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type AuthMode = "oidc" | "dev";
+export type CandidateSourceMode = "mock" | "file";
 export type AppRole = "operator" | "reviewer" | "pi_admin" | "read_only";
 
 /** App roles (§11.1 mapped; the parent's `reader` maps to read_only). */
@@ -48,6 +49,12 @@ export interface BffConfig {
   devUser: string;
   corsOrigins: string[];
   mockDir: string;
+  /** Approach A (PHASE2_WEB_WIRING_SCOPE.md): where the candidate list comes from. */
+  candidateSource: CandidateSourceMode;
+  /** Resolved absolute path; required (non-null) when candidateSource === "file". */
+  candidateFilePath: string | null;
+  /** Append-only JSONL review journal; null -> in-memory mock journal. */
+  reviewJournalPath: string | null;
   authMode: AuthMode;
   nodeEnv: string;
   /** null in dev mode (no IdP needed). */
@@ -99,6 +106,9 @@ export interface LoadConfigOverrides {
   devUser?: string;
   corsOrigins?: string[];
   mockDir?: string;
+  candidateSource?: CandidateSourceMode;
+  candidateFilePath?: string;
+  reviewJournalPath?: string;
   authMode?: AuthMode;
   nodeEnv?: string;
   oidcIssuer?: string;
@@ -158,6 +168,42 @@ export function loadConfig(overrides: LoadConfigOverrides = {}): BffConfig {
     isAbsolute(mockDirRaw) ? mockDirRaw : resolve(HERE, "..", mockDirRaw),
   );
 
+  // Approach A candidate source (PHASE2_WEB_WIRING_SCOPE.md D2/D3). Default
+  // "mock" keeps existing behavior + tests unchanged; "file" requires an
+  // explicit CANDIDATE_FILE_PATH (fail fast - never a silent empty list) and
+  // is therefore also refused when NODE_ENV=production without that path.
+  const candidateSourceRaw =
+    overrides.candidateSource ?? process.env.CANDIDATE_SOURCE ?? "mock";
+  if (candidateSourceRaw !== "mock" && candidateSourceRaw !== "file") {
+    throw new Error(
+      `CANDIDATE_SOURCE must be 'mock' or 'file', got ${JSON.stringify(candidateSourceRaw)}`,
+    );
+  }
+  const candidateSource = candidateSourceRaw as CandidateSourceMode;
+  let candidateFilePath: string | null = null;
+  if (candidateSource === "file") {
+    const rawPath = overrides.candidateFilePath ?? process.env.CANDIDATE_FILE_PATH;
+    if (rawPath === undefined || rawPath.trim() === "") {
+      throw new Error(
+        "CANDIDATE_FILE_PATH is required when CANDIDATE_SOURCE=file " +
+          "(point it at the integration harness output, e.g. out/candidate_integrated.json)",
+      );
+    }
+    candidateFilePath = resolve(
+      isAbsolute(rawPath) ? rawPath : resolve(HERE, "..", rawPath),
+    );
+  }
+  const reviewJournalRaw =
+    overrides.reviewJournalPath ?? process.env.REVIEW_JOURNAL_PATH;
+  const reviewJournalPath =
+    reviewJournalRaw !== undefined && reviewJournalRaw.trim() !== ""
+      ? resolve(
+          isAbsolute(reviewJournalRaw)
+            ? reviewJournalRaw
+            : resolve(HERE, "..", reviewJournalRaw),
+        )
+      : null;
+
   return {
     port: overrides.port ?? intEnv("BFF_PORT", 4000),
     host: overrides.host ?? process.env.BFF_HOST ?? "127.0.0.1",
@@ -169,6 +215,9 @@ export function loadConfig(overrides: LoadConfigOverrides = {}): BffConfig {
         .map((s) => s.trim())
         .filter(Boolean),
     mockDir: overrides.mockDir ?? mockDir,
+    candidateSource,
+    candidateFilePath,
+    reviewJournalPath,
     authMode,
     nodeEnv,
     oidc,

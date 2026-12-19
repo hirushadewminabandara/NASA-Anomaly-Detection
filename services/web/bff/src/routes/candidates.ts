@@ -17,7 +17,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { createHash } from "node:crypto";
-import { MockStore } from "../mock/store";
+import type { CandidateSource } from "../sources/types";
 import { sendProblem } from "../lib/problem";
 import type {
   CandidateDetailResponse,
@@ -145,7 +145,7 @@ function compareRecords(a: CandidateRecord, b: CandidateRecord, field: string): 
 
 export function registerCandidateRoutes(
   app: FastifyInstance,
-  store: MockStore,
+  store: CandidateSource,
 ): void {
   // ---- dev-mode session echo (task R9) -------------------------------
   app.get("/api/v1/session", async (req, reply) => {

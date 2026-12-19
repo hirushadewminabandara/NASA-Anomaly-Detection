@@ -75,7 +75,13 @@ workarounds**.
 18. **Exoplanet detail** (phase-folded light curve, BLS periodogram, centroid
     shift) (11.2).
 19. **Live wiring to the Python services** (ingest/crossmatch/triage/anomaly/
-    diffextract). Mock data only; the integration harness is a later phase.
+    diffextract). ~~Mock data only; the integration harness is a later phase.~~
+    PARTIALLY ADDRESSED by Approach A (`PHASE2_WEB_WIRING_SCOPE.md`):
+    `CANDIDATE_SOURCE=file` serves candidates from the integration harness
+    output (produced by `scripts/build_candidate_json.mjs`), so the UI reads
+    real pipeline output, and `REVIEW_JOURNAL_PATH` persists review actions.
+    Still deferred: live per-service calls / the persistence write path
+    (Approach B) + report/export wiring. Mock remains the default.
 20. **Zustand** for stretch/filter/layout state (11.4). Filter state is
     component-local `useState` for now.
 21. **LTTB downsampling** for light curves above ~5k points (11.4). Mock curves
@@ -107,8 +113,12 @@ workarounds**.
     is abstained/UNKNOWN because the Phase 1 provisional classifier is not
     implemented (PHASE1_SPEC Appendix A).
 27. **Idempotency cache is per-process in-memory** (task R3: "within the same
-    in-memory map for the session"). A production deployment needs durable
-    idempotency keys (5.1) and multi-instance-safe replay.
+    in-memory map for the session"). PARTIALLY ADDRESSED by Approach A
+    (`PHASE2_WEB_WIRING_SCOPE.md`): `REVIEW_JOURNAL_PATH` persists each
+    committed review action to an append-only JSONL journal, giving durable
+    idempotency keys (5.1) that survive a BFF restart. Still deferred:
+    multi-instance-safe replay (the journal is a per-BFF file, not a shared
+    store) and a production persistence layer (Approach B / Redis-DB).
 28. **~~Dev actor role is fixed to `reviewer`.~~** RESOLVED (Phase 2 Option
     C): role-based denial is now real. OIDC claims map to
     operator/reviewer/pi_admin/read_only (fail closed to read_only), and

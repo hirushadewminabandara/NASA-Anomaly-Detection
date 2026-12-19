@@ -10,13 +10,13 @@
  */
 
 import type { FastifyInstance } from "fastify";
-import { MockStore } from "../mock/store";
+import type { CandidateSource } from "../sources/types";
 import { cutoutSvg, isCutoutKind } from "../mock/cutouts";
 import { sendProblem } from "../lib/problem";
 
 export function registerMockCutoutRoutes(
   app: FastifyInstance,
-  store: MockStore,
+  store: CandidateSource,
 ): void {
   app.get<{ Params: { id: string; kind: string } }>(
     "/api/v1/candidates/:id/cutouts/:kind",

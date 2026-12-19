@@ -18,6 +18,10 @@ import { OidcClient } from "./oidc/client";
 import { SessionStore } from "./session/store";
 import { registerProblemHandling } from "./lib/problem";
 import { MockStore } from "./mock/store";
+import { mockSource } from "./sources/mockSource";
+import { fileSource } from "./sources/fileSource";
+import { jsonlReviewJournal, mockReviewJournal } from "./sources/reviewJournal";
+import type { CandidateSource, ReviewJournal } from "./sources/types";
 import { registerCandidateRoutes } from "./routes/candidates";
 import { registerReviewActionRoutes } from "./routes/reviewActions";
 import { registerMockCutoutRoutes } from "./routes/mockCutouts";
@@ -70,13 +74,23 @@ export async function buildApp(
   registerHealthRoute(app); // unauthenticated /health (probes + compose healthcheck)
   registerAuthRoutes(app, cfg, sessions, oidc);
 
-  // Fresh store per app instance: review mutations and the idempotency
-  // cache live in memory and die with the process (task R13).
-  const store = new MockStore(cfg.mockDir);
+  // Approach A (PHASE2_WEB_WIRING_SCOPE.md): the candidate source + review
+  // journal are injected here. The default (CANDIDATE_SOURCE=mock, no
+  // REVIEW_JOURNAL_PATH) reproduces the prior behavior exactly: a fresh
+  // in-memory MockStore + an in-memory journal wrapping its idempotency Map,
+  // so review mutations and the idempotency cache die with the process
+  // (task R13) and the 52 bff tests are unaffected.
+  const store: CandidateSource =
+    cfg.candidateSource === "file"
+      ? fileSource(cfg.candidateFilePath as string)
+      : mockSource(new MockStore(cfg.mockDir));
+  const journal: ReviewJournal = cfg.reviewJournalPath
+    ? jsonlReviewJournal(cfg.reviewJournalPath)
+    : mockReviewJournal(store);
 
   registerCandidateRoutes(app, store);
-  registerReviewActionRoutes(app, store);
-  registerMockCutoutRoutes(app,store);
+  registerReviewActionRoutes(app, store, journal);
+  registerMockCutoutRoutes(app, store);
 
   return app;
 }
@@ -92,7 +106,16 @@ if (isMain) {
     .then((app) => app.listen({ port: cfg.port, host: cfg.host }))
     .then((address) => {
       // Loud, visible startup (no silent state).
-      console.log(`astra-web BFF listening on ${address} (mock data: ${cfg.mockDir})`);
+      console.log(
+        `astra-web BFF listening on ${address} (candidate source: ${cfg.candidateSource}` +
+          (cfg.candidateSource === "file"
+            ? ` @ ${cfg.candidateFilePath}`
+            : ` (mock dir: ${cfg.mockDir})`) +
+          (cfg.reviewJournalPath
+            ? `; review journal: ${cfg.reviewJournalPath}`
+            : "; review journal: in-memory") +
+          `)`,
+      );
       console.log(
         `auth mode: ${cfg.authMode}` +
           (cfg.oidc

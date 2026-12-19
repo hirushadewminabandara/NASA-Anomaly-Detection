@@ -6,10 +6,15 @@ Mock-data-driven Phase 1 web UI for ASTRA candidate review: a **Next.js
 (`ASTRA_Implementation_Architecture.md` sections 2.1/4.5/5.2/11,
 `PHASE1_SPECIFICATION.md` sections 4.2/5/7).
 
-All data is mock data (5 deterministic candidate records). There is no real
-OIDC, no SSE, no persistence, and no wiring to the Python services yet -
-see `TODO.md` for the full categorized ledger (10 real parent-schema gaps,
-18 deferred scope notes, 0 invented-field workarounds).
+The default data path is mock (5 deterministic candidate records); auth is
+real (OIDC + sessions + CSRF, Phase 2 Option C - see below). **Approach A
+live wiring** (`PHASE2_WEB_WIRING_SCOPE.md`) adds two optional, off-by-default
+data-plane seams: `CANDIDATE_SOURCE=file` serves candidates from the
+integration harness output, and `REVIEW_JOURNAL_PATH` persists review actions
+to an append-only JSONL journal. There is still no SSE and no full persistence
+layer (Approach B is deferred) - see `TODO.md` for the full categorized ledger
+(10 real parent-schema gaps, 18 deferred scope notes, 0 invented-field
+workarounds).
 
 ## Layout
 
@@ -71,6 +76,9 @@ Everything is env-driven; see `.env.example`.
 | `DEV_USER` | `dev-reviewer` | BFF | default user for dev-login sessions (dev mode only; see `AUTH_MODE` below) |
 | `CORS_ORIGINS` | `http://localhost:3000` | BFF | exact CORS allowlist (comma-separated) |
 | `MOCK_DATA_DIR` | `src/mock` | BFF | mock data directory (relative to `bff/`) |
+| `CANDIDATE_SOURCE` | `mock` | BFF | candidate data plane (Approach A): `mock` (in-memory store) or `file` (JSON file) |
+| `CANDIDATE_FILE_PATH` | - | BFF | candidate JSON file; **required** when `CANDIDATE_SOURCE=file` (fail-fast; refused in production without it) |
+| `REVIEW_JOURNAL_PATH` | - | BFF | append-only JSONL review journal (Approach A); unset = in-memory mock journal |
 | `NEXT_PUBLIC_BFF_URL` | `http://localhost:4000` | frontend | BFF base URL for the browser |
 | `AUTH_MODE` | `oidc` | BFF | auth mode: `oidc` (Authorization Code + PKCE vs the IdP) or `dev` (explicit; refused in production) |
 | `OIDC_ISSUER` | - | BFF | IdP base URL (discovery); required in oidc mode |
@@ -255,8 +263,11 @@ Full before/after numbers, the fixes applied, and the honest coverage boundary:
 
 ## Notes
 
-- The BFF keeps all state in memory: restarting it resets review mutations
-  and the idempotency cache (by design for the scaffold; TODO.md note 27).
+- The BFF keeps candidate state in memory by default: restarting it resets
+  review mutations and the idempotency cache (by design for the scaffold;
+  TODO.md note 27). With Approach A's `REVIEW_JOURNAL_PATH` set, each
+  committed review action is also appended to a durable JSONL journal, so the
+  decision record survives a restart (PHASE2_WEB_WIRING_SCOPE.md D4).
 - Feedback colors follow the standing rule: emerald = success, amber =
   info, rose = error, indigo = loading/primary, orange = warning. Every
   action renders a visible banner or spinner - no silent failures.

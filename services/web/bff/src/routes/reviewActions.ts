@@ -31,7 +31,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { randomUUID, createHash } from "node:crypto";
-import { MockStore } from "../mock/store";
+import type { CandidateSource, ReviewJournal } from "../sources/types";
 import { sendProblem } from "../lib/problem";
 import { REVIEW_ROLES } from "../config";
 import {
@@ -89,7 +89,8 @@ async function requireReviewRole(
 
 export function registerReviewActionRoutes(
   app: FastifyInstance,
-  store: MockStore,
+  store: CandidateSource,
+  journal: ReviewJournal,
 ): void {
   app.post<{ Params: ReviewParams }>(
     "/api/v1/candidates/:id/review-actions",
@@ -207,8 +208,11 @@ export function registerReviewActionRoutes(
       }
 
       // -- 6. idempotency replay / conflict ------------------------------
-      const cacheKey = `${actorSubject}|${idempotencyKey}`;
-      const cached = store.idempotency.get(cacheKey);
+      // Idempotency routes through the injected ReviewJournal (Approach A):
+      // mockReviewJournal wraps the store's in-memory Map (identical
+      // behavior), jsonlReviewJournal scans the durable journal. Scope is
+      // unchanged: (actor subject, Idempotency-Key).
+      const cached = journal.findByIdemKey(actorSubject, idempotencyKey);
       const hash = bodyHash(body);
       if (cached !== undefined) {
         if (cached.bodyHash !== hash) {
@@ -328,11 +332,16 @@ export function registerReviewActionRoutes(
         etag: `"${newVersion}"`,
         "cache-control": "no-store",
       };
-      store.idempotency.set(cacheKey, {
+      journal.append({
+        actor: actorSubject,
+        key: idempotencyKey,
         bodyHash: hash,
         statusCode: 201,
         payload,
         headers,
+        candidate_id: committed.candidate.candidate_id,
+        action,
+        at: new Date().toISOString(),
       });
       for (const [name, value] of Object.entries(headers)) {
         reply.header(name, value);
