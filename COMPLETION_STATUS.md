@@ -118,7 +118,7 @@ Note: services/training (the ML track) joined this sweep (11 packages) and the C
 
 ## 5. What is DONE and verified
 
-- **10 service packages** (9 Python + web) with test suites; 1,064 tests
+- **11 service packages** (10 Python + web) with test suites; 1,118 tests
   green at their last verified runs (§4).
 - **Live catalog adapters for all 6 catalogs** (Gaia DR4, SIMBAD, 2MASS,
   AllWISE, NED, MPC): fixture-mode default, live-mode config-driven,
@@ -150,7 +150,7 @@ Note: services/training (the ML track) joined this sweep (11 packages) and the C
   web-bff/web-frontend/mock-idp), docker-compose (ports 4000/3000/4100
   verified from source), 7 K8s YAMLs (namespace, ConfigMap, placeholder
   Secret, 2 Deployment+Service pairs, integration Job, kustomization),
-  CI matrix for the 9 Python packages + web; YAML-validated; Docker not
+  CI matrix for the 10 Python packages + web; YAML-validated; Docker not
   run (no daemon), kubectl not run (no cluster) - honest statement in
   PHASE2_DEPLOYMENT_SCOPE.md §5.
 - **OIDC auth + session/CSRF + RBAC** (Tract 2 / Option C): Authorization
