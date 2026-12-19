@@ -43,6 +43,10 @@ OUT_FILE = OUT_DIR / "exoplanet_live.txt"
 from exoplanet.config import ExoplanetConfig
 from exoplanet import mast_adapter, preprocessing
 from exoplanet import bls as bls_mod
+# Reuse the validated FITS-direct extraction from detect_transit.py. Part A
+# unblock (2026-12-19): lightkurve's column_labels/.time are broken for
+# present-day MAST light curves, so parse the downloaded FITS directly.
+from detect_transit import _extract_from_fits, _extract_from_lc
 
 TARGET = "TIC 261136679"
 MISSION = "TESS"
@@ -91,36 +95,54 @@ def part_a_mast() -> dict | None:
             return None
         log(f"  selected product[0]: {search[0]}")
         try:
-            lc = search[0].download(download_dir=tmpdir)
+            # str() required: lightkurve calls .rstrip() on download_dir, so a
+            # pathlib.Path raises AttributeError and would fall through to the
+            # search.download() (42-product) fallback. Pass a str (as
+            # detect_transit.py does) so the single-product FITS path is used.
+            lc = search[0].download(download_dir=str(tmpdir))
         except TypeError:
             lc = search[0].download()
         except Exception:
             lc = search.download()
-        # normalize to a single LightCurve: a first-live-run finding is that the
-        # download can return a LightCurveCollection (or list) wrapping the one
-        # product, whose column_labels/time are not flat arrays.
+        # normalize to a single LightCurve: the download can return a
+        # LightCurveCollection (or list) wrapping the one product. Kept for the
+        # lightkurve-attribute fallback below + the sector metadata.
         _lcs = getattr(lc, "lcs", None)
         if _lcs is not None and len(_lcs) > 0:
             lc = _lcs[0]
         elif isinstance(lc, (list, tuple)) and lc:
             lc = lc[0]
-        cols = [str(c) for c in getattr(lc, "column_labels", [])]
-        log(f"  downloaded light curve; columns ({len(cols)}): {cols[:12]}")
+        # UNBLOCK (2026-12-19): lightkurve's download() returns a TessLightCurve
+        # whose column_labels is empty and whose .time is ragged for present-day
+        # MAST products - the Part A failure "columns (0): []" then "ValueError:
+        # setting an array element with a sequence". Parse the downloaded FITS
+        # directly (the LIGHTCURVE BINTABLE), the validated path from
+        # detect_transit.py, and fall back to lightkurve attributes.
+        import glob as _glob
+        arr = None
+        for fp in sorted(_glob.glob(str(Path(tmpdir) / "**" / "*.fits"), recursive=True)):
+            arr = _extract_from_fits(Path(fp))
+            if arr:
+                break
+        if arr is None:
+            arr = _extract_from_lc(lc)
+        if arr is None:
+            log("  PART A: could not extract a flat light curve from the download")
+            return None
+        time_arr = arr["time"]
+        flux_arr = arr["flux"]
+        err_arr = arr["err"]
+        qual_arr = arr["qual"]
+        tcorr_arr = arr["tcorr"]
+        flux_col = arr["flux_col"]
+        cols = ["TIME", flux_col]
+        if qual_arr is not None:
+            cols.append("QUALITY")
+        if tcorr_arr is not None:
+            cols.append("TIMECORR")
+        log(f"  downloaded light curve via {arr['source']}; columns ({len(cols)}): {cols}")
         contract_ok, missing = mast_adapter.validate_column_contract(cols)
         log(f"  3.8 column contract (TIME + a flux col): ok={contract_ok} missing={missing}")
-        for c in ("PDCSAP_FLUX", "SAP_FLUX", "PDCSAP_FLUX_ERR", "SAP_FLUX_ERR",
-                  "TIMECORR", "QUALITY"):
-            log(f"    {c}: {'present' if c in cols else 'MISSING'}")
-
-        time_arr = np.asarray(lc.time, dtype=float)
-        flux_col = "PDCSAP_FLUX" if "PDCSAP_FLUX" in cols else (
-            "SAP_FLUX" if "SAP_FLUX" in cols else None)
-        flux_arr = np.asarray(lc[flux_col], dtype=float) if flux_col else np.asarray(lc.flux, dtype=float)
-        err_col = f"{flux_col}_ERR" if flux_col else None
-        err_arr = (np.asarray(lc[err_col], dtype=float) if err_col and err_col in cols
-                   else np.asarray(getattr(lc, "flux_err", np.ones_like(flux_arr)), dtype=float))
-        qual_arr = np.asarray(lc["QUALITY"]) if "QUALITY" in cols else None
-        tcorr_arr = np.asarray(lc["TIMECORR"], dtype=float) if "TIMECORR" in cols else None
         sector = getattr(lc, "sector", None)
         try:
             sector = int(sector) if sector is not None else None
@@ -129,7 +151,7 @@ def part_a_mast() -> dict | None:
         n_cad = int(time_arr.size)
         cadence_sec = float(np.median(np.diff(time_arr))) * 86400.0 if n_cad > 1 else 120.0
         log(f"  cadences: {n_cad} | sector: {sector} | median cadence ~{cadence_sec:.0f}s")
-        log(f"  flux source: {flux_col or 'lc.flux'}")
+        log(f"  flux source: {flux_col}")
 
         from exoplanet.models import LightCurve
         pkg_lc = LightCurve(

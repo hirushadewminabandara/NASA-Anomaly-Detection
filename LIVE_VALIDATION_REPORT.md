@@ -333,3 +333,24 @@ Exoplanet suite: 100/100 green (units fix + raw_flux_err + test repoint).
 ### Score
 - Crossmatch at 3C 273: unchanged, 4/6 matched (gaia_dr4, twomass, allwise, ned). simbad (HTTP 404) + mpc (HTTP 501) remain blocked.
 - Exoplanet: extraction + BLS now complete via detect_transit.py; the legacy live_validation.py lightkurve path remains blocked. A gate-pass is a flag for review, not a discovery.
+
+## 12. Exoplanet Part A unblock - live_validation.py lightkurve path (2026-12-19)
+
+The lightkurve Part A blocker recorded in S10 (I2) and S11 is RESOLVED. `live_validation.py` Part A now runs the full MAST download -> FITS extraction -> column-contract check -> package preprocess -> BLS end-to-end on real data.
+
+### Root cause (two bugs, found + fixed 2026-12-19)
+1. lightkurve's `download()` returns a TessLightCurve whose `column_labels` is empty and whose `.time` is ragged for present-day MAST products, so the old inline extraction (`lc.column_labels`, `np.asarray(lc.time)`) gave "columns (0): []" then "ValueError: setting an array element with a sequence."
+2. `download_dir` was passed as a `pathlib.Path`; lightkurve calls `.rstrip()` on it, raising `AttributeError: 'WindowsPath' object has no attribute 'rstrip'`. That fell through to `search.download()` (all 42 products) + the attrs fallback, masking bug 1.
+
+### Fix
+Part A reuses detect_transit.py's validated FITS-first extraction (`_extract_from_fits` on the downloaded SPOC BINTABLE, `_extract_from_lc` as fallback) and passes `str(tmpdir)` to `download_dir`. Single-product download; no 42-product fallback.
+
+### Live run result (2026-12-19, actual)
+- Extraction: `via fits:tess2018206045859-s0001-0000000261136679-0120-s_lc.fits`; contract ok=True; 18,279 cadences; sector 1; ~120s cadence; PDCSAP_FLUX.
+- BLS (package preprocess + bls_search, 3.4s): period = 1.566916 d, depth = 75.8 ppm, duration = 2.85 h, transits = 18, SDE = 10.52, depth_snr = 30.24, gates passed.
+- Matches detect_transit.py exactly (same target, same FITS path).
+- Verdict: first-pass candidate (gates passed); NOT a confirmed planet. A gate-pass is a flag for review, not a discovery.
+- Part B (NASA Archive pscomppars): completed (704 columns; pl_orbper period + pl_name present; epoch mapping a follow-up). Part C (TESS EB): skipped (bulk CSV).
+- Exoplanet suite: 100/100 green (the fix is in the validation script; no package code changed).
+
+This supersedes the "legacy lightkurve path remains blocked" statements in S10/S11.
