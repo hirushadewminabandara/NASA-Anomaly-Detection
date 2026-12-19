@@ -245,6 +245,7 @@ accordingly. (The task brief numbered the MP4 item as 8; by content it is item 9
    (21 records; csv format path; objdir's VOTable default is legacy BINARY).
    Still blocked: simbad (HTTP 404 endpoint unavailable/moved), mpc (HTTP 501).
    See LIVE_VALIDATION_REPORT.md §10 + GOAL_STATE.md.**
+   **→ SIMBAD mirror discovery (2026-12-19): BLOCKED, score unchanged 4/6. Both official CDS-published mirrors probed (documented discovery, not guessed): CfA Harvard (simbad.cfa.harvard.edu) read-timed-out x2 (TCP connected, no response); IDIA SA (simbad.idia.ac.za) connection-timed-out x2 (WinError 10060). Local DNS + HTTPS verified healthy (both mirrors resolve; github raw control HTTP 200), so the failure is mirror-side (CDS cybersecurity incident straining the mirrors), not local. No mirror wired (nothing reachable); the adapter stays on the CDS primary (404 under incident). Restore primary + retry mirrors when CDS recovers. See LIVE_VALIDATION_REPORT.md §13.**
 4. **Blind science validation (parent §8.5).** Real data, no hints,
    astronomer judgment. Needs: real survey access + an astronomer; follows
    calibration sign-off (item 1).

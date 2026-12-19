@@ -354,3 +354,27 @@ Part A reuses detect_transit.py's validated FITS-first extraction (`_extract_fro
 - Exoplanet suite: 100/100 green (the fix is in the validation script; no package code changed).
 
 This supersedes the "legacy lightkurve path remains blocked" statements in S10/S11.
+
+## 13. SIMBAD mirror re-validation (2026-12-19)
+
+SIMBAD remains BLOCKED. The CDS Strasbourg primary (https://simbad.cds.unistra.fr/simbad/sim-tap) is under a cybersecurity incident (SIMBAD/VizieR/Aladin/X-Match degraded or offline); the 404 there is the incident, not a wrong path. Per the task, the two official CDS-published mirrors were probed (documented discovery, not guessed); neither answered.
+
+### Incident facts
+- CDS Strasbourg cybersecurity incident: SIMBAD + sibling services on cds.unistra.fr degraded/offline.
+- Official CDS-published mirrors: CfA Harvard https://simbad.cfa.harvard.edu/simbad/sim-tap/ (data ingested up to 2026-10-14); IDIA (South Africa) https://simbad.idia.ac.za/simbad/sim-tap/.
+
+### Per-mirror probe (2026-12-19; SSL_CERT_FILE = certifi bundle; 1 q/s; 2 attempts each)
+| Mirror | Liveness | Accepted ADQL form | 3C 273 rows | Neg control | Exact error |
+|---|---|---|---|---|---|
+| CfA Harvard (simbad.cfa.harvard.edu -> 131.142.198.215) | TIMEOUT x2 | n/a (never 200) | n/a | n/a | TimeoutError: The read operation timed out |
+| IDIA SA (simbad.idia.ac.za -> 154.114.10.74) | TIMEOUT x2 | n/a (never 200) | n/a | n/a | URLError [WinError 10060] connection attempt failed |
+
+Network characterization (same session): local DNS healthy (both mirrors resolve <0.2s) + HTTPS stack healthy (github raw control HTTP 200 in 0.87s). So the failures are mirror-side (Harvard completed the TCP connection but never responded to the TAP query; IDIA never completed a connection), consistent with the incident straining the mirrors - not a local DNS/network/CA-bundle issue.
+
+### Final SIMBAD state
+BLOCKED. No official mirror reachable; the adapter stays pointed at the CDS primary (404 under the incident). No mirror was wired (nothing reachable to wire to). Score unchanged: 4/6 matched at 3C 273 (gaia_dr4, twomass, allwise, ned); simbad BLOCKED, mpc BLOCKED (HTTP 501).
+
+### Restore / retry note
+- Restore primary https://simbad.cds.unistra.fr/simbad/sim-tap/sync when CDS recovers from the incident.
+- Retry the official mirrors once CDS reports service restored. Harvard mirror data cut-off 2026-10-14; a mirror-snapshot staleness check is a follow-up (do not fake a snapshot header).
+- STOP RULE honored: no other URLs attempted; no mirror retried beyond 2 attempts.
