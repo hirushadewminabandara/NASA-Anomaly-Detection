@@ -1,6 +1,6 @@
 ==============================================================================
 EXOPLANET TRACK FIRST-LIVE-RUN VALIDATION
-run_utc: 2026-12-18T03:31:25+00:00
+run_utc: 2026-12-18T23:33:15+00:00
 target: TIC 261136679 (TESS SPOC)  |  config: E:\AI PROJECT\NASA\services\exoplanet\config.example.yaml
 ==============================================================================
 ==============================================================================
@@ -26,17 +26,7 @@ PART A - MAST live light curve (TIC 261136679, TESS SPOC)
 ==============================================================================
 PART B - NASA Exoplanet Archive TAP (pscomppars, Kepler-10 b)
 ==============================================================================
-  endpoint: https://exoplanetarchive.ipac.caltech.edu/TAP/sync
-  pscomppars columns returned: 704
-  key columns present: ['pl_name', 'pl_orbper', 'pl_orbpererr1', 'disc_year']
-  contract check vs registry fixture parser:
-    period  (registry 'period_days')   <- pl_orbper: PRESENT
-    epoch   (registry 'epoch_bjd_tdb') <- pl_timetrans: MISSING
-    name    (registry 'name'/'id')      <- pl_name: PRESENT
-  => the live pscomppars shape carries pl_orbper (period) + pl_name;
-     the registry parser would accept period+name. Epoch mapping (pl_timetrans -> epoch_bjd_tdb, BJD-2450000) is a contract detail to
-     confirm in a follow-up; the live registry is NOT wired this session.
-  sample fields (first 25): ['systemid', 'sy_name', 'objectid', 'pl_name', 'pl_letter', 'hostid', 'hostname', 'hd_name', 'hip_name', 'tic_id', 'gaia_dr2_id', 'ttv_flag', 'ptv_flag', 'tran_flag', 'rv_flag', 'ast_flag', 'obm_flag', 'micro_flag', 'etv_flag', 'ima_flag', 'dkin_flag', 'pul_flag', 'pl_controv_flag', 'pl_pubdate', 'disc_pubdate']
+  PART B FAILED: URLError: <urlopen error [Errno 11001] getaddrinfo failed>
 
 ==============================================================================
 PART C - TESS EB catalog
@@ -46,5 +36,5 @@ PART C - TESS EB catalog
 ==============================================================================
 SUMMARY
   Part A (MAST LC + package preprocess/BLS): NOT completed (see above)
-  Part B (NASA Archive pscomppars): completed
+  Part B (NASA Archive pscomppars): NOT completed
   Part C (TESS EB): skipped (bulk CSV, no live per-object endpoint)
